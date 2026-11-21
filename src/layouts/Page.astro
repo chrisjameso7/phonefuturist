@@ -1,0 +1,412 @@
+---
+import SiteFooter from '../components/SiteFooter.astro';
+import {ADSENSE_CLIENT,canShowAds} from '../lib/advertising';
+import '../styles/global.css';
+import '../styles/observatory.css';
+import '../styles/navigation.css';
+import '../styles/brand-theme.css';
+import '../styles/mobile-editorial.css';
+import '../styles/phonefuturist-ui.css';
+import '../styles/editorial-fonts.css';
+import '../styles/editorial-tokens.css';
+import '../styles/editorial-polish.css';
+import '../styles/editorial-elevate.css';
+import { navigationFor, activeNavigation } from '../lib/navigation';
+
+interface Props {
+  title: string;
+  description?: string;
+  privatePage?: boolean;
+  home?: boolean;
+  productMode?: boolean;
+  newsletterInContent?: boolean;
+  /** Absolute https image for link previews; falls back to the brand card. */
+  image?: string;
+  imageAlt?: string;
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  author?: string;
+}
+
+const {
+  title,
+  description = 'Independent technology journalism, analysis and intelligence.',
+  privatePage = false,
+  home = false,
+  productMode = false,
+  newsletterInContent = false,
+  image,
+  imageAlt,
+  ogType = 'website',
+  publishedTime,
+  author,
+} = Astro.props;
+
+const SITE = 'https://phonefuturist.com';
+const pageTitle = `${title.replace(/(?:\s*·\s*PhoneFuturist)+$/i, '')} · PhoneFuturist`;
+const canonical = SITE + Astro.url.pathname + (Astro.url.pathname === '/articles' && Astro.url.searchParams.get('section') ? `?section=${encodeURIComponent(Astro.url.searchParams.get('section')!)}` : '');
+const shareImage = image && /^https:\/\//.test(image) ? image : `${SITE}/og-image.png`;
+const shareImageAlt = shareImage !== `${SITE}/og-image.png` ? (imageAlt || title) : 'PhoneFuturist — Technology, examined';
+const organization = {
+  '@type': 'NewsMediaOrganization',
+  '@id': `${SITE}/#organization`,
+  name: 'PhoneFuturist',
+  url: SITE,
+  logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 },
+  parentOrganization: { '@type': 'Organization', name: 'Lumière Media & Entertainment' },
+};
+const structuredData = privatePage ? null : ogType === 'article'
+  ? { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: title.slice(0, 110), description, image: [shareImage], datePublished: publishedTime, mainEntityOfPage: canonical, ...(author ? { author: { '@type': 'Person', name: author } } : {}), publisher: organization }
+  : home
+    ? { '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'PhoneFuturist', publisher: { '@id': `${SITE}/#organization` } }] }
+    : null;
+
+const links = [
+  ['Newsroom', 'newsroom'],
+  ['News', 'news'],
+  ['Leaks', 'leaks'],
+  ['Analysis', 'analysis'],
+];
+
+const { signedIn, showStudio } = navigationFor(
+  Astro.locals.user,
+  Astro.locals.access,
+);
+
+const active = activeNavigation(Astro.url);
+const showAds=canShowAds(Astro.url.pathname,privatePage,Astro.locals.adAudience);
+Astro.locals.showAds=showAds;
+const adsNonce=showAds?crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-',''):undefined;
+if(showAds&&Astro.csp){
+ Astro.csp.insertScriptResource(`'nonce-${adsNonce}'`);
+ for(const host of ['https://*.googlesyndication.com','https://*.doubleclick.net','https://*.google.com','https://*.googleadservices.com','https://*.googletagservices.com','https://*.adtrafficquality.google','https://*.gstatic.com'])Astro.csp.insertScriptResource(host);
+ Astro.csp.insertDirective("connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.googleadservices.com https://*.googletagservices.com https://*.adtrafficquality.google");
+ Astro.csp.insertDirective("frame-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google");
+ Astro.csp.insertStyleResource({resource:"'unsafe-inline'",kind:'attribute'});
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+
+    <script is:inline nonce={adsNonce} src="/theme-init.js"></script>
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <meta name="description" content={description} />
+
+    {privatePage && <meta name="robots" content="noindex, nofollow" />}
+
+    <title>{pageTitle}</title>
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96" />
+    <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#12171a" />
+
+    {!privatePage && <>
+      <link rel="canonical" href={canonical} />
+      <meta property="og:site_name" content="PhoneFuturist" />
+      <meta property="og:type" content={ogType} />
+      <meta property="og:title" content={pageTitle} />
+      <meta property="og:description" content={description} />
+      <meta property="og:url" content={canonical} />
+      <meta property="og:image" content={shareImage} />
+      <meta property="og:image:alt" content={shareImageAlt} />
+      {shareImage === `${SITE}/og-image.png` && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+      <meta property="og:locale" content="en_GB" />
+      {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={pageTitle} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={shareImage} />
+      <meta name="twitter:image:alt" content={shareImageAlt} />
+    </>}
+    {structuredData && <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />}
+    {showAds&&<><meta name="google-adsense-account" content={ADSENSE_CLIENT}/><script is:inline nonce={adsNonce} async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous"></script><script is:inline defer src="/ads-init.js"></script></>}
+  </head>
+
+  <body class:list={{ 'product-mode': productMode }}>
+    <a class="skip" href="#main">Skip to content</a>
+
+    {
+      !productMode && (
+        <>
+          <div class="header-scroll-sentinel" aria-hidden="true"></div>
+
+          <div class="mobile-appbar" aria-label="PhoneFuturist mobile header">
+            <details class="mobile-app-menu">
+              <summary aria-label="Browse PhoneFuturist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+              <div class="mobile-app-menu-panel">
+                <p>Explore PhoneFuturist</p>
+                <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+                <nav aria-label="Browse all pages">
+                  <a href="/">Home</a><a href="/articles">Newsroom</a>
+                  <a href="/articles?section=news">News</a><a href="/articles?section=leaks">Leaks</a>
+                  <a href="/articles?section=analysis">Analysis</a><a href="/articles?section=reports">Reports</a>
+                  <a href="/labs">Labs</a><a href="/interactive-leaks">Interactive Leaks</a><a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community builds</a>
+                  {showStudio && <a href="/studio">The Studio</a>}
+                  {signedIn ? <><a href="/account">My account</a><a href="/account/security">Account security</a></> : <><a href="/login">Sign in</a><a href="/join">Create account</a></>}
+                </nav>
+                {signedIn && <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>}
+              </div>
+            </details>
+            <a class="mobile-app-brand" href="/" aria-label="PhoneFuturist home">
+              <span class="mobile-app-logo"><img src="/assets/phonefuturist-mark.svg" alt="" width="160" height="72" /></span>
+              <span>PhoneFuturist</span>
+            </a>
+            <span class="mobile-app-icon mobile-app-icon-spacer" aria-hidden="true"></span>
+
+          </div>
+
+          <header class="site-header">
+            <div class="header-brand-row">
+              <a class="brand brand-lockup" href="/" aria-label="PhoneFuturist home">
+                <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
+                <span class="brand-word">PhoneFuturist</span>
+              </a>
+
+              <details class="mobile-nav">
+                <summary
+                  aria-label="Navigation menu"
+                  aria-controls="mobile-navigation-panel"
+                >
+                  <span class="mobile-menu-label">Menu</span>
+
+                  <span class="mobile-menu-icon" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                  </span>
+                </summary>
+
+                <div class="mobile-menu-panel" id="mobile-navigation-panel">
+                  <nav class="mobile-menu-primary" aria-label="Mobile">
+                    <a
+                      href="/"
+                      aria-current={active === 'home' ? 'page' : undefined}
+                    >
+                      <span>Home</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+
+                    {
+                      links.map(([name, key]) => (
+                        <a
+                          href={key === 'newsroom' ? '/articles' : '/articles?section=' + key}
+                          aria-current={active === key ? 'page' : undefined}
+                        >
+                          <span>{name}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ))
+                    }
+                    <a href="/articles?section=reports"><span>Reports</span><span aria-hidden="true">↗</span></a>
+                    <a href="/interactive-leaks"><span>Interactive Leaks</span><span aria-hidden="true">↗</span></a>
+                    <a
+                      href="/labs"
+                      aria-current={active === 'lab' ? 'page' : undefined}
+                    >
+                      <span>Labs</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+
+                    <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>
+                      <span>Community</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+
+                    {
+                      showStudio && (
+                        <a
+                          href="/studio"
+                          aria-current={active === 'studio' ? 'page' : undefined}
+                        >
+                          <span>The Studio</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )
+                    }
+                  </nav>
+
+                  <div class="mobile-account">
+                    <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+                    {signedIn && <a href="/account/security">Account security</a>}
+
+                    <span class="mobile-account-label">Account</span>
+
+                    {
+                      signedIn ? (
+                        <div class="mobile-account-actions">
+                          <a
+                            class="mobile-account-primary"
+                            href="/account"
+                          >
+                            My account
+                          </a>
+
+                          <form action="/auth/signout" method="post">
+                            <button
+                              type="submit"
+                              class="mobile-account-secondary"
+                            >
+                              Sign out
+                            </button>
+                          </form>
+                        </div>
+                      ) : (
+                        <div class="mobile-account-actions">
+                          <a
+                            class="mobile-account-secondary"
+                            href="/login"
+                          >
+                            Sign in
+                          </a>
+
+                          <a
+                            class="mobile-account-primary"
+                            href="/join"
+                          >
+                            Get started
+                          </a>
+                        </div>
+                      )
+                    }
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <nav class="desktop-nav" aria-label="Main">
+              <a
+                href="/"
+                aria-current={active === 'home' ? 'page' : undefined}
+              >
+                Home
+              </a>
+
+              <a
+                href="/articles"
+                aria-current={['newsroom','news','leaks','analysis'].includes(active ?? '') ? 'page' : undefined}
+              >
+                Newsroom
+              </a>
+              <a
+                href="/labs"
+                aria-current={active === 'lab' ? 'page' : undefined}
+              >
+                Labs
+              </a>
+
+              <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community</a>
+
+              {
+                showStudio && (
+                  <a
+                    href="/studio"
+                    aria-current={active === 'studio' ? 'page' : undefined}
+                  >
+                    Studio
+                  </a>
+                )
+              }
+            </nav>
+
+            <div class="header-actions">
+              <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+              {
+                signedIn ? (
+                  <>
+                    <a class="button" href="/account">
+                      My account <span aria-hidden="true">↗</span>
+                    </a>
+
+                    <form action="/auth/signout" method="post">
+                      <button class="secondary" type="submit">
+                        Sign out
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <a class="sign-in" href="/login">
+                      Sign in
+                    </a>
+
+                    <a class="button" href="/join">
+                      Get started
+                    </a>
+                  </>
+                )
+              }
+            </div>
+          </header>
+        </>
+      )
+    }
+
+    {
+      !productMode && (
+        <nav class="mobile-tabbar" aria-label="Mobile app navigation">
+          <a href="/" aria-current={active === 'home' ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-4v6H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+            <span>Home</span>
+          </a>
+          <a href="/articles" aria-current={['newsroom','news','leaks','analysis','reports'].includes(active ?? '') ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h5"/></svg>
+            <span>Newsroom</span>
+          </a>
+          <a class="mobile-tabbar-lab" href="/labs" aria-current={active === 'lab' ? 'page' : undefined}>
+            <span class="mobile-lab-orb" aria-hidden="true">
+              <img src="/assets/phonefuturist-mark.svg" alt="" width="30" height="14" />
+            </span>
+            <span>Labs</span>
+          </a>
+          <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg>
+            <span>Community</span>
+          </a>
+          <a href={signedIn ? '/account' : '/login'} aria-current={Astro.url.pathname.startsWith('/account') || ['/login','/join'].includes(Astro.url.pathname) ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/></svg>
+            <span>{signedIn ? 'Account' : 'Sign in'}</span>
+          </a>
+        </nav>
+      )
+    }
+
+    <main
+      id="main"
+      class:list={{
+        'home-page': home,
+        'product-main': productMode,
+      }}
+    >
+      <slot />
+    </main>
+
+    {
+      !productMode && (
+        <SiteFooter showNewsletter={!privatePage && !newsletterInContent} />
+      )
+    }
+  </body>
+</html>
+
+<script>
+  import { enhanceNavigation } from '../lib/navigation-client';
+
+  enhanceNavigation();
+  import { enhanceInstruments } from '../lib/instrument-client';
+  enhanceInstruments();
+  import { enhanceReveal } from '../lib/reveal-client';
+  enhanceReveal();
+  const mobileMenu=document.querySelector<HTMLDetailsElement>('.mobile-app-menu');
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobileMenu?.open){mobileMenu.open=false;mobileMenu.querySelector('summary')?.focus();}});
+  document.addEventListener('click',event=>{if(mobileMenu?.open&&event.target instanceof Node&&!mobileMenu.contains(event.target))mobileMenu.open=false;});
+</script>
