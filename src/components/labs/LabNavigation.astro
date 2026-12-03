@@ -1,5 +1,5 @@
 ---
-const tools=[['/labs/configurator','3D device studio'],['/labs/bom','BOM calculator'],['/labs/thermal','Thermal simulator'],['/labs/display','Display PWM'],['/labs/vault','Concept vault'],['/labs/haptics','Haptics'],['/interactive-leaks','Interactive Leaks']];
+const tools=[['/labs/benchmark','PF Bench'],['/labs/inspector','Device inspector'],['/labs/display-test','Display tests'],['/labs/chips','Chip compare'],['/labs/configurator','3D device studio'],['/labs/bom','BOM calculator'],['/labs/thermal','Thermal simulator'],['/labs/display','Display PWM'],['/labs/vault','Concept vault'],['/labs/haptics','Haptics'],['/interactive-leaks','Interactive Leaks']];
 const current=Astro.url.pathname;
 const label=tools.find(([href])=>href===current)?.[1]??'Interactive Leaks';
 ---
