@@ -1,12 +1,24 @@
 {
-  "name": "PhoneFuturist",
-  "short_name": "PhoneFuturist",
-  "start_url": "/",
+  "id": "/app",
+  "name": "PhoneFuturist Labs",
+  "short_name": "PF Labs",
+  "description": "Benchmark your phone, inspect its hardware, test its display and explore PhoneFuturist's hardware labs.",
+  "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#12171a",
   "theme_color": "#12171a",
+  "categories": ["utilities", "news", "productivity"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "PF Bench", "url": "/labs/benchmark", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
+    { "name": "Device inspector", "url": "/labs/inspector", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
+    { "name": "Display tests", "url": "/labs/display-test", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
+    { "name": "Chip compare", "url": "/labs/chips", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] }
   ]
 }

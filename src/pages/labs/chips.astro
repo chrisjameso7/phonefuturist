@@ -1,0 +1,7 @@
+---
+import LabNavigation from '../../components/labs/LabNavigation.astro';
+import Page from '../../layouts/Page.astro';
+import ChipCompare from '../../components/labs/ChipCompare';
+import '../../styles/labs.css';
+---
+<Page title="Chip compare" description="Compare Geekbench 6 and AnTuTu scores for the latest phone chips."><div class="labs"><LabNavigation/><header class="lab-hero"><h1>Chip compare</h1><p>Compare Geekbench 6 and AnTuTu scores for the latest phone chips.</p></header><ChipCompare client:load/></div></Page>

@@ -1,0 +1,7 @@
+---
+import LabNavigation from '../../components/labs/LabNavigation.astro';
+import Page from '../../layouts/Page.astro';
+import DisplayTests from '../../components/labs/DisplayTests';
+import '../../styles/labs.css';
+---
+<Page title="Display tests" description="Check for dead pixels, banding, black crush and motion blur."><div class="labs"><LabNavigation/><header class="lab-hero"><h1>Display tests</h1><p>Check for dead pixels, banding, black crush and motion blur.</p></header><DisplayTests client:load/></div></Page>

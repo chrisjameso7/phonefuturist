@@ -1,0 +1,7 @@
+---
+import LabNavigation from '../../components/labs/LabNavigation.astro';
+import Page from '../../layouts/Page.astro';
+import DeviceInspector from '../../components/labs/DeviceInspector';
+import '../../styles/labs.css';
+---
+<Page title="Device inspector" description="Everything your browser can see about this device."><div class="labs"><LabNavigation/><header class="lab-hero"><h1>Device inspector</h1><p>Everything your browser can see about this device.</p></header><DeviceInspector client:load/></div></Page>
