@@ -1,0 +1,7 @@
+---
+import LabNavigation from '../../components/labs/LabNavigation.astro';
+import Page from '../../layouts/Page.astro';
+import BenchmarkLab from '../../components/labs/BenchmarkLab';
+import '../../styles/labs.css';
+---
+<Page title="PF Bench" description="Benchmark your phone's CPU, GPU and memory, then see how it ranks."><div class="labs"><LabNavigation/><header class="lab-hero"><h1>PF Bench</h1><p>Benchmark your phone's CPU, GPU and memory, then see how it ranks.</p></header><BenchmarkLab client:load/></div></Page>
