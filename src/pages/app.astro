@@ -1,0 +1,48 @@
+---
+import Page from '../layouts/Page.astro';
+import { LABS } from '../lib/labs/directory';
+import '../styles/labs.css';
+// Home screen of the PhoneFuturist Labs Android app and the installed web app.
+const quick = LABS.slice(0, 4);
+const more = LABS.slice(4);
+---
+<Page title="PhoneFuturist Labs" description="Benchmark your phone, inspect its hardware, test its display and explore PhoneFuturist's hardware labs.">
+  <div class="labs pf-app-home">
+    <header class="lab-hero">
+      <p class="lab-kicker">PhoneFuturist Labs</p>
+      <h1>Test your phone. Explore what's next.</h1>
+    </header>
+    <section aria-labelledby="app-tools">
+      <h2 id="app-tools" class="pf-app-heading">Your device</h2>
+      <div class="pf-app-grid">
+        {quick.map(lab => <a class="lab-panel pf-app-tile" href={lab.href}><span class="lab-kicker">{lab.tag}</span><strong>{lab.name}</strong><span>{lab.description}</span></a>)}
+      </div>
+    </section>
+    <section aria-labelledby="app-labs">
+      <h2 id="app-labs" class="pf-app-heading">Hardware labs</h2>
+      <div class="pf-app-list">
+        {more.map(lab => <a class="lab-panel pf-app-row" href={lab.href}><span><strong>{lab.tag}</strong><span>{lab.name}</span></span><span aria-hidden="true">›</span></a>)}
+      </div>
+    </section>
+    <section aria-labelledby="app-news">
+      <h2 id="app-news" class="pf-app-heading">From PhoneFuturist</h2>
+      <div class="pf-app-list">
+        <a class="lab-panel pf-app-row" href="/"><span><strong>Latest stories</strong><span>News, leaks and analysis</span></span><span aria-hidden="true">›</span></a>
+        <a class="lab-panel pf-app-row" href="/newsletter"><span><strong>Newsletter</strong><span>The week in tech, every week</span></span><span aria-hidden="true">›</span></a>
+      </div>
+    </section>
+  </div>
+</Page>
+<style>
+.pf-app-home{max-width:760px;margin:0 auto}
+.pf-app-heading{margin:28px 0 12px;font-size:1rem;letter-spacing:.02em;color:var(--pf-muted)}
+.pf-app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pf-app-tile{display:flex;flex-direction:column;gap:8px;min-height:150px;padding:16px;text-decoration:none;color:var(--pf-primary)}
+.pf-app-tile strong{font-size:1.05rem;line-height:1.25}
+.pf-app-tile span:last-child{font-size:.85rem;color:var(--pf-muted);line-height:1.4}
+.pf-app-list{display:grid;gap:8px}
+.pf-app-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 16px;text-decoration:none;color:var(--pf-primary)}
+.pf-app-row>span:first-child{display:grid;gap:2px}
+.pf-app-row>span:first-child span{font-size:.85rem;color:var(--pf-muted)}
+@media (max-width:360px){.pf-app-grid{grid-template-columns:1fr}}
+</style>

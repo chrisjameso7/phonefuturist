@@ -11,6 +11,7 @@ import type {
 export const NANOREVIEW_SOC_REFERENCE_VERSION =
   'nanoreview-soc-reference-0.1.0';
 
+export type NanoReviewSocRow = Row;
 type Row = {
   vendor: SocVendor;
   soc: string;
@@ -48,6 +49,10 @@ const ROWS: readonly Row[] = [
   { vendor: 'MediaTek', soc: 'Dimensity 9300 Plus', antutu11: 2348248, gb6Single: 2249, gb6Multi: 7352 },
   { vendor: 'Samsung', soc: 'Exynos 2500', antutu11: 2289696, gb6Single: 2285, gb6Multi: 7874 },
 ] as const;
+
+/** Public chip rows for the Labs chip comparison. */
+export const NANOREVIEW_SOC_ROWS: readonly Row[] = ROWS;
+export const NANOREVIEW_SOC_SOURCE = { publisher: 'NanoReview', url: 'https://nanoreview.net/en/soc-list/rating', accessedDate: '2026-10-12' } as const;
 
 function slug(value: string) {
   return value
