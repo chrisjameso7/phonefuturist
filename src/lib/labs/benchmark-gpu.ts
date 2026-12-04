@@ -1,80 +1,93 @@
-/** GPU workload: a heavy fragment shader rendered to an offscreen framebuffer. */
-const VERTEX = `#version 300 es
-in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
-const FRAGMENT = `#version 300 es
-precision highp float;
-uniform float t; out vec4 o;
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
-void main(){
-  vec2 p = gl_FragCoord.xy / 256.0 + t; float v = 0.0, a = 0.5;
-  for (int i = 0; i < 48; i++) { v += a * n(p); p = p * 2.02 + vec2(1.7, 9.2); a *= 0.5;
-    if (a < 0.0005) { a = 0.5; p = p * 0.013 + v; } }
-  o = vec4(v, sin(v * 6.28), cos(v * 3.14), 1.0);
+/**
+ * GPU test: a WebGPU compute shader of chained FP32 fused multiply-adds.
+ * It runs batches of dispatches, doubling the batch until a batch takes long
+ * enough to time reliably, then reports sustained GFLOPS.
+ */
+const WORKGROUP = 256;
+const GROUPS = 4096;
+const ITERATIONS = 128;
+/** 4 independent vec4 FMA chains per iteration = 16 FMAs = 32 FLOPs. */
+const FLOPS_PER_INVOCATION = ITERATIONS * 32;
+
+const SHADER = `
+@group(0) @binding(0) var<storage, read_write> out: array<vec4f>;
+@group(0) @binding(1) var<uniform> seed: vec4f;
+@compute @workgroup_size(${WORKGROUP})
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  let f = f32(id.x) * 1e-7;
+  var a = seed + vec4f(f, f * 2.0, f * 3.0, f * 4.0);
+  var b = a * 0.5; var c = a * 0.25; var d = a * 0.125;
+  let m = vec4f(0.9999, 0.9998, 0.9997, 0.9996);
+  let k = vec4f(0.0001, 0.0002, 0.0003, 0.0004);
+  for (var i = 0u; i < ${ITERATIONS}u; i++) {
+    a = fma(a, m, k); b = fma(b, m, k); c = fma(c, m, k); d = fma(d, m, k);
+  }
+  out[id.x] = a + b + c + d;
 }`;
 
-export type GpuInfo = { renderer: string | null; vendor: string | null };
+type GpuAdapterInfo = { vendor?: string; architecture?: string; device?: string; description?: string };
+type GpuDevice = {
+  createShaderModule(d: { code: string }): unknown;
+  createComputePipeline(d: unknown): { getBindGroupLayout(i: number): unknown };
+  createBuffer(d: { size: number; usage: number }): unknown;
+  createBindGroup(d: unknown): unknown;
+  createCommandEncoder(): { beginComputePass(): { setPipeline(p: unknown): void; setBindGroup(i: number, g: unknown): void; dispatchWorkgroups(x: number): void; end(): void }; finish(): unknown };
+  queue: { submit(c: unknown[]): void; writeBuffer(b: unknown, o: number, d: ArrayBufferView): void; onSubmittedWorkDone(): Promise<void> };
+  destroy(): void;
+};
+type GpuAdapter = { info?: GpuAdapterInfo; requestDevice(): Promise<GpuDevice> };
+type Gpu = { requestAdapter(o?: { powerPreference?: string }): Promise<GpuAdapter | null> };
 
-export function gpuInfo(): GpuInfo {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
-    if (!gl) return { renderer: null, vendor: null };
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    return {
-      renderer: String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)),
-      vendor: String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR)),
-    };
-  } catch { return { renderer: null, vendor: null }; }
+const STORAGE = 0x80, UNIFORM = 0x40, COPY_DST = 0x08;
+
+export type GpuResult = { gflops: number; adapter: string | null } | { gflops: null; reason: string };
+
+export function gpuName(info?: GpuAdapterInfo) {
+  if (!info) return null;
+  const name = [info.vendor, info.architecture || info.device || info.description].filter(Boolean).join(' ');
+  return name || null;
 }
 
-/** Returns milliseconds for `frames` full-screen passes at 1024×1024, or null without WebGL2. */
-export function runGpuBenchmark(frames = 24, size = 1024): number | null {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-  if (!gl) return null;
-  const compile = (type: number, source: string) => {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source); gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error('Shader failed to compile.');
-    return shader;
-  };
+export async function runGpuBenchmark(minBatchMs = 400, maxMs = 6000): Promise<GpuResult> {
+  const gpu = (navigator as Navigator & { gpu?: Gpu }).gpu;
+  if (!gpu) return { gflops: null, reason: 'This browser does not support WebGPU yet.' };
+  let device: GpuDevice | null = null;
   try {
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const location = gl.getAttribLocation(program, 'p');
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    const framebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    gl.viewport(0, 0, size, size);
-    const time = gl.getUniformLocation(program, 't');
-    const pixel = new Uint8Array(4);
-    // Warm-up pass so shader compilation is not timed.
-    gl.uniform1f(time, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-    const start = performance.now();
-    for (let frame = 0; frame < frames; frame++) {
-      gl.uniform1f(time, frame * 0.37);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      // Reading one pixel forces the GPU to finish each pass before timing continues.
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const adapter = await gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) return { gflops: null, reason: 'No WebGPU graphics adapter is available.' };
+    device = await adapter.requestDevice();
+    const pipeline = device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code: SHADER }), entryPoint: 'main' } });
+    const out = device.createBuffer({ size: WORKGROUP * GROUPS * 16, usage: STORAGE });
+    const seed = device.createBuffer({ size: 16, usage: UNIFORM | COPY_DST });
+    device.queue.writeBuffer(seed, 0, new Float32Array([0.5, 0.25, 0.125, 0.0625]));
+    const bindGroup = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: out } }, { binding: 1, resource: { buffer: seed } }] });
+    const runBatch = async (dispatches: number) => {
+      const encoder = device!.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      pass.setPipeline(pipeline); pass.setBindGroup(0, bindGroup);
+      for (let i = 0; i < dispatches; i++) pass.dispatchWorkgroups(GROUPS);
+      pass.end();
+      const start = performance.now();
+      device!.queue.submit([encoder.finish()]);
+      await device!.queue.onSubmittedWorkDone();
+      return performance.now() - start;
+    };
+    await runBatch(1); // warm-up: shader compile and clocks ramping
+    let dispatches = 1, best = 0;
+    const began = performance.now();
+    while (performance.now() - began < maxMs) {
+      const ms = await runBatch(dispatches);
+      if (ms >= minBatchMs) {
+        best = Math.max(best, dispatches * WORKGROUP * GROUPS * FLOPS_PER_INVOCATION / (ms / 1000) / 1e9);
+        if (performance.now() - began > maxMs / 2) break;
+      } else if (dispatches < 4096) dispatches *= 2;
+      else { best = Math.max(best, dispatches * WORKGROUP * GROUPS * FLOPS_PER_INVOCATION / (Math.max(ms, 1) / 1000) / 1e9); break; }
     }
-    return performance.now() - start;
+    if (!best) return { gflops: null, reason: 'The GPU test could not run long enough to time.' };
+    return { gflops: best, adapter: gpuName(adapter.info) };
   } catch {
-    return null;
+    return { gflops: null, reason: 'WebGPU is blocked or failed on this device.' };
   } finally {
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    device?.destroy();
   }
 }
