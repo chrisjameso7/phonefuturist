@@ -13,7 +13,7 @@ type NavigatorExtras = Navigator & {
   gpu?: { requestAdapter: () => Promise<{ info?: { vendor?: string; architecture?: string; device?: string; description?: string } } | null> };
 };
 
-export type DeviceIdentity = { model: string | null; platform: string | null; platformVersion: string | null; browser: string | null };
+export type DeviceIdentity = { model: string | null; platform: string | null; platformVersion: string | null; browser: string | null; mobile: boolean | undefined };
 
 export async function deviceIdentity(): Promise<DeviceIdentity> {
   const nav = navigator as NavigatorExtras;
@@ -34,7 +34,7 @@ export async function deviceIdentity(): Promise<DeviceIdentity> {
   if (!platform) platform = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : null;
   const brand = nav.userAgentData?.brands?.find(item => !/Not.?A.?Brand|Chromium/i.test(item.brand));
   const browser = brand ? `${brand.brand} ${brand.version}` : (ua.match(/(Firefox|Version)\/([\d.]+)/)?.slice(1).join(' ').replace('Version', 'Safari') ?? null);
-  return { model, platform, platformVersion, browser };
+  return { model, platform, platformVersion, browser, mobile: nav.userAgentData?.mobile };
 }
 
 /** Measures the display refresh rate from animation frame timing. */

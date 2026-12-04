@@ -278,3 +278,5 @@
 .pf-dark-steps span{display:flex;align-items:end;justify-content:end;padding:6px;color:#333;font:11px system-ui,sans-serif}
 .pf-motion-track{position:absolute;inset:0;background:#000;overflow:hidden}
 .pf-motion-bar{position:absolute;top:0;bottom:0;left:0;width:56px;background:#fff;will-change:transform}
+.labs .pf-bench-code{color:var(--pf-muted);font-size:.8em}
+.labs .pf-bench button[aria-pressed="true"]{background:var(--pf-brand);color:#fff;border-color:var(--pf-brand)}
