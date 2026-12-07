@@ -1,0 +1,51 @@
+---
+import Page from '../../layouts/Page.astro';
+const providers = [
+ ['Cloudflare','Hosts phonefuturist.com and the app’s server endpoints, including the speed test','https://www.cloudflare.com/privacypolicy/'],
+ ['Supabase','Stores posted results and optional accounts','https://supabase.com/privacy'],
+ ['Google','Play Integrity checks on posted results, and Google sign-in if you choose it','https://policies.google.com/privacy'],
+];
+---
+<Page title="PF Labs app privacy policy" description="What the PF Labs Android app collects, what stays on your phone, and how to delete your data.">
+ <article class="privacy-page">
+  <header><p class="eyebrow">PhoneFuturist</p><h1>PF Labs app privacy policy</h1><p class="policy-date">Last updated: <time datetime="2026-12-07">7 December 2026</time></p></header>
+
+  <p>PF Labs is a phone testing app from PhoneFuturist. It works without an account, and almost everything it measures stays on your phone. This page covers the app. The <a href="/privacy">PhoneFuturist privacy policy</a> covers the website and PhoneFuturist accounts.</p>
+
+  <h2>What stays on your phone</h2>
+  <ul>
+   <li>Device details the app reads to show you: chip, CPU clocks, memory, storage, display, sensors, cameras, battery readings, network type, Wi-Fi details, signal strength and carrier name.</li>
+   <li>Your benchmark results and run history, throttling tests, battery sessions and speed test results.</li>
+  </ul>
+  <p>None of this is sent anywhere unless you post a result.</p>
+
+  <h2>What leaves your phone</h2>
+  <ul>
+   <li><strong>When you tap Post result:</strong> your phone’s maker, model and model code, chip name, device type, the scores, how many tests ran, whether it was charging, the battery temperature at the start, a random ID for this install (we store only a one-way hash of it), and a Google Play Integrity result that confirms the result came from the real app on a genuine phone. Our server also keeps a one-way hash of your network address combined with the date, to limit how many results one network can post; it can’t be turned back into your address and changes daily. If you’re signed in, the result is linked to your account.</li>
+   <li><strong>When you run the speed test:</strong> random test data is downloaded from and uploaded to phonefuturist.com. Nothing is stored apart from normal Cloudflare network logs.</li>
+   <li><strong>When you load the leaderboard or chip compare:</strong> the app downloads public data. Nothing about you is sent.</li>
+   <li><strong>If you create an account or sign in:</strong> your email address and password are handled by our account service, and sign-in tokens are kept on your phone. They’re excluded from phone backups.</li>
+  </ul>
+  <p>The app has no advertising or analytics code, doesn’t use your location, and doesn’t use the camera or microphone in this version.</p>
+
+  <h2>How we use it</h2>
+  <p>Posted results build the public leaderboard and device pages, which show the median score for each phone model. We never show individual results or who posted them. We don’t sell data or share it for advertising.</p>
+
+  <h2>Services we use</h2>
+  <ul>{providers.map(([name, what, url]) => <li><a href={url} rel="noopener">{name}</a>: {what}.</li>)}</ul>
+
+  <h2>Keeping and deleting your data</h2>
+  <ul>
+   <li><strong>On your phone:</strong> uninstall the app or clear its storage to remove everything it saved.</li>
+   <li><strong>Your account:</strong> delete it in the app under Account → Delete account, or on the web at <a href="/account/delete">phonefuturist.com/account/delete</a>. This deletes the account and the results linked to it.</li>
+   <li><strong>Results posted without an account</strong> can’t be linked back to you. To remove one, email us with your phone model and roughly when you posted it, and we’ll find and delete it.</li>
+  </ul>
+  <p>We keep posted results while the leaderboard exists.</p>
+
+  <h2>Children</h2>
+  <p>PF Labs isn’t directed at children under 13, and we don’t knowingly collect their information.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes, we’ll update the date above. Questions or requests: <a href="mailto:contact@phonefuturist.com">contact@phonefuturist.com</a>.</p>
+ </article>
+</Page>
