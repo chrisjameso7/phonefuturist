@@ -89,10 +89,13 @@ uint32_t run_sort(uint32_t count) {
 uint32_t run_compress(uint32_t size) {
   std::vector<uint8_t> src(size);
   std::vector<uint32_t> table(65536, 0xffffffffu);
-  static const char words[] = "phone chip core cache battery display pixel camera sensor modem leak launch silicon thermal ";
+  // The web edition can read up to two bytes past the end of this string, where WebAssembly
+  // memory is zero. Pad with zeros so native builds read the same bytes and match its checksum.
+  static const uint32_t kWordsSize = 93;  // sizeof the string including its NUL
+  static const char words[kWordsSize + 8] = "phone chip core cache battery display pixel camera sensor modem leak launch silicon thermal ";
   Xs r{99};
   for (uint32_t i = 0; i < size;) {
-    uint32_t start = r.next() % (sizeof(words) - 12);
+    uint32_t start = r.next() % (kWordsSize - 12);
     for (uint32_t k = 0; k < 8 + (r.next() & 7) && i < size; k++) src[i++] = (uint8_t)words[start + k];
   }
   uint32_t out = 0, i = 0, matches = 0;
