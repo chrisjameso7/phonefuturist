@@ -15,8 +15,13 @@ import com.phonefuturist.labs.ui.theme.PfTheme
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Android 12+ animates the logo; hold the splash long enough for the animation to finish.
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val shownAt = android.os.SystemClock.uptimeMillis()
+            splash.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - shownAt < 900 }
+        }
         enableEdgeToEdge()
         handleLink(intent)
         setContent {

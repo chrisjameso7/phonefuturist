@@ -53,8 +53,14 @@ fun BatteryScreen() {
                         Text("${now.level ?: "?"}%", style = Mono.copy(fontSize = 40.sp))
                         now.watts?.let { Text(String.format(Locale.US, "%+.1f W", it), style = Mono.copy(fontSize = 40.sp), color = if (it >= 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    Text(if (now.charging) "Watts going into the battery right now." else "Watts the phone is drawing from the battery right now.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        when {
+                            now.watts == null -> "This phone hides its battery current, so PF Labs can't show watts. Percentage, voltage and temperature still work."
+                            now.charging -> "Watts going into the battery right now."
+                            else -> "Watts the phone is drawing from the battery right now."
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
@@ -67,12 +73,12 @@ fun BatteryScreen() {
                     ReadingRow("Health (as Android reports it)", opt(now.health))
                     ReadingRow("Charge cycles", opt(now.cycles))
                     ReadingRow("Charge left", opt(now.chargeMah), { "$it mAh" })
-                    ReadingRow("Full capacity", now.estimatedFullMah?.let { Reading.Available(it, Source.Estimated) } ?: Reading.Unavailable(Reason.HiddenByPhone), { "≈ $it mAh" })
+                    ReadingRow("Capacity from charge counter", now.estimatedFullMah?.let { Reading.Available(it, Source.Estimated) } ?: Reading.Unavailable(Reason.HiddenByPhone), { "≈ $it mAh" })
                 }
             }
         }
         item {
-            Text("Current comes straight from the phone and some makers report it roughly. Full capacity is estimated from the charge counter; compare it with the rated capacity to judge battery wear.",
+            Text("Readings come straight from the phone. The capacity figure is worked out from the charge counter, which many phones (including several Samsung models) report loosely, so treat it as a rough guide, not a health test. Samsung owners get a better reading in Samsung Members → Diagnostics → Battery status.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         item {
@@ -89,6 +95,7 @@ fun BatteryScreen() {
                         Button(onClick = vm::record, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Start recording") }
                     } else {
                         val minutes = if (s.size > 1) (s.last().timeMs - s.first().timeMs) / 60000 else 0
+                        if (rateHint(s)) Text("The percentage changes slowly; the charging speed appears after a few minutes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         val rate = ratePerHour(s)
                         Text("$minutes min recorded" + (rate?.let { String.format(Locale.US, " · %+.0f%% an hour", it) } ?: ""), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         if (rate != null && s.last().level != null) {
@@ -102,10 +109,12 @@ fun BatteryScreen() {
                         }
                         if (s.size >= 2) {
                             val watts = s.map { it.watts?.toFloat() }
-                            val wMax = watts.filterNotNull().maxOrNull() ?: 1f
-                            val wMin = watts.filterNotNull().minOrNull() ?: 0f
-                            LineChart(listOf(Series("Watts", watts, MaterialTheme.colorScheme.secondary)), yMin = minOf(0f, wMin), yMax = maxOf(1f, wMax),
-                                yLabel = { String.format(Locale.US, "%.0f W", it) }, describe = "Power over the session")
+                            if (watts.any { it != null }) {
+                                val wMax = watts.filterNotNull().maxOrNull() ?: 1f
+                                val wMin = watts.filterNotNull().minOrNull() ?: 0f
+                                LineChart(listOf(Series("Watts", watts, MaterialTheme.colorScheme.secondary)), yMin = minOf(0f, wMin), yMax = maxOf(1f, wMax),
+                                    yLabel = { String.format(Locale.US, "%.0f W", it) }, describe = "Power over the session")
+                            }
                             LineChart(listOf(Series("Battery %", s.map { it.level?.toFloat() }, MaterialTheme.colorScheme.primary)), yMin = 0f, yMax = 100f,
                                 yLabel = { "${it.toInt()}%" }, describe = "Battery level over the session")
                         }
@@ -119,3 +128,5 @@ fun BatteryScreen() {
         }
     }
 }
+
+private fun rateHint(s: List<com.phonefuturist.labs.device.BatterySnapshot>) = s.size in 2..36 && ratePerHour(s) == null
