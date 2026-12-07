@@ -2,6 +2,23 @@ package com.phonefuturist.labs.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -118,11 +135,16 @@ fun PfApp(windowSize: WindowSizeClass) {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
-                if (screen == null && benchState !is BenchState.Running) {
+                AnimatedVisibility(
+                    visible = screen == null && benchState !is BenchState.Running,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { it * 2 } + fadeIn(),
+                    exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
+                ) {
                     FloatingPill(
                         current = tab,
                         onSelect = { tab = it },
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
                     )
                 }
             }
@@ -132,7 +154,23 @@ fun PfApp(windowSize: WindowSizeClass) {
 
 @Composable
 private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
-    AnimatedContent(targetState = screen to tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { (s, t) ->
+    AnimatedContent(
+        targetState = screen to tab,
+        transitionSpec = {
+            val (fromScreen, fromTab) = initialState
+            val (toScreen, toTab) = targetState
+            val dir = when {
+                fromScreen == null && toScreen != null -> 1          // opening a screen: push from the right
+                fromScreen != null && toScreen == null -> -1         // going back: pop to the right
+                else -> if (toTab.ordinal >= fromTab.ordinal) 1 else -1 // tabs slide the way you moved
+            }
+            val slide = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 420f)
+            val fade = spring<Float>(dampingRatio = 1f, stiffness = 500f)
+            (slideInHorizontally(slide) { w -> dir * w / 4 } + fadeIn(fade) + scaleIn(fade, initialScale = 0.98f)) togetherWith
+                (slideOutHorizontally(slide) { w -> -dir * w / 6 } + fadeOut(fade))
+        },
+        label = "screen",
+    ) { (s, t) ->
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)
             s == Screen.Account -> AccountScreen()
@@ -161,23 +199,30 @@ private fun FloatingPill(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifi
         Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Tab.entries.forEach { t ->
                 val on = t == current
+                val press = remember { MutableInteractionSource() }
+                val pressed by press.collectIsPressedAsState()
+                val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "press")
+                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, spring(stiffness = 400f), label = "bg")
+                val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, spring(stiffness = 400f), label = "tint")
                 Row(
                     modifier = Modifier
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
                         .clip(CircleShape)
-                        .background(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(bg)
                         .semantics { role = Role.Tab; selected = on }
-                        .clickable { onSelect(t) }
+                        .clickable(interactionSource = press, indication = null) { onSelect(t) }
+                        .animateContentSize(spring(dampingRatio = 0.8f, stiffness = 420f))
                         .padding(horizontal = if (on) 16.dp else 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        t.icon,
-                        contentDescription = if (on) null else t.label,
-                        tint = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    if (on) Text(t.label, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                    Icon(t.icon, contentDescription = if (on) null else t.label, tint = tint, modifier = Modifier.size(22.dp))
+                    AnimatedVisibility(
+                        visible = on,
+                        enter = fadeIn(spring(stiffness = 400f)) + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 420f)),
+                        exit = fadeOut(spring(stiffness = 600f)) + shrinkHorizontally(spring(dampingRatio = 1f, stiffness = 600f)),
+                    ) {
+                        Text(t.label, Modifier.padding(start = 8.dp), color = tint, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
                 }
             }
         }
