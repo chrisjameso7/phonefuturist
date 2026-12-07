@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** [multiAvgMhz]: average clock of this cluster while every core ran the multi-core test. */
-data class ClusterScore(val maxMhz: Int?, val cores: Int, val score: Int, val multiAvgMhz: Int? = null)
+data class ClusterScore(val maxMhz: Int?, val cores: Int, val score: Int, val multiAvgMhz: Int? = null, val singleAvgMhz: Int? = null)
 
 data class BenchResult(
     val timestamp: Long,
@@ -40,12 +40,16 @@ data class BenchResult(
     /** How many fast cores' worth of work every core together did. */
     val scaling: Double? = null,
     val powerSaver: Boolean = false,
+    /** How much the measured single-core runs disagreed: 0.05 = 5%. Over 0.15 the run is flagged unsteady. */
+    val singleSpread: Double? = null,
 ) {
+    val unsteady: Boolean get() = (singleSpread ?: 0.0) > 0.15
+
     fun toJson(): String = JSONObject().apply {
         put("timestamp", timestamp); put("version", version); put("device", device); put("overall", overall)
         put("singleCore", singleCore); put("multiCore", multiCore); put("gpu", gpu ?: JSONObject.NULL); put("memory", memory)
         put("storage", storage ?: JSONObject.NULL); put("coverage", coverage)
-        put("clusters", JSONArray(clusters.map { JSONObject().put("maxMhz", it.maxMhz ?: JSONObject.NULL).put("cores", it.cores).put("score", it.score).put("multiAvgMhz", it.multiAvgMhz ?: JSONObject.NULL) }))
+        put("clusters", JSONArray(clusters.map { JSONObject().put("maxMhz", it.maxMhz ?: JSONObject.NULL).put("cores", it.cores).put("score", it.score).put("multiAvgMhz", it.multiAvgMhz ?: JSONObject.NULL).put("singleAvgMhz", it.singleAvgMhz ?: JSONObject.NULL) }))
         put("workloadMs", JSONArray(workloadMs)); put("threads", threads)
         put("gflops", gflops ?: JSONObject.NULL); put("gpuName", gpuName ?: JSONObject.NULL); put("gpuApi", gpuApi ?: JSONObject.NULL)
         put("gpuSkipped", gpuSkipped ?: JSONObject.NULL); put("memoryGbps", memoryGbps); put("latencyNs", latencyNs)
@@ -55,6 +59,7 @@ data class BenchResult(
         put("thermalStart", thermalStart ?: JSONObject.NULL); put("thermalEnd", thermalEnd ?: JSONObject.NULL)
         put("charging", charging); put("durationS", durationS)
         put("scaling", scaling ?: JSONObject.NULL); put("powerSaver", powerSaver)
+        put("singleSpread", singleSpread ?: JSONObject.NULL)
     }.toString()
 
     companion object {
@@ -69,7 +74,7 @@ data class BenchResult(
                 timestamp = getLong("timestamp"), version = getString("version"), device = getString("device"), overall = getInt("overall"),
                 singleCore = getInt("singleCore"), multiCore = getInt("multiCore"), gpu = intOrNull("gpu"), memory = getInt("memory"),
                 storage = intOrNull("storage"), coverage = getDouble("coverage"),
-                clusters = (0 until cl.length()).map { cl.getJSONObject(it).let { o -> ClusterScore(o.intOrNull("maxMhz"), o.getInt("cores"), o.getInt("score"), if (o.has("multiAvgMhz")) o.intOrNull("multiAvgMhz") else null) } },
+                clusters = (0 until cl.length()).map { cl.getJSONObject(it).let { o -> ClusterScore(o.intOrNull("maxMhz"), o.getInt("cores"), o.getInt("score"), if (o.has("multiAvgMhz")) o.intOrNull("multiAvgMhz") else null, if (o.has("singleAvgMhz")) o.intOrNull("singleAvgMhz") else null) } },
                 workloadMs = (0 until wl.length()).map { wl.getDouble(it) }, threads = getInt("threads"),
                 gflops = dblOrNull("gflops"), gpuName = strOrNull("gpuName"), gpuApi = strOrNull("gpuApi"), gpuSkipped = strOrNull("gpuSkipped"),
                 memoryGbps = getDouble("memoryGbps"), latencyNs = getDouble("latencyNs"),
@@ -80,6 +85,7 @@ data class BenchResult(
                 charging = getBoolean("charging"), durationS = getDouble("durationS"),
                 scaling = if (has("scaling")) dblOrNull("scaling") else null,
                 powerSaver = optBoolean("powerSaver", false),
+                singleSpread = if (has("singleSpread")) dblOrNull("singleSpread") else null,
             )
         }
     }

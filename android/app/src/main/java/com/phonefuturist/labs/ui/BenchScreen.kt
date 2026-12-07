@@ -218,6 +218,10 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             r.clusters.forEachIndexed { i, c ->
                 ReadingRow("Cluster ${i + 1} · ${c.cores} × ${c.maxMhz?.let { "$it MHz" } ?: "?"}", Reading.Available(c.score), { "%,d".format(it) }, divider = i > 0)
             }
+            r.clusters.forEachIndexed { i, c ->
+                c.singleAvgMhz?.let { ReadingRow("Cluster ${i + 1} clock during single-core", Reading.Available(it), { mhz -> "$mhz MHz avg" + (c.maxMhz?.let { m -> " of $m" } ?: "") }) }
+            }
+            r.singleSpread?.let { ReadingRow("Run-to-run spread", Reading.Available(it), { v -> String.format(Locale.US, "%.1f%%", v * 100) }) }
             r.scaling?.let { ReadingRow("All cores vs one fast core", Reading.Available(it), { v -> String.format(Locale.US, "%.2f×", v) }) }
             r.clusters.forEachIndexed { i, c ->
                 c.multiAvgMhz?.let { ReadingRow("Cluster ${i + 1} clock during multi-core", Reading.Available(it), { mhz -> "$mhz MHz avg" + (c.maxMhz?.let { m -> " of $m" } ?: "") }) }
@@ -295,6 +299,7 @@ private fun ScoreHero(r: BenchResult) {
                 Text(r.device, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (r.unsteady) Text("Unsteady run: something in the background slowed parts of it. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

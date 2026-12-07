@@ -75,21 +75,44 @@ class BenchRunner(private val context: Context) {
         val powerSaverStart = powerSaver()
         val profile = reader.profile()
 
-        // 1. Single-core: warm up, then best of two on the fastest cluster; one run on each other cluster.
+        // 1. Single-core, per cluster, on one pinned core:
+        //    - warm up for ~1.5 s (1 s on slower clusters) so the governor has ramped the core to full speed;
+        //    - then three measured runs on the fastest cluster (two elsewhere), best time per workload;
+        //    - the core's clock is sampled throughout, and runs that disagree by >15% are flagged unsteady.
         onStage(Stage.SingleCore, 0f)
         val groups = clusters()
         val clusterScores = mutableListOf<ClusterScore>()
         var bestMs: List<Double> = emptyList()
+        var spread = 0.0
         groups.forEachIndexed { gi, (mhz, cpus) ->
             check()
             val cpu = cpus.first()
-            val ms = pinned(cpu) {
-                if (gi == 0) NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum")
-                val runs = (0 until if (gi == 0) 2 else 1).map { NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum") }
-                List(5) { i -> runs.minOf { it[i] } }
+            val clocks = mutableListOf<Int>()
+            val sampling = java.util.concurrent.atomic.AtomicBoolean(false)
+            val sampler = thread(name = "pfbench-single-clock") {
+                while (true) {
+                    if (sampling.get()) reader.currentMhz().getOrNull(cpu)?.let { clocks += it }
+                    if (Thread.currentThread().isInterrupted) break
+                    try { Thread.sleep(100) } catch (_: InterruptedException) { break }
+                }
             }
-            if (gi == 0) bestMs = ms
-            clusterScores += ClusterScore(mhz, cpus.size, BenchScoring.singleCore(ms))
+            val runs = try {
+                pinned(cpu) {
+                    val warmUntil = System.nanoTime() + (if (gi == 0) 1_500L else 1_000L) * 1_000_000
+                    do { NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum") } while (System.nanoTime() < warmUntil)
+                    sampling.set(true)
+                    (0 until if (gi == 0) 3 else 2).map { NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum") }
+                }
+            } finally {
+                sampler.interrupt(); sampler.join()
+            }
+            val ms = List(5) { i -> runs.minOf { it[i] } }
+            if (gi == 0) {
+                bestMs = ms
+                val totals = runs.map { it.sum() }
+                spread = (totals.max() - totals.min()) / totals.min()
+            }
+            clusterScores += ClusterScore(mhz, cpus.size, BenchScoring.singleCore(ms), singleAvgMhz = clocks.takeIf { it.isNotEmpty() }?.average()?.toInt())
             onStage(Stage.SingleCore, (gi + 1f) / groups.size)
         }
         val single = clusterScores.first().score
@@ -170,6 +193,7 @@ class BenchRunner(private val context: Context) {
             durationS = (System.currentTimeMillis() - t0) / 1000.0,
             scaling = scaling,
             powerSaver = powerSaverStart || powerSaver(),
+            singleSpread = spread,
         )
     }
 }
