@@ -95,7 +95,7 @@ if(Astro.csp){
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-signed-in={signedIn ? "true" : undefined}>
   <head>
     <meta charset="utf-8" />
 
@@ -159,9 +159,9 @@ if(Astro.csp){
                   <a href="/">Home</a><a href="/articles">Newsroom</a>
                   <a href="/articles?section=news">News</a><a href="/articles?section=leaks">Leaks</a>
                   <a href="/articles?section=analysis">Analysis</a><a href="/articles?section=reports">Reports</a>
-                  <a href="/labs">Labs</a><a href="/interactive-leaks">Interactive Leaks</a><a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community builds</a>
+                  <a href="/labs">PF Labs app</a><a href="/interactive-leaks">Interactive Leaks</a><a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community builds</a>
                   {showStudio && <a href="/studio">The Studio</a>}
-                  {signedIn ? <><a href="/account">My account</a><a href="/account/security">Account security</a></> : <><a href="/login">Sign in</a><a href="/join">Create account</a></>}
+                  {signedIn && <><a href="/account">My account</a><a href="/account/security">Account security</a></>}
                 </nav>
                 {signedIn && <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>}
               </div>
@@ -221,7 +221,7 @@ if(Astro.csp){
                       href="/labs"
                       aria-current={active === 'lab' ? 'page' : undefined}
                     >
-                      <span>Labs</span>
+                      <span>PF Labs app</span>
                       <span aria-hidden="true">↗</span>
                     </a>
 
@@ -247,43 +247,17 @@ if(Astro.csp){
                     <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
                     {signedIn && <a href="/account/security">Account security</a>}
 
-                    <span class="mobile-account-label">Account</span>
-
                     {
-                      signedIn ? (
-                        <div class="mobile-account-actions">
-                          <a
-                            class="mobile-account-primary"
-                            href="/account"
-                          >
-                            My account
-                          </a>
-
-                          <form action="/auth/signout" method="post">
-                            <button
-                              type="submit"
-                              class="mobile-account-secondary"
-                            >
-                              Sign out
-                            </button>
-                          </form>
-                        </div>
-                      ) : (
-                        <div class="mobile-account-actions">
-                          <a
-                            class="mobile-account-secondary"
-                            href="/login"
-                          >
-                            Sign in
-                          </a>
-
-                          <a
-                            class="mobile-account-primary"
-                            href="/join"
-                          >
-                            Get started
-                          </a>
-                        </div>
+                      signedIn && (
+                        <>
+                          <span class="mobile-account-label">Account</span>
+                          <div class="mobile-account-actions">
+                            <a class="mobile-account-primary" href="/account">My account</a>
+                            <form action="/auth/signout" method="post">
+                              <button type="submit" class="mobile-account-secondary">Sign out</button>
+                            </form>
+                          </div>
+                        </>
                       )
                     }
                   </div>
@@ -309,7 +283,7 @@ if(Astro.csp){
                 href="/labs"
                 aria-current={active === 'lab' ? 'page' : undefined}
               >
-                Labs
+                PF Labs app
               </a>
 
               <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community</a>
@@ -342,15 +316,9 @@ if(Astro.csp){
                     </form>
                   </>
                 ) : (
-                  <>
-                    <a class="sign-in" href="/login">
-                      Sign in
-                    </a>
-
-                    <a class="button" href="/join">
-                      Get started
-                    </a>
-                  </>
+                  <a class="button" href="/labs">
+                    Get the app
+                  </a>
                 )
               }
             </div>
@@ -374,16 +342,23 @@ if(Astro.csp){
             <span class="mobile-lab-orb" aria-hidden="true">
               <img src="/assets/phonefuturist-mark.svg" alt="" width="30" height="14" />
             </span>
-            <span>Labs</span>
+            <span>App</span>
           </a>
           <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg>
             <span>Community</span>
           </a>
-          <a href={signedIn ? '/account' : '/login'} aria-current={Astro.url.pathname.startsWith('/account') || ['/login','/join'].includes(Astro.url.pathname) ? 'page' : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/></svg>
-            <span>{signedIn ? 'Account' : 'Sign in'}</span>
-          </a>
+          {signedIn ? (
+            <a href="/account" aria-current={Astro.url.pathname.startsWith('/account') ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/></svg>
+              <span>Account</span>
+            </a>
+          ) : (
+            <a href="/interactive-leaks" aria-current={active === 'leaks' ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+              <span>Simulator</span>
+            </a>
+          )}
         </nav>
       )
     }

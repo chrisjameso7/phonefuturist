@@ -4,13 +4,13 @@ import PasswordField from '../components/PasswordField';
 const failed = Astro.url.searchParams.has('error');
 const next = Astro.url.searchParams.get('next') ?? '';
 ---
-<Page title="Sign in" privatePage>
+<Page title="Staff sign-in" privatePage>
   <section class="auth-network-shell">
     <div class="auth-network-brand">
       <img src="/assets/phonefuturist-mark.svg" alt="" width="150" height="68" />
       <p class="eyebrow">PhoneFuturist</p>
-      <h1>Welcome back.</h1>
-      <p>Pick up your feed, creator profile and Studio access from one account.</p>
+      <h1>Staff sign-in.</h1>
+      <p>For the PhoneFuturist team and contributors. Readers don’t need an account; PF Labs accounts live in the app.</p>
       <div class="auth-network-points">
         <span>Newsroom</span><span>Leaks</span><span>Reports</span><span>Studio</span>
       </div>
@@ -19,7 +19,7 @@ const next = Astro.url.searchParams.get('next') ?? '';
     <div class="auth-card">
       <div>
         <span class="eyebrow">Sign in</span>
-        <h2>Your PhoneFuturist account</h2>
+        <h2>Studio access</h2>
       </div>
       {failed && <p class="notice error" role="alert">Sign-in could not be completed. Check your details or try again.</p>}
       <form class="stack" action="/auth/login" method="post">
@@ -31,7 +31,7 @@ const next = Astro.url.searchParams.get('next') ?? '';
       <a class="auth-google" href="/auth/google">Continue with Google</a>
       <div class="auth-card-links">
         <a href="/forgot-password">Forgot password?</a>
-        <a href="/join">Create account</a>
+        <a href="/labs">Get the PF Labs app</a>
       </div>
     </div>
   </section>
