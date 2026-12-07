@@ -15,7 +15,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Smartphone
@@ -43,11 +45,17 @@ data class Tool(val name: String, val sub: String, val icon: ImageVector, val sc
 
 val tools = listOf(
     Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
-    Tool("Display tests", "Pixels, banding, motion", Icons.Rounded.Monitor),
+    Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
+    Tool("Battery and charging", "Watts, charging curve, drain", Icons.Rounded.BatteryChargingFull, Screen.Battery),
+    Tool("Display tests", "Pixels, uniformity, banding, motion", Icons.Rounded.Monitor, Screen.Display),
+    Tool("Network", "Speed test, Wi-Fi and signal", Icons.Rounded.NetworkCheck, Screen.Network),
+    Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory, Screen.Chips),
+)
+
+/** Planned labs, shown so testers know what's coming. Not tappable. */
+val comingLater = listOf(
     Tool("Camera X-ray", "How much AI is in your photos", Icons.Rounded.CameraAlt),
     Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves),
-    Tool("Throttling", "How your phone holds up", Icons.Rounded.Thermostat),
-    Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory),
 )
 
 @Composable
@@ -72,6 +80,8 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }, onRunBench = onRunBench) }
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Labs") }
         items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
+        item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("In a later update") }
+        items(comingLater) { t -> ToolTile(t, onClick = null) }
     }
 }
 
@@ -106,7 +116,7 @@ fun ToolTile(t: Tool, onClick: (() -> Unit)?) {
             IconTile(t.icon)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(t.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                Text(if (onClick == null) "Coming soon" else t.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Text(if (onClick == null) "Coming later" else t.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
         }
     }
