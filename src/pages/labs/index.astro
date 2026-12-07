@@ -1,7 +1,47 @@
 ---
-import { LABS } from '../../lib/labs/directory';
 import Page from '../../layouts/Page.astro';
-import '../../styles/labs.css';
-const labs=LABS;
+// PF Labs is an Android app now. This page explains it and points to the one lab that stays on the web.
+const features = [
+  ['PF Bench', 'CPU, GPU, memory and storage tests that run natively on your phone, with every result checked.'],
+  ['Throttling test', 'Up to 20 minutes under full load, with live charts of speed, clocks and temperature.'],
+  ['Battery and charging', 'Live charging watts, voltage and temperature, plus charging curves and drain tests.'],
+  ['Display tests', 'Full-screen patterns for dead pixels, uniformity, black crush, banding and motion.'],
+  ['Device inspector', 'Chip, live CPU clocks, cameras, sensors and exactly what your phone exposes.'],
+  ['Leaderboard', 'Median scores for every phone model, from runs checked by Google Play Integrity.'],
+];
 ---
-<Page title="Labs"><div class="labs labs-directory"><header class="lab-hero"><h1>Labs</h1><p>Design devices, test hardware scenarios and make predictions.</p></header><div class="lab-card-grid">{labs.map(lab=><a class="lab-panel lab-card" href={lab.href}><span class="lab-kicker">{lab.number}</span><h2>{lab.tag}</h2><p>{lab.description}</p><span>Open lab ↗</span></a>)}<a class="lab-suggestion" href="mailto:contact@phonefuturist.com?subject=Suggest%20a%20lab">Suggest a lab ↗</a></div></div></Page>
+<Page title="PF Labs app" description="PF Labs is PhoneFuturist's phone testing app for Android: native benchmarks, throttling, battery, display and network tests.">
+  <section class="pf-app-page">
+    <header>
+      <img src="/assets/phonefuturist-mark.svg" alt="" width="120" height="54" />
+      <p class="eyebrow">PF Labs</p>
+      <h1>Phone testing, now in an app.</h1>
+      <p>PF Labs moved from the website into a native Android app, so tests run on your phone’s hardware instead of in a browser. It’s free, works without an account, and an iPhone version is planned.</p>
+      <p class="pf-app-status">Closed testing on Google Play starts soon. Follow PhoneFuturist for the invite link.</p>
+    </header>
+    <div class="pf-app-grid">
+      {features.map(([name, text]) => <article><h2>{name}</h2><p>{text}</p></article>)}
+    </div>
+    <aside class="pf-app-web">
+      <h2>Still on the web: Interactive Leaks</h2>
+      <p>Build and compare upcoming devices in our simulator, right in your browser.</p>
+      <a class="button" href="/interactive-leaks">Open Interactive Leaks</a>
+    </aside>
+  </section>
+</Page>
+
+<style>
+.pf-app-page{width:min(100%,1040px);margin:0 auto;padding:48px 20px 96px;display:grid;gap:32px}
+.pf-app-page header{max-width:680px}
+.pf-app-page header img{width:96px;height:auto;margin-bottom:12px}
+.pf-app-page h1{margin:4px 0 14px;font-size:clamp(2.4rem,6vw,4.2rem);line-height:.95;letter-spacing:-.05em}
+.pf-app-page header p{color:var(--muted);line-height:1.6}
+.pf-app-status{display:inline-block;padding:8px 12px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);color:var(--pf-primary)}
+.pf-app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pf-app-grid article{padding:20px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);background:var(--pf-surface)}
+.pf-app-grid h2{margin:0 0 6px;font-size:1.05rem}
+.pf-app-grid p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.pf-app-web{padding:24px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);background:var(--pf-surface)}
+.pf-app-web h2{margin:0 0 6px}
+.pf-app-web p{color:var(--muted)}
+</style>
