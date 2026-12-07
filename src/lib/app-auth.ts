@@ -21,7 +21,7 @@ export function credentials(body: unknown): { email: string; password: string } 
   const email = typeof b.email === 'string' ? b.email.trim() : '';
   const password = typeof b.password === 'string' ? b.password : '';
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address.';
-  if (!validPassword(password)) return 'Use a password of 12 to 128 characters.';
+  if (!validPassword(password)) return 'Use a password of 8 to 128 characters.';
   return { email, password };
 }
 

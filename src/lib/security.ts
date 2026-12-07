@@ -19,7 +19,7 @@ export function corsHeaders(origin:string|null,expected:string,additional:readon
 export const HANDLE_PATTERN=/^[a-z0-9_]{3,20}$/;
 export const HANDLE_HELP='Use 3–20 characters: only lowercase letters, numbers, and underscores are permitted.';
 export function validPassword(password: string): boolean {
-  return password.length >= 12 && password.length <= 128;
+  return password.length >= 8 && password.length <= 128;
 }
 export function safeNext(value: string | null): string {
   return value === '/account/password' ? value : '/account';
