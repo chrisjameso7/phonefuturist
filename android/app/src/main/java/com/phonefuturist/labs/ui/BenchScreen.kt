@@ -30,6 +30,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -280,6 +282,9 @@ private fun DetailGroup(title: String, content: @Composable () -> Unit) {
 private fun ScoreHero(r: BenchResult) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val arc = MaterialTheme.colorScheme.primary
+    // The score counts up and the ring sweeps in when a result appears.
+    val reveal = remember(r.timestamp) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(r.timestamp) { reveal.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     Card(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Box(Modifier.size(150.dp).semantics { contentDescription = "Overall score ${r.overall}" }, contentAlignment = Alignment.Center) {
@@ -288,10 +293,10 @@ private fun ScoreHero(r: BenchResult) {
                     val inset = w / 2
                     val sz = Size(size.width - w, size.height - w)
                     drawArc(track, -90f, 360f, false, Offset(inset, inset), sz, style = Stroke(w))
-                    drawArc(arc, -90f, 360f * r.coverage.toFloat(), false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
+                    drawArc(arc, -90f, 360f * r.coverage.toFloat() * reveal.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%,d".format(r.overall), style = Mono.copy(fontSize = 30.sp))
+                    Text("%,d".format((r.overall * reveal.value).toInt()), style = Mono.copy(fontSize = 30.sp))
                     Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

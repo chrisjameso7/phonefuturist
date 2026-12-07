@@ -70,6 +70,7 @@ fun CameraXrayScreen() {
     var stock by remember { mutableStateOf<Bitmap?>(null) }
     var result by remember { mutableStateOf<XrayResult?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var zoom by remember { mutableStateOf(1f) }
     val stockFile = remember { File(context.cacheDir, "xray").apply { mkdirs() }.resolve("stock.jpg") }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -95,7 +96,7 @@ fun CameraXrayScreen() {
 
     if (step == XrayStep.Clean) {
         CleanCapture(
-            onCaptured = { bmp -> clean = bmp; message = null; step = XrayStep.Stock },
+            onCaptured = { bmp, z -> clean = bmp; zoom = z; message = null; step = XrayStep.Stock },
             fail = { message = it; step = XrayStep.Intro },
         )
         return
@@ -117,8 +118,9 @@ fun CameraXrayScreen() {
                         listOf(
                             "1. Rest your phone on a table or against something solid, pointed at a detailed, well-lit scene: text, fabric, leaves or brickwork.",
                             "2. PF Labs takes a clean shot with as much processing switched off as your phone allows.",
-                            "3. Your normal camera app opens. Take the same shot without moving the phone, at 1× zoom.",
-                            "4. PF Labs compares the two.",
+                            "3. Choose a zoom: 1× tests the main camera; 0.5× and 2× or more test the ultra-wide and telephoto when your phone lets apps use them.",
+                            "4. Your normal camera app opens. Take the same shot without moving the phone, at the same zoom.",
+                            "5. PF Labs compares the two.",
                         ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         Button(
                             onClick = {
@@ -135,7 +137,7 @@ fun CameraXrayScreen() {
                 Card(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Clean shot taken.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Now your camera app opens. Keep the phone where it is, stay at 1× and take the same photo.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Now your camera app opens. Keep the phone where it is, set it to ${zoomLabel(zoom)} and take the same photo.", style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = {
                             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", stockFile)
                             stockCamera.launch(uri)
@@ -216,10 +218,13 @@ fun CameraXrayScreen() {
 /** PF Labs' own camera: back main camera with noise reduction, edge enhancement and scene processing switched off. */
 @androidx.annotation.OptIn(markerClass = [ExperimentalCamera2Interop::class])
 @Composable
-private fun CleanCapture(onCaptured: (Bitmap) -> Unit, fail: (String) -> Unit) {
+private fun CleanCapture(onCaptured: (Bitmap, Float) -> Unit, fail: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     var busy by remember { mutableStateOf(false) }
+    var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
+    var zoom by remember { mutableStateOf(1f) }
+    var range by remember { mutableStateOf(1f..1f) }
     val capture = remember {
         val builder = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         Camera2Interop.Extender(builder).apply {
@@ -238,7 +243,9 @@ private fun CleanCapture(onCaptured: (Bitmap) -> Unit, fail: (String) -> Unit) {
                 val provider = future.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 provider.unbindAll()
-                provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                val cam = provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
+                camera = cam
+                cam.cameraInfo.zoomState.value?.let { range = it.minZoomRatio..it.maxZoomRatio }
             }.onFailure { fail("Couldn't open the camera: ${it.message}") }
         }, ContextCompat.getMainExecutor(context))
         onDispose { runCatching { future.get().unbindAll() } }
@@ -251,7 +258,19 @@ private fun CleanCapture(onCaptured: (Bitmap) -> Unit, fail: (String) -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Clean shot", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Rest the phone so it can't move, point it at a detailed scene, then tap.", style = MaterialTheme.typography.bodySmall,
+                    Text("Rest the phone so it can't move, point it at a detailed scene, pick a zoom, then tap.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Zoom steps the phone allows apps to use. On many phones these switch to the ultra-wide or telephoto lens.
+                    val steps = listOf(range.start, 1f, 2f, 3f, 5f, 10f).filter { it >= range.start && it <= range.endInclusive }.distinct()
+                    if (steps.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        steps.forEach { z ->
+                            androidx.compose.material3.FilterChip(
+                                selected = zoom == z,
+                                onClick = { zoom = z; camera?.cameraControl?.setZoomRatio(z) },
+                                label = { Text(zoomLabel(z)) },
+                            )
+                        }
+                    } else Text("This phone only lets apps use the main camera at 1×.", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), onClick = {
                         busy = true
@@ -260,7 +279,7 @@ private fun CleanCapture(onCaptured: (Bitmap) -> Unit, fail: (String) -> Unit) {
                                 val bmp = runCatching { XrayAnalysis.rotate(image.toBitmap(), image.imageInfo.rotationDegrees.toFloat()) }.getOrNull()
                                 image.close()
                                 busy = false
-                                if (bmp != null) onCaptured(bmp) else fail("Couldn't read the clean shot.")
+                                if (bmp != null) onCaptured(bmp, zoom) else fail("Couldn't read the clean shot.")
                             }
                             override fun onError(exception: ImageCaptureException) { busy = false; fail("The clean shot failed: ${exception.message}") }
                         })
@@ -270,3 +289,6 @@ private fun CleanCapture(onCaptured: (Bitmap) -> Unit, fail: (String) -> Unit) {
         }
     }
 }
+
+private fun zoomLabel(z: Float): String =
+    if (z == z.toInt().toFloat()) "${z.toInt()}×" else String.format(java.util.Locale.US, "%.1f×", z)
