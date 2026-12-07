@@ -31,3 +31,11 @@ Cloudflare secrets for the Worker:
 - `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) — the Supabase secret key (`sb_secret_…`) or legacy service_role key, from Supabase → Project Settings → API keys. Required to accept posts. Website sign-in only uses the publishable key, so this is a separate secret.
 - `PLAY_INTEGRITY_SERVICE_ACCOUNT` — JSON key of a Google Cloud service account in the Cloud project linked to the app in Play Console (Play Console → Test and release → App integrity), with the Play Integrity API enabled. Until it's set, posts are stored as unverified.
 - `PLAY_INTEGRITY_REQUIRED` — set to `true` once the app is on Play, so the board shows only verified results.
+
+## Optional accounts
+
+Signing in is optional; every feature works without it. The app holds no Supabase key: it calls `/api/app/auth/{signin,signup,refresh,recover,signout,delete,exchange}` and `GET /api/app/auth/google?challenge=…` on the website, which use the publishable key and return session tokens. Tokens stay on the phone (excluded from backups). Google sign-in uses PKCE through the website and returns to the app at `phonefuturistlabs://auth`.
+
+Setup: in Supabase → Authentication → URL Configuration, the redirect allow list must include `https://phonefuturist.com/auth/callback?app=1` (or a wildcard such as `https://phonefuturist.com/**`).
+
+Account deletion (required by Google Play): in the app under Account, and on the web at `/account/delete`. Both call `delete_my_account()`, which refuses staff accounts and accounts with published work.
