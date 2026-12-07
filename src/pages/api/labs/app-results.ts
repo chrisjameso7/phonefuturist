@@ -3,6 +3,8 @@ import { env } from 'cloudflare:workers';
 import { createClient } from '@supabase/supabase-js';
 import { getSecret } from 'astro:env/server';
 import { labClient, json, smallJson, LAB_PROJECT } from '../../../lib/labs/http';
+import { settings } from '../../../lib/supabase';
+import { bearer } from '../../../lib/app-auth';
 import {
   APP_BENCHMARK_VERSION, APP_FORM_FACTORS, decodeIntegrityToken, expectedNonce, judgeVerdict, parseSubmission, sha256Hex, submissionKey,
   type AppFormFactor, type Integrity, type ServiceAccount,
@@ -77,6 +79,16 @@ export const POST: APIRoute = async context => {
     }
   }
 
+  // Signed in is optional: a valid token links the post to the account.
+  let userId: string | null = null;
+  const token = bearer(context.request);
+  const config = settings();
+  if (token && config) {
+    const pub = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data } = await pub.auth.getUser(token);
+    userId = data.user?.id ?? null;
+  }
+
   let ip = context.request.headers.get('cf-connecting-ip');
   if (!ip) { try { ip = context.clientAddress; } catch { ip = 'unknown'; } }
   const day = new Date().toISOString().slice(0, 10);
@@ -88,7 +100,7 @@ export const POST: APIRoute = async context => {
       device_key: key, device_label: s.device, model_code: s.modelCode, chip: s.chip, form_factor: s.formFactor,
       single_core: s.scores.singleCore, multi_core: s.scores.multiCore, gpu: s.scores.gpu, memory: s.scores.memory,
       storage: s.scores.storage, overall: s.scores.overall, coverage: s.coverage, charging: s.charging,
-      start_temp_c: s.startTempC, integrity,
+      start_temp_c: s.startTempC, integrity, user_id: userId,
       // Daily-rotating hash: enough to rate-limit a network, not to track it.
       ip_hash: await sha256Hex(`ip:${day}:${ip}`),
     },

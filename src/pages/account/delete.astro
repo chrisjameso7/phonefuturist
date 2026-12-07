@@ -1,0 +1,31 @@
+---
+import Page from '../../layouts/Page.astro';
+import { boundedForm } from '../../lib/security';
+let message = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const form = await boundedForm(Astro.request);
+    if ((form.get('confirm') ?? '').trim() !== 'DELETE') message = 'Type DELETE to confirm.';
+    else {
+      const { data, error } = await Astro.locals.supabase!.rpc('delete_my_account');
+      if (!error && data === 'deleted') {
+        await Astro.locals.supabase!.auth.signOut();
+        return Astro.redirect('/?account=deleted', 303);
+      }
+      message = data === 'staff' || data === 'has_content'
+        ? 'This account has PhoneFuturist staff access or published work. Email contact@phonefuturist.com to close it.'
+        : 'The account could not be deleted. Try again later.';
+    }
+  } catch { message = 'Unable to process this request.'; }
+}
+---
+<Page title="Delete account" privatePage>
+  <h1>Delete your account.</h1>
+  <p>This permanently deletes your PhoneFuturist account on the website and in the PF Labs app, with your profile and the benchmark results linked to it. It can't be undone. If you pay for Pro, cancel the subscription first.</p>
+  {message && <p class="notice error" role="alert">{message}</p>}
+  <form class="panel stack" method="post">
+    <label>Type DELETE to confirm<input name="confirm" autocomplete="off" required maxlength="10"/></label>
+    <button class="danger">Delete my account</button>
+  </form>
+  <a href="/account">Back to account</a>
+</Page>
