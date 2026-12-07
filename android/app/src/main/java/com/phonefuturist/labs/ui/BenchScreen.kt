@@ -285,7 +285,7 @@ private fun ScoreHero(r: BenchResult) {
     // The score counts up and the ring sweeps in when a result appears.
     val reveal = remember(r.timestamp) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(r.timestamp) { reveal.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-    Card(Modifier.fillMaxWidth()) {
+    GlassHero(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Box(Modifier.size(150.dp).semantics { contentDescription = "Overall score ${r.overall}" }, contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
