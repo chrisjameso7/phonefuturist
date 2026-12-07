@@ -14,3 +14,19 @@ class ScoringTest {
         assertFalse(CapabilityRegistry(emptyMap()).has(Capability.CpuTemperatures))
     }
 }
+
+class BenchScoringTest {
+    @Test fun referenceTimesScoreOneThousand() {
+        assertEquals(1000, BenchScoring.singleCore(BenchScoring.workloads.map { it.referenceMs }))
+    }
+
+    @Test fun twiceAsFastScoresDouble() {
+        assertEquals(2000, BenchScoring.singleCore(BenchScoring.workloads.map { it.referenceMs / 2 }))
+    }
+
+    @Test fun missingGpuIsLeftOutNotZero() {
+        val card = BenchScoring.card(1000, 4000, null, 1000, 1000)
+        assertEquals(1414, card.overall)
+        assertEquals(0.8, card.coverage)
+    }
+}

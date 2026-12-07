@@ -51,6 +51,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.phonefuturist.labs.bench.BenchState
+import com.phonefuturist.labs.bench.BenchViewModel
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
@@ -70,6 +74,9 @@ fun PfApp(windowSize: WindowSizeClass) {
         if (screen != null) screen = null else tab = Tab.Home
     }
     val open: (Screen) -> Unit = { screen = it }
+    val bench: BenchViewModel = viewModel()
+    val benchState by bench.state.collectAsState()
+    val runBench: () -> Unit = { tab = Tab.Bench; screen = null; bench.start() }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -80,7 +87,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     modifier = Modifier.statusBarsPadding(),
                     containerColor = MaterialTheme.colorScheme.background,
                     header = {
-                        FloatingActionButton(onClick = { tab = Tab.Bench; screen = null }, containerColor = MaterialTheme.colorScheme.primary) {
+                        FloatingActionButton(onClick = runBench, containerColor = MaterialTheme.colorScheme.primary) {
                             Icon(Icons.Rounded.PlayArrow, contentDescription = "Run PF Bench")
                         }
                     },
@@ -95,13 +102,14 @@ fun PfApp(windowSize: WindowSizeClass) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, large = true) }
+                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = true) }
             }
         } else {
             // Phones: content full height, the pill floats above it. No blur, hidden during tests.
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().statusBarsPadding()) { Content(tab, screen, open, large = false) }
-                if (screen == null) {
+                Box(Modifier.fillMaxSize().statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
+                // The pill hides while a test runs so nothing competes with it.
+                if (screen == null && benchState !is BenchState.Running) {
                     FloatingPill(
                         current = tab,
                         onSelect = { tab = it },
@@ -114,13 +122,13 @@ fun PfApp(windowSize: WindowSizeClass) {
 }
 
 @Composable
-private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, large: Boolean) {
+private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
     AnimatedContent(targetState = screen to tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { (s, t) ->
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)
-            t == Tab.Home -> HomeScreen(open = open, large = large)
-            t == Tab.Bench -> ComingScreen("PF Bench", "Native CPU, GPU, memory and storage tests land in the next build.")
-            t == Tab.Compare -> ComingScreen("Compare", "Chip compare and the leaderboard arrive with PF Bench.")
+            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
+            t == Tab.Bench -> BenchScreen(bench, large = large)
+            t == Tab.Compare -> ComingScreen("Compare", "Chip compare and the leaderboard arrive once results can be posted from the app.")
             else -> LabsScreen(open = open)
         }
     }
