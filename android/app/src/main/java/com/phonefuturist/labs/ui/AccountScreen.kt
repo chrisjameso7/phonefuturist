@@ -90,7 +90,7 @@ fun AccountScreen() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
             OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                supportingText = { if (mode == 1) Text("12 to 128 characters") })
+                supportingText = { if (mode == 1) Text("8 to 128 characters") })
             Button(
                 onClick = { if (mode == 0) vm.signIn(email, password) else vm.signUp(email, password) },
                 enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp),

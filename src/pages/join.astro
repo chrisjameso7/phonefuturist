@@ -14,7 +14,7 @@ import PasswordField from '../components/PasswordField';
 
     <div class="auth-card">
       <div><span class="eyebrow">Create account</span><h2>Start here</h2></div>
-      {Astro.url.searchParams.has('error') && <p class="notice error" role="alert">We could not complete this request. Use a valid email and a password of 12–128 characters, or try again later.</p>}
+      {Astro.url.searchParams.has('error') && <p class="notice error" role="alert">We could not complete this request. Use a valid email and a password of 8–128 characters, or try again later.</p>}
       <form class="stack" action="/auth/signup" method="post">
         <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"/></label>
         <PasswordField autocomplete="new-password" client:load/>
