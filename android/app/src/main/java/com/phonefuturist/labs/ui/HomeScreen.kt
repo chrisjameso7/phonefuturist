@@ -1,0 +1,128 @@
+package com.phonefuturist.labs.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Monitor
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.phonefuturist.labs.device.DeviceReader
+import com.phonefuturist.labs.shared.DeviceProfile
+import com.phonefuturist.labs.shared.Reading
+
+data class Tool(val name: String, val sub: String, val icon: ImageVector, val screen: Screen? = null)
+
+val tools = listOf(
+    Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
+    Tool("Display tests", "Pixels, banding, motion", Icons.Rounded.Monitor),
+    Tool("Camera X-ray", "How much AI is in your photos", Icons.Rounded.CameraAlt),
+    Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves),
+    Tool("Throttling", "How your phone holds up", Icons.Rounded.Thermostat),
+    Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory),
+)
+
+@Composable
+fun HomeScreen(open: (Screen) -> Unit, large: Boolean) {
+    val context = LocalContext.current
+    val profile = remember { DeviceReader(context).profile() }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(if (large) 3 else 2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("PF Labs", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }) }
+        item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Labs") }
+        items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
+    }
+}
+
+@Composable
+fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), onClick = onInspect) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionLabel("This device")
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${p.maker} ${p.model}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                val chip = (p.chip as? Reading.Available)?.value
+                Text(listOfNotNull(chip, p.android).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatChip("${p.display.refreshHz.maxOrNull()?.let { Math.round(it) } ?: "?"} Hz", "Display", Modifier.weight(1f))
+                StatChip((p.ramGb as? Reading.Available)?.let { "${Math.round(it.value)} GB" } ?: "Hidden", "RAM", Modifier.weight(1f))
+                StatChip((p.battery.levelPercent as? Reading.Available)?.let { "${it.value}%" } ?: "Hidden", "Battery", Modifier.weight(1f))
+            }
+            Button(
+                onClick = { },
+                enabled = false,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            ) { Text("PF Bench arrives in the next build", fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+@Composable
+fun ToolTile(t: Tool, onClick: (() -> Unit)?) {
+    Card(Modifier.fillMaxWidth().height(140.dp), onClick = onClick) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            IconTile(t.icon)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(t.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text(if (onClick == null) "Coming soon" else t.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
+fun LabsScreen(open: (Screen) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(160.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Labs", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        }
+        items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
+    }
+}
+
+@Composable
+fun ComingScreen(title: String, body: String) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+    }
+}
