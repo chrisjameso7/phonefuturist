@@ -1,0 +1,120 @@
+import type { APIRoute } from 'astro';
+import { createClient } from '@supabase/supabase-js';
+import { settings } from '../../../../lib/supabase';
+import { json, smallJson } from '../../../../lib/labs/http';
+import { bearer, credentials, sessionJson, validChallenge, validVerifier } from '../../../../lib/app-auth';
+
+export const prerender = false;
+
+function client(token?: string) {
+  const config = settings();
+  if (!config) return null;
+  return {
+    config,
+    supabase: createClient(config.url, config.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: token ? { headers: { authorization: 'Bearer ' + token } } : undefined,
+    }),
+  };
+}
+
+const MESSAGES: Record<string, string> = {
+  invalid_credentials: 'Email or password is wrong.',
+  email_not_confirmed: 'Confirm your email first. Check your inbox for the link.',
+  user_already_exists: 'An account with this email already exists. Sign in instead.',
+  over_request_rate_limit: 'Too many attempts. Wait a minute and try again.',
+  over_email_send_rate_limit: 'Too many emails sent. Wait a few minutes and try again.',
+  weak_password: 'Choose a stronger password.',
+};
+const authError = (e: { code?: string } | null, fallback: string) => json({ error: (e?.code && MESSAGES[e.code]) || fallback }, 400);
+
+// Google sign-in: the app opens this in a browser tab with its PKCE challenge.
+export const GET: APIRoute = async ({ params, url }) => {
+  if (params.action !== 'google') return json({ error: 'Not found.' }, 404);
+  const c = client();
+  if (!c) return json({ error: 'Account services unavailable.' }, 503);
+  const challenge = url.searchParams.get('challenge');
+  if (!validChallenge(challenge)) return json({ error: 'Invalid request.' }, 400);
+  const authorize = new URL('/auth/v1/authorize', c.config.url);
+  authorize.searchParams.set('provider', 'google');
+  authorize.searchParams.set('redirect_to', `${c.config.origin}/auth/callback?app=1`);
+  authorize.searchParams.set('code_challenge', challenge!);
+  authorize.searchParams.set('code_challenge_method', 's256');
+  return new Response(null, { status: 303, headers: { location: authorize.toString(), 'cache-control': 'no-store' } });
+};
+
+export const POST: APIRoute = async ({ params, request }) => {
+  const action = params.action;
+  let body: Record<string, unknown> = {};
+  if (action !== 'signout' && action !== 'delete') {
+    try { body = await smallJson(request); } catch { return json({ error: 'Invalid request.' }, 400); }
+  }
+
+  if (action === 'signin' || action === 'signup') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const creds = credentials(body);
+    if (typeof creds === 'string') return json({ error: creds }, 400);
+    if (action === 'signin') {
+      const { data, error } = await c.supabase.auth.signInWithPassword(creds);
+      const session = data.session && sessionJson(data.session);
+      return session ? json({ session }) : authError(error, 'Email or password is wrong.');
+    }
+    const { data, error } = await c.supabase.auth.signUp({ ...creds, options: { emailRedirectTo: `${c.config.origin}/auth/callback` } });
+    if (error) return authError(error, 'Could not create the account. Try again later.');
+    const session = data.session && sessionJson(data.session);
+    return json(session ? { session } : { confirmEmail: true }, 201);
+  }
+
+  if (action === 'refresh') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const token = body.refreshToken;
+    if (typeof token !== 'string' || token.length < 10 || token.length > 512) return json({ error: 'Invalid request.' }, 400);
+    const { data, error } = await c.supabase.auth.refreshSession({ refresh_token: token });
+    const session = data.session && sessionJson(data.session);
+    return session ? json({ session }) : json({ error: 'Signed out.', code: error?.code ?? 'refresh_failed' }, 401);
+  }
+
+  if (action === 'recover') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    if (!email || email.length > 254 || !email.includes('@')) return json({ error: 'Enter a valid email address.' }, 400);
+    await c.supabase.auth.resetPasswordForEmail(email, { redirectTo: `${c.config.origin}/auth/callback?next=/account/password` });
+    // Same answer whether or not the account exists.
+    return json({ ok: true });
+  }
+
+  if (action === 'exchange') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const code = body.code;
+    if (typeof code !== 'string' || code.length < 10 || code.length > 4096 || !validVerifier(body.verifier)) return json({ error: 'Invalid request.' }, 400);
+    const res = await fetch(new URL('/auth/v1/token?grant_type=pkce', c.config.url), {
+      method: 'POST',
+      headers: { apikey: c.config.key, 'content-type': 'application/json' },
+      body: JSON.stringify({ auth_code: code, code_verifier: body.verifier }),
+    });
+    const session = res.ok ? sessionJson(await res.json()) : null;
+    return session ? json({ session }) : json({ error: 'Google sign-in did not finish. Try again.' }, 400);
+  }
+
+  if (action === 'signout' || action === 'delete') {
+    const token = bearer(request);
+    const c = client(token ?? undefined);
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    if (!token) return json({ error: 'Signed out.' }, 401);
+    if (action === 'signout') {
+      await fetch(new URL('/auth/v1/logout', c.config.url), { method: 'POST', headers: { apikey: c.config.key, authorization: 'Bearer ' + token } });
+      return json({ ok: true });
+    }
+    const { data, error } = await c.supabase.rpc('delete_my_account');
+    if (error) return json({ error: 'Could not delete the account. Try again later.' }, 503);
+    if (data === 'deleted') return json({ ok: true });
+    if (data === 'staff' || data === 'has_content') return json({ error: 'This account has PhoneFuturist staff access or published work. Email contact@phonefuturist.com to close it.' }, 409);
+    return json({ error: 'Signed out.' }, 401);
+  }
+
+  return json({ error: 'Not found.' }, 404);
+};

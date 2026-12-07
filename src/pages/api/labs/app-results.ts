@@ -3,12 +3,23 @@ import { env } from 'cloudflare:workers';
 import { createClient } from '@supabase/supabase-js';
 import { getSecret } from 'astro:env/server';
 import { labClient, json, smallJson, LAB_PROJECT } from '../../../lib/labs/http';
+import { settings } from '../../../lib/supabase';
+import { bearer } from '../../../lib/app-auth';
 import {
   APP_BENCHMARK_VERSION, APP_FORM_FACTORS, decodeIntegrityToken, expectedNonce, judgeVerdict, parseSubmission, sha256Hex, submissionKey,
   type AppFormFactor, type Integrity, type ServiceAccount,
 } from '../../../lib/labs/app-results';
 
 export const prerender = false;
+
+// Accepts the new Supabase secret key or a legacy service_role key, under either common name.
+function serverKey(e: Record<string, unknown>) {
+  for (const name of ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) {
+    const value = e[name];
+    if (typeof value === 'string' && (value.startsWith('sb_secret_') || value.split('.').length === 3)) return value;
+  }
+  return null;
+}
 
 function secrets() {
   const e = env as Record<string, unknown>;
@@ -20,7 +31,7 @@ function secrets() {
     } catch { sa = null; }
   }
   return {
-    secretKey: typeof e.SUPABASE_SECRET_KEY === 'string' && e.SUPABASE_SECRET_KEY.startsWith('sb_secret_') ? e.SUPABASE_SECRET_KEY : null,
+    secretKey: serverKey(e),
     serviceAccount: sa,
     // Until Play Integrity is set up, unverified results show on the board. Set to "true" to show only verified ones.
     requireVerified: e.PLAY_INTEGRITY_REQUIRED === 'true',
@@ -68,6 +79,16 @@ export const POST: APIRoute = async context => {
     }
   }
 
+  // Signed in is optional: a valid token links the post to the account.
+  let userId: string | null = null;
+  const token = bearer(context.request);
+  const config = settings();
+  if (token && config) {
+    const pub = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data } = await pub.auth.getUser(token);
+    userId = data.user?.id ?? null;
+  }
+
   let ip = context.request.headers.get('cf-connecting-ip');
   if (!ip) { try { ip = context.clientAddress; } catch { ip = 'unknown'; } }
   const day = new Date().toISOString().slice(0, 10);
@@ -79,7 +100,7 @@ export const POST: APIRoute = async context => {
       device_key: key, device_label: s.device, model_code: s.modelCode, chip: s.chip, form_factor: s.formFactor,
       single_core: s.scores.singleCore, multi_core: s.scores.multiCore, gpu: s.scores.gpu, memory: s.scores.memory,
       storage: s.scores.storage, overall: s.scores.overall, coverage: s.coverage, charging: s.charging,
-      start_temp_c: s.startTempC, integrity,
+      start_temp_c: s.startTempC, integrity, user_id: userId,
       // Daily-rotating hash: enough to rate-limit a network, not to track it.
       ip_hash: await sha256Hex(`ip:${day}:${ip}`),
     },

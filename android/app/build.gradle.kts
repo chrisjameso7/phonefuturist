@@ -71,5 +71,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.play.integrity)
+    implementation(libs.androidx.browser)
     debugImplementation(libs.compose.ui.tooling)
 }

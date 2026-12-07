@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Base64
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
+import com.phonefuturist.labs.account.AccountRepository
 import com.phonefuturist.labs.device.DeviceReader
 import com.phonefuturist.labs.shared.AppPost
 import com.phonefuturist.labs.shared.BenchScoring
@@ -71,6 +72,7 @@ class ResultPoster(private val context: Context) {
             put("integrityToken", token ?: JSONObject.NULL)
         }.toString()
 
+        val auth = AccountRepository.get(context).accessToken()
         return withContext(Dispatchers.IO) {
             runCatching {
                 val conn = (URL("$SITE/api/labs/app-results").openConnection() as HttpURLConnection).apply {
@@ -78,6 +80,7 @@ class ResultPoster(private val context: Context) {
                     connectTimeout = 15_000; readTimeout = 20_000
                     doOutput = true
                     setRequestProperty("content-type", "application/json")
+                    auth?.let { setRequestProperty("authorization", "Bearer $it") }
                 }
                 conn.outputStream.use { it.write(body.toByteArray()) }
                 val code = conn.responseCode
