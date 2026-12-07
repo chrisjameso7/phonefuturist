@@ -105,8 +105,13 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
 
 @Composable
 private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val warnings = androidx.compose.runtime.remember { com.phonefuturist.labs.bench.BenchRunner(context).warnings() }
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            warnings.forEach { w ->
+                Text("• $w", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
             Text("About a minute. Your phone will get warm; that's part of the test.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("For a score you can compare: unplug the charger, close other apps and start above 20% battery.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
@@ -198,7 +203,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
                 ReadingRow("CPU multi-core", Reading.Available(r.multiCore), { "%,d".format(it) })
                 ScoreOrReason("GPU", r.gpu, r.gpuSkipped)
                 ReadingRow("Memory", Reading.Available(r.memory), { "%,d".format(it) })
-                ScoreOrReason("Storage", r.storage, r.storageSkipped)
+                ScoreOrReason("Storage · not in overall", r.storage, r.storageSkipped)
             }
         }
     }
@@ -212,6 +217,10 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
         DetailGroup("CPU") {
             r.clusters.forEachIndexed { i, c ->
                 ReadingRow("Cluster ${i + 1} · ${c.cores} × ${c.maxMhz?.let { "$it MHz" } ?: "?"}", Reading.Available(c.score), { "%,d".format(it) }, divider = i > 0)
+            }
+            r.scaling?.let { ReadingRow("All cores vs one fast core", Reading.Available(it), { v -> String.format(Locale.US, "%.2f×", v) }) }
+            r.clusters.forEachIndexed { i, c ->
+                c.multiAvgMhz?.let { ReadingRow("Cluster ${i + 1} clock during multi-core", Reading.Available(it), { mhz -> "$mhz MHz avg" + (c.maxMhz?.let { m -> " of $m" } ?: "") }) }
             }
             BenchScoring.workloads.forEachIndexed { i, w ->
                 r.workloadMs.getOrNull(i)?.let { ReadingRow("${w.label} · ${w.detail}", Reading.Available(it), { ms -> String.format(Locale.US, "%.0f ms", ms) }) }
@@ -238,6 +247,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             ReadingRow("Battery temperature", Reading.Available("${r.startTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} → ${r.endTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} °C"), divider = false)
             ReadingRow("Thermal status", Reading.Available("${r.thermalStart ?: "?"} → ${r.thermalEnd ?: "?"}"))
             ReadingRow("Charger", Reading.Available(if (r.charging) "Plugged in" else "Unplugged"))
+            ReadingRow("Battery saver", Reading.Available(if (r.powerSaver) "On" else "Off"))
             ReadingRow("Duration", Reading.Available(r.durationS), { String.format(Locale.US, "%.0f s", it) })
             ReadingRow("Method", Reading.Available(r.version))
             Text(

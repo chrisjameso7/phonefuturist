@@ -25,6 +25,18 @@ JNIEXPORT jdouble JNICALL FN(runMulti)(JNIEnv *env, jobject, jintArray cpus) {
   return pfbench::run_multi(n, ids.data());
 }
 
+// Per-thread rates in small suites per second, or null when a checksum was wrong.
+JNIEXPORT jdoubleArray JNICALL FN(throughput)(JNIEnv *env, jobject, jintArray cpus, jdouble durationMs) {
+  jsize n = env->GetArrayLength(cpus);
+  std::vector<int> ids(n);
+  env->GetIntArrayRegion(cpus, 0, n, reinterpret_cast<jint *>(ids.data()));
+  std::vector<double> rates(n);
+  if (!pfbench::run_throughput(n, ids.data(), durationMs, rates.data())) return nullptr;
+  jdoubleArray out = env->NewDoubleArray(n);
+  env->SetDoubleArrayRegion(out, 0, n, rates.data());
+  return out;
+}
+
 JNIEXPORT jdouble JNICALL FN(memoryBandwidth)(JNIEnv *, jobject, jint mb, jint reps) {
   return pfbench::memory_bandwidth_gbps((uint32_t)mb, reps);
 }

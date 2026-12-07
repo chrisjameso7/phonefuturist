@@ -24,6 +24,14 @@ bool run_suite(double out_ms[5]);
 // Returns wall-clock ms, or a negative value if any checksum was wrong.
 double run_multi(int threads, const int *cpus);
 
+// Multi-core throughput. Each listed CPU runs a smaller copy of the suite (working sets around
+// 1 MB, so the test measures the cores rather than shared memory) over and over for `duration_ms`.
+// Writes each thread's rate in suites per second to `out_rates`; returns false on a wrong checksum.
+// Comparing the total with one fast core's rate gives how well the chip scales across cores.
+extern const Workload kSmallWorkloads[5];
+bool run_small_suite();
+bool run_throughput(int threads, const int *cpus, double duration_ms, double *out_rates);
+
 // Pins the calling thread to one CPU. Returns false where the OS refuses.
 bool pin_to_cpu(int cpu);
 
