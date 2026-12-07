@@ -8,8 +8,8 @@ import android.opengl.GLES31
 import android.os.SystemClock
 
 /**
- * GPU test: an OpenGL ES 3.1 compute shader of chained FP32 multiply-adds, the same work as the
- * web edition's WebGPU shader. Batches double until one takes long enough to time, then the best
+ * GPU test: an OpenGL ES 3.1 compute shader of chained FP32 multiply-adds whose output is checked
+ * against the CPU. Batches double until one takes long enough to time, then the best
  * sustained GFLOPS is reported. A Vulkan version replaces this as the main GPU test later.
  */
 object GpuBench {
@@ -23,23 +23,39 @@ object GpuBench {
     private const val ITERATIONS = 128
     private const val FLOPS_PER_INVOCATION = ITERATIONS * 32.0
 
+    // Four independent chains of x = c - x*x: one FMA each per step, so 4 × vec4 × 2 = 32 FLOPs per
+    // iteration. The map is nonlinear (no shortcut formula exists) and c comes from a uniform, so the
+    // driver can't fold the loop away. With c below 0.75 the values settle, so the CPU can check them.
     private val SHADER = """
         #version 310 es
+        precision highp float;
         layout(local_size_x = $WORKGROUP) in;
         layout(std430, binding = 0) buffer Out { vec4 data[]; };
         uniform vec4 seed;
+        uniform vec4 c;
         void main() {
             float f = float(gl_GlobalInvocationID.x) * 1e-7;
             vec4 a = seed + vec4(f, f * 2.0, f * 3.0, f * 4.0);
-            vec4 b = a * 0.5; vec4 c = a * 0.25; vec4 d = a * 0.125;
-            vec4 m = vec4(0.9999, 0.9998, 0.9997, 0.9996);
-            vec4 k = vec4(0.0001, 0.0002, 0.0003, 0.0004);
+            vec4 b = a * 0.75; vec4 e = a * 0.5; vec4 d = a * 0.25;
             for (int i = 0; i < $ITERATIONS; i++) {
-                a = a * m + k; b = b * m + k; c = c * m + k; d = d * m + k;
+                a = c - a * a; b = c - b * b; e = c - e * e; d = c - d * d;
             }
-            data[gl_GlobalInvocationID.x] = a + b + c + d;
+            data[gl_GlobalInvocationID.x] = a + b + e + d;
         }
     """.trimIndent()
+
+    private val SEED = floatArrayOf(0.5f, 0.25f, 0.125f, 0.0625f)
+    private val C = floatArrayOf(0.3f, 0.4f, 0.5f, 0.6f)
+
+    /** The same computation on the CPU for one invocation, to check the GPU really did the work. */
+    private fun expected(id: Int): FloatArray {
+        val f = id * 1e-7f
+        return FloatArray(4) { k ->
+            var a = SEED[k] + f * (k + 1); var b = a * 0.75f; var e = a * 0.5f; var d = a * 0.25f
+            repeat(ITERATIONS) { a = C[k] - a * a; b = C[k] - b * b; e = C[k] - e * e; d = C[k] - d * d }
+            a + b + e + d
+        }
+    }
 
     /** Blocking; creates and destroys its own EGL context on the calling thread. */
     fun run(budgetMs: Long = 2500): Result {
@@ -80,7 +96,8 @@ object GpuBench {
         GLES31.glAttachShader(program, shader)
         GLES31.glLinkProgram(program)
         GLES31.glUseProgram(program)
-        GLES31.glUniform4f(GLES31.glGetUniformLocation(program, "seed"), 0.5f, 0.25f, 0.125f, 0.0625f)
+        GLES31.glUniform4f(GLES31.glGetUniformLocation(program, "seed"), SEED[0], SEED[1], SEED[2], SEED[3])
+        GLES31.glUniform4f(GLES31.glGetUniformLocation(program, "c"), C[0], C[1], C[2], C[3])
 
         val buffer = IntArray(1).also { GLES31.glGenBuffers(1, it, 0) }[0]
         GLES31.glBindBuffer(GLES31.GL_SHADER_STORAGE_BUFFER, buffer)
@@ -104,10 +121,26 @@ object GpuBench {
             val gflops = n * GROUPS * WORKGROUP * FLOPS_PER_INVOCATION / (ms / 1000) / 1e9
             if (gflops > best) best = gflops
         }
+        // Read back a spread of results and compare with the CPU. A driver that skipped work fails here.
+        GLES31.glMemoryBarrier(GLES31.GL_BUFFER_UPDATE_BARRIER_BIT)
+        val verified = runCatching {
+            val bytes = WORKGROUP * GROUPS * 16
+            val mapped = GLES31.glMapBufferRange(GLES31.GL_SHADER_STORAGE_BUFFER, 0, bytes, GLES31.GL_MAP_READ_BIT) as java.nio.ByteBuffer
+            val floats = mapped.order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+            val ok = (0 until 64).all { i ->
+                val id = (i.toLong() * (WORKGROUP * GROUPS - 1) / 63).toInt()
+                val want = expected(id)
+                (0 until 4).all { k -> kotlin.math.abs(floats.get(id * 4 + k) - want[k]) <= 1e-3f }
+            }
+            GLES31.glUnmapBuffer(GLES31.GL_SHADER_STORAGE_BUFFER)
+            ok
+        }.getOrDefault(false)
         GLES31.glDeleteBuffers(1, intArrayOf(buffer), 0)
         GLES31.glDeleteProgram(program)
         GLES31.glDeleteShader(shader)
         if (GLES31.glGetError() == GLES31.GL_OUT_OF_MEMORY) return Result.Failed("The GPU ran out of memory")
-        return if (best > 0) Result.Ok(best, renderer, "OpenGL ES $major.$minor") else Result.Failed("The GPU test could not run long enough to time")
+        if (best <= 0) return Result.Failed("The GPU test could not run long enough to time")
+        if (!verified) return Result.Failed("The GPU's results were wrong, so its score isn't counted")
+        return Result.Ok(best, renderer, "OpenGL ES $major.$minor")
     }
 }

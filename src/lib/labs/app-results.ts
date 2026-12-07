@@ -7,7 +7,7 @@
 import { cleanDeviceLabel, cleanModelCode, deviceKey } from './benchmark';
 
 export const APP_PACKAGE = 'com.phonefuturist.labs';
-export const APP_BENCHMARK_VERSION = 'pf-bench-native-1';
+export const APP_BENCHMARK_VERSION = 'pf-bench-native-2';
 export const APP_FORM_FACTORS = ['phone', 'foldable', 'tablet'] as const;
 export type AppFormFactor = typeof APP_FORM_FACTORS[number];
 export type Integrity = 'verified' | 'unverified' | 'failed';
@@ -37,9 +37,9 @@ export function geometricMean(values: number[]) {
   return Math.round(Math.exp(usable.reduce((s, v) => s + Math.log(v), 0) / usable.length));
 }
 
-/** Same rule as BenchScoring.overall in the app: the parts that ran, no zeros. */
+/** Same rule as BenchScoring.overall in the app: CPU, GPU and memory parts that ran; storage is shown but not in overall. */
 export function appOverall(s: Omit<AppScores, 'overall'>) {
-  return geometricMean([s.singleCore, s.multiCore, s.memory, ...(s.gpu ? [s.gpu] : []), ...(s.storage ? [s.storage] : [])]);
+  return geometricMean([s.singleCore, s.multiCore, s.memory, ...(s.gpu ? [s.gpu] : [])]);
 }
 
 export function validAppScores(value: unknown): value is AppScores {

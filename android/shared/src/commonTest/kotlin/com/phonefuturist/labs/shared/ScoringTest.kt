@@ -26,8 +26,16 @@ class BenchScoringTest {
 
     @Test fun missingGpuIsLeftOutNotZero() {
         val card = BenchScoring.card(1000, 4000, null, 1000, 1000)
-        assertEquals(1414, card.overall)
+        assertEquals(1587, card.overall)
         assertEquals(0.8, card.coverage)
+    }
+
+    @Test fun storageDoesNotMoveOverall() {
+        assertEquals(BenchScoring.overall(1000, 3000, 1000, 1000, 50), BenchScoring.overall(1000, 3000, 1000, 1000, 5000))
+    }
+
+    @Test fun multiCoreIsSingleTimesScaling() {
+        assertEquals(3300, BenchScoring.multiCore(1000, 3.3))
     }
 }
 
@@ -35,8 +43,8 @@ class AppPostTest {
     @Test fun canonicalMatchesTheWebsite() {
         // Same literal as tests/labs-app-results.test.ts on the website.
         assertEquals(
-            "pf-bench-native-1|00000000-0000-4000-8000-000000000000|1765000000000|1414|1000|4000||1000|1000",
-            AppPost.canonical("00000000-0000-4000-8000-000000000000", 1765000000000L, 1414, 1000, 4000, null, 1000, 1000),
+            "pf-bench-native-2|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000",
+            AppPost.canonical("00000000-0000-4000-8000-000000000000", 1765000000000L, 1587, 1000, 4000, null, 1000, 1000),
         )
     }
 }
