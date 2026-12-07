@@ -72,13 +72,11 @@ fun BatteryScreen() {
                     ReadingRow("Temperature", opt(now.temperatureC), { String.format(Locale.US, "%.1f °C", it) })
                     ReadingRow("Health (as Android reports it)", opt(now.health))
                     ReadingRow("Charge cycles", opt(now.cycles))
-                    ReadingRow("Charge left", opt(now.chargeMah), { "$it mAh" })
-                    ReadingRow("Capacity from charge counter", now.estimatedFullMah?.let { Reading.Available(it, Source.Estimated) } ?: Reading.Unavailable(Reason.HiddenByPhone), { "≈ $it mAh" })
                 }
             }
         }
         item {
-            Text("Readings come straight from the phone. The capacity figure is worked out from the charge counter, which many phones (including several Samsung models) report loosely, so treat it as a rough guide, not a health test. Samsung owners get a better reading in Samsung Members → Diagnostics → Battery status.",
+            Text("Readings come straight from the phone. PF Labs doesn't estimate battery wear: the charge counter phones expose is too unreliable (on a Galaxy A06 with a healthy battery it suggested 41% wear). For a real health check, Samsung owners can use Samsung Members → Phone diagnostics → Battery status.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         item {
