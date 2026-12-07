@@ -37,6 +37,12 @@ jobs:
           echo "ANDROID_VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
           name='${{ github.event.inputs.version_name }}'
           echo "ANDROID_VERSION_NAME=${name:-1.0.${{ github.run_number }}}" >> "$GITHUB_ENV"
+      - name: PF Bench engine checksums (GCC and Clang)
+        run: |
+          for cxx in g++ clang++; do
+            $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_bench.cpp engine/selftest.cpp -o /tmp/pf-selftest -pthread
+            /tmp/pf-selftest
+          done
       - name: Shared logic tests
         run: gradle --no-daemon :shared:testDebugUnitTest
       - name: Debug build
