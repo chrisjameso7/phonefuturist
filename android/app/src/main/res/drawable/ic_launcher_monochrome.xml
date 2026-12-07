@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): the loop mark in one colour; Android tints it to match the wallpaper and dark or light mode. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 160 × 72 mark scaled to 58 wide, centred inside the 66 dp safe zone. -->
+    <group android:translateX="25" android:translateY="40.95" android:scaleX="0.3625" android:scaleY="0.3625">
+        <path android:pathData="M35 56C19 56 9 45 9 33C9 20 19 10 34 10C47 10 58 17 69 30L82 45C91 55 99 60 111 60C128 60 151 49 151 32C151 17 139 8 124 8C109 8 98 15 86 29L74 43C64 54 54 56 43 56H35Z"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M67 34L85 34L74 48"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>
