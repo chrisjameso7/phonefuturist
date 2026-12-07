@@ -66,7 +66,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector, Account }
+enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -83,6 +83,11 @@ fun PfApp(windowSize: WindowSizeClass) {
     LaunchedEffect(openAccount) { if (openAccount) { screen = Screen.Account; AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
+    if (screen == Screen.Display) {
+        // Test patterns take the whole screen: no navigation, no system bars.
+        DisplayTestScreen(onExit = { screen = null })
+        return
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (large) {
             // Foldables and tablets: Material navigation rail on the left, list-detail content.
@@ -131,6 +136,10 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)
             s == Screen.Account -> AccountScreen()
+            s == Screen.Throttle -> ThrottleScreen()
+            s == Screen.Battery -> BatteryScreen()
+            s == Screen.Network -> NetworkScreen()
+            s == Screen.Chips -> ChipsScreen()
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()

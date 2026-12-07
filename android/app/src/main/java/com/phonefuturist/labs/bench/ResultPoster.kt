@@ -94,7 +94,7 @@ class ResultPoster(private val context: Context) {
     }
 }
 
-data class BoardRow(val device: String, val chip: String?, val runs: Int, val singleCore: Int, val multiCore: Int, val gpu: Int?, val overall: Int)
+data class BoardRow(val device: String, val modelCode: String?, val chip: String?, val runs: Int, val singleCore: Int, val multiCore: Int, val gpu: Int?, val memory: Int?, val storage: Int?, val overall: Int)
 
 /** Medians per model from the public board. */
 suspend fun fetchBoard(form: String): Result<List<BoardRow>> = withContext(Dispatchers.IO) {
@@ -108,10 +108,13 @@ suspend fun fetchBoard(form: String): Result<List<BoardRow>> = withContext(Dispa
             val o = arr.getJSONObject(i)
             BoardRow(
                 device = o.optString("device_label"),
+                modelCode = if (o.isNull("model_code")) null else o.getString("model_code"),
                 chip = if (o.isNull("chip")) null else o.getString("chip"),
                 runs = o.optInt("runs"),
                 singleCore = o.optInt("single_core"), multiCore = o.optInt("multi_core"),
                 gpu = if (o.isNull("gpu")) null else o.getInt("gpu"),
+                memory = if (o.isNull("memory")) null else o.getInt("memory"),
+                storage = if (o.isNull("storage")) null else o.getInt("storage"),
                 overall = o.optInt("overall"),
             )
         }
