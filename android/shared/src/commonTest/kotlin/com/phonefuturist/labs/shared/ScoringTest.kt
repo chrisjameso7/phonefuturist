@@ -30,3 +30,13 @@ class BenchScoringTest {
         assertEquals(0.8, card.coverage)
     }
 }
+
+class AppPostTest {
+    @Test fun canonicalMatchesTheWebsite() {
+        // Same literal as tests/labs-app-results.test.ts on the website.
+        assertEquals(
+            "pf-bench-native-1|00000000-0000-4000-8000-000000000000|1765000000000|1414|1000|4000||1000|1000",
+            AppPost.canonical("00000000-0000-4000-8000-000000000000", 1765000000000L, 1414, 1000, 4000, null, 1000, 1000),
+        )
+    }
+}
