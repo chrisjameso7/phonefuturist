@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Camera X-ray: photos are analysed on the phone and never uploaded. -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <!-- Hardware the app can test, never required to install. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -36,5 +38,19 @@
                 <data android:scheme="phonefuturistlabs" android:host="auth" />
             </intent-filter>
         </activity>
+        <!-- Hands the stock camera app a file to save its photo into, for Camera X-ray. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
     </application>
+
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 </manifest>

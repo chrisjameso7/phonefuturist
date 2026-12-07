@@ -47,6 +47,8 @@ val tools = listOf(
     Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
     Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
     Tool("Battery and charging", "Watts, charging curve, drain", Icons.Rounded.BatteryChargingFull, Screen.Battery),
+    Tool("Camera X-ray", "How much your camera app processes photos", Icons.Rounded.CameraAlt, Screen.Camera),
+    Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves, Screen.Volume),
     Tool("Display tests", "Pixels, uniformity, banding, motion", Icons.Rounded.Monitor, Screen.Display),
     Tool("Network", "Speed test, Wi-Fi and signal", Icons.Rounded.NetworkCheck, Screen.Network),
     Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory, Screen.Chips),
@@ -54,8 +56,7 @@ val tools = listOf(
 
 /** Planned labs, shown so testers know what's coming. Not tappable. */
 val comingLater = listOf(
-    Tool("Camera X-ray", "How much AI is in your photos", Icons.Rounded.CameraAlt),
-    Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves),
+    Tool("Camera Lab", "Photo and video quality scores", Icons.Rounded.CameraAlt),
 )
 
 @Composable
