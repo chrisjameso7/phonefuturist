@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import com.phonefuturist.labs.account.AuthLinks
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phonefuturist.labs.bench.BenchState
 import com.phonefuturist.labs.bench.BenchViewModel
@@ -64,7 +66,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector }
+enum class Screen { Inspector, Account }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -77,6 +79,8 @@ fun PfApp(windowSize: WindowSizeClass) {
     val bench: BenchViewModel = viewModel()
     val benchState by bench.state.collectAsState()
     val runBench: () -> Unit = { tab = Tab.Bench; screen = null; bench.start() }
+    val openAccount by AuthLinks.openAccount.collectAsState()
+    LaunchedEffect(openAccount) { if (openAccount) { screen = Screen.Account; AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -126,6 +130,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
     AnimatedContent(targetState = screen to tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { (s, t) ->
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)
+            s == Screen.Account -> AccountScreen()
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
