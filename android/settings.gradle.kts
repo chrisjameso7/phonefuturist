@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "PhoneFuturistLabs"
-include(":app", ":shared")
+include(":app", ":shared", ":benchassets")

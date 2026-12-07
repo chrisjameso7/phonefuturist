@@ -52,6 +52,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    assetPacks += listOf(":benchassets")
 }
 
 dependencies {
@@ -77,5 +78,7 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.haze.core)
+    implementation(libs.haze.materials)
     debugImplementation(libs.compose.ui.tooling)
 }
