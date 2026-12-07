@@ -128,7 +128,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
             s == Screen.Inspector -> InspectorScreen(large = large)
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
-            t == Tab.Compare -> ComingScreen("Compare", "Chip compare and the leaderboard arrive once results can be posted from the app.")
+            t == Tab.Compare -> LeaderboardScreen()
             else -> LabsScreen(open = open)
         }
     }
