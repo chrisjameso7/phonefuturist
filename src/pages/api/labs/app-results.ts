@@ -10,6 +10,15 @@ import {
 
 export const prerender = false;
 
+// Accepts the new Supabase secret key or a legacy service_role key, under either common name.
+function serverKey(e: Record<string, unknown>) {
+  for (const name of ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) {
+    const value = e[name];
+    if (typeof value === 'string' && (value.startsWith('sb_secret_') || value.split('.').length === 3)) return value;
+  }
+  return null;
+}
+
 function secrets() {
   const e = env as Record<string, unknown>;
   let sa: ServiceAccount | null = null;
@@ -20,7 +29,7 @@ function secrets() {
     } catch { sa = null; }
   }
   return {
-    secretKey: typeof e.SUPABASE_SECRET_KEY === 'string' && e.SUPABASE_SECRET_KEY.startsWith('sb_secret_') ? e.SUPABASE_SECRET_KEY : null,
+    secretKey: serverKey(e),
     serviceAccount: sa,
     // Until Play Integrity is set up, unverified results show on the board. Set to "true" to show only verified ones.
     requireVerified: e.PLAY_INTEGRITY_REQUIRED === 'true',
