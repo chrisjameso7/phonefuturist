@@ -1,0 +1,116 @@
+package com.phonefuturist.labs.bench
+
+import android.content.Context
+import android.util.Base64
+import com.google.android.play.core.integrity.IntegrityManagerFactory
+import com.google.android.play.core.integrity.IntegrityTokenRequest
+import com.phonefuturist.labs.device.DeviceReader
+import com.phonefuturist.labs.shared.AppPost
+import com.phonefuturist.labs.shared.BenchScoring
+import com.phonefuturist.labs.shared.Reading
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.UUID
+import kotlin.coroutines.resume
+
+const val SITE = "https://phonefuturist.com"
+
+/** Posts a result to the public leaderboard without an account, with a Play Integrity token when Play can give one. */
+class ResultPoster(private val context: Context) {
+
+    sealed interface Outcome {
+        data class Posted(val counted: Boolean, val verified: Boolean) : Outcome
+        data class Refused(val message: String) : Outcome
+    }
+
+    /** A random id for this install, not tied to the hardware. Reinstalling makes a new one. */
+    private fun installId(): String {
+        val prefs = context.getSharedPreferences("pf-labs", Context.MODE_PRIVATE)
+        return prefs.getString("install_id", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("install_id", it).apply() }
+    }
+
+    private fun nonce(canonical: String): String =
+        Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+
+    private suspend fun integrityToken(nonce: String): String? = withTimeoutOrNull(15_000) {
+        suspendCancellableCoroutine { cont ->
+            runCatching {
+                IntegrityManagerFactory.create(context)
+                    .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
+                    .addOnSuccessListener { if (cont.isActive) cont.resume(it.token()) }
+                    .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+            }.onFailure { if (cont.isActive) cont.resume(null) }
+        }
+    }
+
+    suspend fun post(r: BenchResult): Outcome {
+        val id = installId()
+        val token = integrityToken(nonce(AppPost.canonical(id, r.timestamp, r.overall, r.singleCore, r.multiCore, r.gpu, r.memory, r.storage)))
+        val p = DeviceReader(context).profile()
+        val body = JSONObject().apply {
+            put("version", BenchScoring.version.id)
+            put("installId", id)
+            put("timestamp", r.timestamp)
+            put("device", "${p.maker} ${p.model}")
+            put("modelCode", p.model)
+            put("chip", (p.chip as? Reading.Available)?.value ?: JSONObject.NULL)
+            put("formFactor", p.formFactor.name.lowercase())
+            put("scores", JSONObject().apply {
+                put("singleCore", r.singleCore); put("multiCore", r.multiCore); put("gpu", r.gpu ?: JSONObject.NULL)
+                put("memory", r.memory); put("storage", r.storage ?: JSONObject.NULL); put("overall", r.overall)
+            })
+            put("coverage", r.coverage)
+            put("charging", r.charging)
+            put("startTempC", r.startTempC ?: JSONObject.NULL)
+            put("integrityToken", token ?: JSONObject.NULL)
+        }.toString()
+
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = (URL("$SITE/api/labs/app-results").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000; readTimeout = 20_000
+                    doOutput = true
+                    setRequestProperty("content-type", "application/json")
+                }
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val code = conn.responseCode
+                val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}"
+                conn.disconnect()
+                val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+                if (code in 200..299) Outcome.Posted(json.optBoolean("counted", false), json.optString("integrity") == "verified")
+                else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
+            }.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
+        }
+    }
+}
+
+data class BoardRow(val device: String, val chip: String?, val runs: Int, val singleCore: Int, val multiCore: Int, val gpu: Int?, val overall: Int)
+
+/** Medians per model from the public board. */
+suspend fun fetchBoard(form: String): Result<List<BoardRow>> = withContext(Dispatchers.IO) {
+    runCatching {
+        val conn = URL("$SITE/api/labs/app-results?form=$form").openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+        val text = conn.inputStream.bufferedReader().use { it.readText() }
+        conn.disconnect()
+        val arr = JSONObject(text).getJSONArray("results")
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            BoardRow(
+                device = o.optString("device_label"),
+                chip = if (o.isNull("chip")) null else o.getString("chip"),
+                runs = o.optInt("runs"),
+                singleCore = o.optInt("single_core"), multiCore = o.optInt("multi_core"),
+                gpu = if (o.isNull("gpu")) null else o.getInt("gpu"),
+                overall = o.optInt("overall"),
+            )
+        }
+    }
+}

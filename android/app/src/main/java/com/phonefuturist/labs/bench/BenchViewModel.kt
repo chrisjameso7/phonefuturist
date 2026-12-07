@@ -22,7 +22,26 @@ sealed interface BenchState {
     data class Failed(val message: String) : BenchState
 }
 
+sealed interface PostState {
+    data object Idle : PostState
+    data object Posting : PostState
+    data class Done(val outcome: ResultPoster.Outcome) : PostState
+}
+
 class BenchViewModel(app: Application) : AndroidViewModel(app) {
+    private val _posts = MutableStateFlow<Map<Long, PostState>>(emptyMap())
+    /** Posting status per result, keyed by the result's timestamp. */
+    val posts: StateFlow<Map<Long, PostState>> = _posts.asStateFlow()
+
+    fun post(result: BenchResult) {
+        if (_posts.value[result.timestamp] == PostState.Posting) return
+        _posts.value = _posts.value + (result.timestamp to PostState.Posting)
+        viewModelScope.launch {
+            val outcome = ResultPoster(getApplication()).post(result)
+            _posts.value = _posts.value + (result.timestamp to PostState.Done(outcome))
+        }
+    }
+
     private val dao = BenchDb.get(app).runs()
     private val _state = MutableStateFlow<BenchState>(BenchState.Ready)
     val state: StateFlow<BenchState> = _state.asStateFlow()

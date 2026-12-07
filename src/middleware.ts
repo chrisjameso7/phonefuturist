@@ -10,7 +10,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Keep actual lab API endpoints behind their existing access checks.
   const earlyAccessPage = path.startsWith('/interactive-leaks/api/');
   // Server-to-server webhook: verified by its own signature, never sent with a browser Origin.
-  const signedWebhook = path === '/api/inbound-email';
+  // The PF Labs app posts results without a browser Origin; that endpoint checks Play Integrity itself.
+  const signedWebhook = path === '/api/inbound-email' || path === '/api/labs/app-results';
   const authPage = protectedPage || earlyAccessPage || ['/login', '/join', '/forgot-password'].includes(path) || path.startsWith('/auth/');
   context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
   let response: Response;
