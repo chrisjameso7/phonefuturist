@@ -45,6 +45,8 @@ jobs:
             $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_bench.cpp engine/pf_full.cpp engine/full_selftest.cpp -o /tmp/pf-full-selftest -pthread
             /tmp/pf-full-selftest
           done
+      - name: Every app string has translations
+        run: python3 tools/i18n_extract.py
       - name: Shared logic tests
         run: gradle --no-daemon :shared:testDebugUnitTest
       - name: Debug build

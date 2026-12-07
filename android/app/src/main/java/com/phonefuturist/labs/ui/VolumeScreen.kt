@@ -1,5 +1,8 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.share.ShareScore
+import com.phonefuturist.labs.share.ShareSpec
+
 import android.opengl.GLSurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +85,19 @@ fun VolumeScreen() {
             }
         }
         result?.let { r ->
+            item {
+                ShareButton { device, chip ->
+                    ShareSpec(
+                        test = "PF Volume", device = device, chip = chip,
+                        hero = ShareScore("PF Volume score", r.score()),
+                        scores = listOf(
+                            ShareScore("Stability %", Math.round(r.stability() * 100)),
+                            ShareScore("Median fps", Math.round(r.fps.sorted()[r.fps.size / 2])),
+                        ),
+                        footnote = "${r.seconds / 60} min",
+                    )
+                }
+            }
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
