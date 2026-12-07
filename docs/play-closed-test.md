@@ -2,7 +2,7 @@
 
 ## Data safety form (Play Console → App content → Data safety)
 
-Answers for the current app. Update them when Camera X-ray, ads or Play Billing ship.
+Answers for the current app. Update them when Play Billing ships. The app has no ads and doesn't use the advertising ID (the AD_ID permission is removed in the manifest).
 
 - Does the app collect or share user data? **Yes.**
 - Is all data encrypted in transit? **Yes** (HTTPS only).
