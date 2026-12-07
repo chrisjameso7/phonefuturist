@@ -77,7 +77,7 @@ import com.phonefuturist.labs.bench.BenchViewModel
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.haze
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
@@ -137,9 +137,9 @@ fun PfApp(windowSize: WindowSizeClass) {
         } else {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
             // whatever scrolls underneath. Hidden during tests.
-            val haze = remember { HazeState() }
+            val hazeState = remember { HazeState() }
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().hazeSource(haze).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
+                Box(Modifier.fillMaxSize().haze(hazeState).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -148,7 +148,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
                 ) {
                     FloatingPill(
-                        haze = haze,
+                        haze = hazeState,
                         current = tab,
                         onSelect = { tab = it },
                         modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),

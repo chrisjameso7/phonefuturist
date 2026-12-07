@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlin.math.cos
@@ -69,10 +69,10 @@ fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     val state = remember { HazeState() }
     val shape = RoundedCornerShape(28.dp)
     Box(modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.10f), shape)) {
-        Aurora(Modifier.matchParentSize().hazeSource(state))
+        Aurora(Modifier.matchParentSize().haze(state))
         Column(
             Modifier.fillMaxWidth()
-                .hazeEffect(state, HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer))
+                .hazeChild(state, HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer))
                 .padding(20.dp),
             content = content,
         )
@@ -83,4 +83,4 @@ fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun Modifier.frosted(state: HazeState): Modifier =
-    this.hazeEffect(state, HazeMaterials.ultraThin(MaterialTheme.colorScheme.surfaceContainerHigh))
+    this.hazeChild(state, HazeMaterials.ultraThin(MaterialTheme.colorScheme.surfaceContainerHigh))
