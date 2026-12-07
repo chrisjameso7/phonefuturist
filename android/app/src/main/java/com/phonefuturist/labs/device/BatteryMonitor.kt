@@ -26,6 +26,26 @@ data class BatterySnapshot(
 }
 
 object BatteryMonitor {
+    private val SYSFS_CURRENT = listOf(
+        "/sys/class/power_supply/battery/current_now",
+        "/sys/class/power_supply/battery/current_avg",
+        "/sys/class/power_supply/battery/BatteryAverageCurrent",
+    )
+
+    /**
+     * Current in mA. Tries Android's instant reading, then its average, then the kernel files some
+     * phones leave readable. Many phones (several Samsung models among them) hide all of these.
+     */
+    fun readCurrent(bm: BatteryManager?, status: Int): Int? {
+        listOf(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW, BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE).forEach { prop ->
+            normalizeCurrentMa(bm?.getIntProperty(prop) ?: Int.MIN_VALUE, status)?.let { return it }
+        }
+        SYSFS_CURRENT.forEach { path ->
+            runCatching { java.io.File(path).readText().trim().toInt() }.getOrNull()?.let { raw -> normalizeCurrentMa(raw, status)?.let { return it } }
+        }
+        return null
+    }
+
     fun read(context: Context): BatterySnapshot {
         val i: Intent? = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val bm = context.getSystemService(BatteryManager::class.java)
@@ -49,7 +69,7 @@ object BatteryMonitor {
                 BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
                 else -> null
             },
-            currentMa = normalizeCurrentMa(bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Int.MIN_VALUE, statusRaw),
+            currentMa = readCurrent(bm, statusRaw),
             voltageMv = volt,
             temperatureC = temp,
             health = when (i?.getIntExtra(BatteryManager.EXTRA_HEALTH, 0)) {

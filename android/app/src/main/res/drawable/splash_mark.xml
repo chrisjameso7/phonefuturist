@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PhoneFuturist loop mark as a vector, so the splash is sharp on every screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <group android:translateX="56" android:translateY="104.4" android:scaleX="1.1" android:scaleY="1.1">
+        <path android:name="loop" android:pathData="M35 56C19 56 9 45 9 33C9 20 19 10 34 10C47 10 58 17 69 30L82 45C91 55 99 60 111 60C128 60 151 49 151 32C151 17 139 8 124 8C109 8 98 15 86 29L74 43C64 54 54 56 43 56H35Z" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="22" android:startY="12" android:endX="138" android:endY="60">
+                <item android:offset="0" android:color="#FFF8FBFF"/>
+                <item android:offset="0.45" android:color="#FFAFC0D2"/>
+                <item android:offset="0.68" android:color="#FFFFFFFF"/>
+                <item android:offset="1" android:color="#FF7E91A8"/>
+            </gradient>
+            </aapt:attr>
+        </path>
+        <path android:name="glow1" android:pathData="M33 48C22 48 17 41 17 33C17 25 23 18 34 18C43 18 50 23 59 33L73 49" android:strokeWidth="10" android:strokeLineCap="round" android:strokeColor="#3322A6FF"/>
+        <path android:name="glow2" android:pathData="M87 24C97 13 106 8 124 8" android:strokeWidth="10" android:strokeLineCap="round" android:strokeColor="#3322A6FF"/>
+        <path android:name="blue1" android:pathData="M33 48C22 48 17 41 17 33C17 25 23 18 34 18C43 18 50 23 59 33L73 49" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="30" android:startY="52" android:endX="130" android:endY="18">
+                <item android:offset="0" android:color="#FF075BCF"/>
+                <item android:offset="0.55" android:color="#FF128FFF"/>
+                <item android:offset="1" android:color="#FF22D8FF"/>
+            </gradient>
+            </aapt:attr>
+        </path>
+        <path android:name="blue2" android:pathData="M87 24C97 13 106 8 124 8" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="30" android:startY="52" android:endX="130" android:endY="18">
+                <item android:offset="0" android:color="#FF075BCF"/>
+                <item android:offset="0.55" android:color="#FF128FFF"/>
+                <item android:offset="1" android:color="#FF22D8FF"/>
+            </gradient>
+            </aapt:attr>
+        </path>
+        <path android:name="chevron" android:pathData="M67 34L85 34L74 48" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="22" android:startY="12" android:endX="138" android:endY="60">
+                <item android:offset="0" android:color="#FFF8FBFF"/>
+                <item android:offset="0.45" android:color="#FFAFC0D2"/>
+                <item android:offset="0.68" android:color="#FFFFFFFF"/>
+                <item android:offset="1" android:color="#FF7E91A8"/>
+            </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
