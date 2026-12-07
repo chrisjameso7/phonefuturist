@@ -1,0 +1,35 @@
+"""Lists user-facing English strings in the app and which ones have no translation yet.
+The app translates text at display time (ui/I18n.kt) using app/src/main/assets/i18n/<lang>.json,
+keyed by the English text, with {0}, {1}... standing for values. Run: python3 tools/i18n_extract.py
+"""
+import re, sys, json, pathlib
+root = pathlib.Path(__file__).resolve().parent.parent
+files = list((root/'app/src/main/java').rglob('*.kt')) + [root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/Capability.kt', root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/BenchScoring.kt']
+lit = re.compile(r'"((?:[^"\\$]|\\.|\$\{(?:[^{}]|\{[^{}]*\})*\}|\$[A-Za-z_][A-Za-z0-9_.]*(?:\(\))?|\$)*)"')
+keys = {}
+skip_line = re.compile(r'^\s*(import|package)\b|label = "|Log\.|getString\(|optString\(|JSONObject|put\("|System\.getenv|loadLibrary|registerReceiver|"/sys/|Regex\(|\.format\(|SITE|contentType|header|Intent\.ACTION|"application/|startsWith\(|endsWith\(|split\(|getSystemService')
+for f in files:
+    for ln, line in enumerate(f.read_text().splitlines()):
+        if skip_line.search(line) or line.strip().startswith('//') or line.strip().startswith('*'): continue
+        for m in lit.finditer(line):
+            s = m.group(1)
+            n = [0]
+            def ph(mm):
+                v = '{%d}' % n[0]; n[0] += 1; return v
+            t = re.sub(r'\$\{(?:[^{}]|\{[^{}]*\})*\}|\$[A-Za-z_][A-Za-z0-9_.]*(?:\(\))?', ph, s)
+            t = t.replace('\\"', '"').replace('\\n', '\n').replace("\\'", "'")
+            letters = re.sub(r'\{\d+\}', '', t)
+            if not re.search(r'[A-Za-z]{2}', letters): continue
+            if re.fullmatch(r'[a-z0-9_.\-/:]+', letters.strip()): continue   # ids, keys, paths
+            if letters.startswith(('http', 'https', 'com.', 'android.', '%')): continue
+            if re.fullmatch(r'[A-Z0-9_]+', letters): continue
+            keys.setdefault(t, f'{f.name}:{ln+1}')
+# Compare with the translations: lists English strings no language file has yet.
+known = json.loads((root / 'app/src/main/assets/i18n/es.json').read_text())
+# Names, standards and code that stay in English in every language.
+KEEP = {'PF Bench', 'PF Labs', 'PF Volume', 'PF Bench Full', ' Hz', 'AnTuTu 11', 'Bearer {0}', 'SHA-256', 'MissingPermission', 'Ethernet',
+        '2.4 GHz', '5 GHz', '6 GHz', 'Android {0}', 'Dolby Vision', 'HDR10+', 'Vulkan {0}.{1}', 'OpenGL ES {0}{1}'}
+missing = [k for k in keys if k not in known and k not in KEEP and not k.startswith(('SELECT ', 'Wi-Fi 4', 'Wi-Fi 5', 'Wi-Fi 6', 'Wi-Fi 7')) and not re.fullmatch(r'[a-z]+[A-Z][A-Za-z]*', k) and not re.fullmatch(r'\{0\} ?[A-Za-z%]{1,5}', k)]
+print(f'{len(keys)} strings in the app, {len(missing)} not translated yet:')
+for k in missing:
+    print(f'  {k!r}  ({keys[k]})')

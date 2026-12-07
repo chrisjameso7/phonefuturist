@@ -23,7 +23,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phonefuturist.labs.bench.FullBenchViewModel
 import com.phonefuturist.labs.bench.FullResult
 import com.phonefuturist.labs.bench.FullState
+import com.phonefuturist.labs.i18n.tr
 
 @Composable
 fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
@@ -124,11 +124,11 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                     val r = s.result
                     Text(
                         buildString {
-                            append("${r.threads} cores used")
-                            if (r.photoWorkers > 0) append(", ${r.photoWorkers} photos at once (limited by free memory)")
-                            append(". Took ${r.durationS / 60} min ${r.durationS % 60} s. ")
-                            if (r.photosMissing) append("Photo test skipped: test data not installed. ")
-                            append("Scores are provisional (${r.version}) and don't compare with regular PF Bench scores.")
+                            append(tr("{0} cores used", r.threads))
+                            if (r.photoWorkers > 0) append(tr(", {0} photos at once (limited by free memory)", r.photoWorkers))
+                            append(tr(". Took {0} min {1} s. ", r.durationS / 60, r.durationS % 60))
+                            if (r.photosMissing) append(tr("Photo test skipped: test data not installed. "))
+                            append(tr("Scores are provisional ({0}) and don't compare with regular PF Bench scores.", r.version))
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
