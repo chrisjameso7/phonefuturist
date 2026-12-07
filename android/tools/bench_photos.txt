@@ -1,1 +1,21 @@
-# PF Bench Full photo set. One "File:..." title per line. Empty: CI picks from Commons Featured Pictures.
+# PF Bench Full photo set (762fd049d370). One "File:..." title per line. Empty: CI picks from Commons Featured Pictures.
+File:122 - Toronto - Septembre 2009.jpg
+File:Nathan Phillips square - Toronto.jpg
+File:Wellington City Night.jpg
+File:Night in Luna Park, Coney Island (1905).jpg
+File:ESO - Milky Way.jpg
+File:Center of the Milky Way Galaxy IV – Composite.jpg
+File:Parboiled rice with chicken, peppers, cucurbita, peas and tomato.jpg
+File:Christmas table (Serbian cuisine).jpg
+File:Horse market in Lorenzkirch.jpg
+File:Ensenada fish market 2.jpg
+File:Violet Dancer (Argia fumipennis violacea) - Algonquin Provincial Park, Ontario.jpg
+File:Asarkina-Kadavoor-2016-07-27-002.jpg
+File:Scabiosa atropurpurea, flower, Sète 01.jpg
+File:Homless selling flowers in São Paulo downtown.jpg
+File:Kittywakes (Rissa tridactyla) hunting fish at a glacier on Svalbard.jpg
+File:Bank myna (Acridotheres ginginianus).jpg
+File:Mountain Peak, Alaska (1999).jpg
+File:Mountain massif of Fjølhaugen at Knutevika in Senja, Troms, Norway, 2015 September.jpg
+File:Gentau Pic du Midi Ossau.jpg
+File:Lake Kinney mit Mount Whitehorn.jpg
