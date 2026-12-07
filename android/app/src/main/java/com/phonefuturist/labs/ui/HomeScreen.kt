@@ -24,13 +24,14 @@ import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Translate
+import com.phonefuturist.labs.i18n.I18n
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -76,8 +77,11 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("PF Labs", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                IconButton(onClick = { open(Screen.Language) }) {
+                    Icon(Icons.Rounded.Translate, contentDescription = I18n.t("Language"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                }
                 IconButton(onClick = { open(Screen.Account) }) {
-                    Icon(Icons.Rounded.AccountCircle, contentDescription = "Account", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Rounded.AccountCircle, contentDescription = I18n.t("Account"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
                 }
             }
         }

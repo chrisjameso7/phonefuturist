@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         handleLink(intent)
+        com.phonefuturist.labs.i18n.I18n.init(this)
         setContent {
             PfTheme {
                 PfApp(windowSize = calculateWindowSizeClass(this))
