@@ -11,7 +11,8 @@ import kotlin.math.roundToInt
  * and never share a board with PF Bench Lite.
  */
 object BenchScoring {
-    val version = ScoringVersion(id = "pf-bench-native-1", published = "2026-12")
+    /** native-2: multi-core from measured scaling across cores; storage reported but kept out of overall. */
+    val version = ScoringVersion(id = "pf-bench-native-2", published = "2026-12")
 
     data class Workload(val id: String, val label: String, val detail: String, val referenceMs: Double)
 
@@ -39,8 +40,11 @@ object BenchScoring {
 
     fun singleCore(ms: List<Double>): Int = geometricMean(ms.mapIndexed { i, t -> workloadScore(i, t).toDouble() })
 
-    fun multiCore(threads: Int, wallMs: Double): Int =
-        max(1, (1000 * threads * workloads.sumOf { it.referenceMs } / max(wallMs, 0.01)).roundToInt())
+    /**
+     * Multi-core = single-core × how many fast cores' worth of work the whole chip does at once,
+     * measured with the small suite on one fast core and then on every core together.
+     */
+    fun multiCore(singleCore: Int, scaling: Double): Int = max(1, (singleCore * scaling).roundToInt())
 
     fun memory(gbps: Double): Int = max(1, (1000 * gbps / MEMORY_REFERENCE_GBPS).roundToInt())
 
@@ -50,9 +54,14 @@ object BenchScoring {
         listOf(1000 * readMbps / STORAGE_READ_REFERENCE_MBPS, 1000 * writeMbps / STORAGE_WRITE_REFERENCE_MBPS, 1000 * iops / STORAGE_IOPS_REFERENCE),
     )
 
-    /** Overall = geometric mean of the parts that ran. A part that could not run lowers coverage instead of scoring zero. */
+    /**
+     * Overall = geometric mean of CPU single-core, multi-core, GPU and memory, the parts that ran.
+     * Storage is scored and shown but kept out: budget storage would otherwise outweigh everything else.
+     * A part that could not run lowers coverage instead of scoring zero.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun overall(single: Int?, multi: Int?, gpu: Int?, memory: Int?, storage: Int?): Int =
-        geometricMean(listOfNotNull(single, multi, gpu, memory, storage).map { it.toDouble() })
+        geometricMean(listOfNotNull(single, multi, gpu, memory).map { it.toDouble() })
 
     fun card(single: Int?, multi: Int?, gpu: Int?, memory: Int?, storage: Int?): ScoreCard = ScoreCard(
         version = version,

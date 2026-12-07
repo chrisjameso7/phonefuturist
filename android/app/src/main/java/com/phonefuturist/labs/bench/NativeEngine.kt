@@ -9,6 +9,8 @@ object NativeEngine {
     external fun runSuite(): DoubleArray?
     /** Wall ms for every listed CPU running the suite at once; negative when a checksum was wrong. */
     external fun runMulti(cpus: IntArray): Double
+    /** Each listed CPU repeats the small suite for [durationMs]; per-thread suites per second, or null on a wrong checksum. */
+    external fun throughput(cpus: IntArray, durationMs: Double): DoubleArray?
     external fun memoryBandwidth(megabytes: Int, reps: Int): Double
     external fun memoryLatency(megabytes: Int, steps: Int): Double
     /** [write MB/s, read MB/s, random 4K read IOPS, 1.0 if direct I/O], or null on failure. */

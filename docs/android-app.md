@@ -9,7 +9,7 @@
 - `android/app` — the Android app. `device/DeviceReader.kt` reads what Android exposes without root; anything hidden comes back as `Reading.Unavailable` with a reason, never a guess. `ui/` holds the screens.
 - Phones get the floating pill navigation; foldables and tablets get a navigation rail and two-pane layouts split at the centre (the hinge on book-style folds).
 
-PF Bench runs: single-core on each core cluster (pinned), multi-core with one pinned thread per core, an OpenGL ES 3.1 compute GPU test (Vulkan later), memory and a 256 MB storage test. Results are stored locally with Room. Native scores use the `pf-bench-native-1` method with provisional reference times until calibration.
+PF Bench runs: single-core on each core cluster (pinned), multi-core as measured scaling (a smaller suite repeated on one fast core, then on every core at once, with clock speeds recorded), an OpenGL ES 3.1 compute GPU test whose output is checked against the CPU (Vulkan later), memory and a 256 MB storage test (shown, not in the overall). Results are stored locally with Room. Native scores use the `pf-bench-native-2` method with provisional reference times until calibration.
 
 Build plan and roadmap: the PF Labs native app build plan doc. Designs: the PF Labs design canvas.
 

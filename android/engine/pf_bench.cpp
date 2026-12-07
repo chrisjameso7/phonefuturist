@@ -145,6 +145,53 @@ bool run_suite(double out_ms[5]) {
   return ok;
 }
 
+const Workload kSmallWorkloads[5] = {
+    {"integer", run_integer, 10000000u, 1591288280u},
+    {"float", run_float, 192u, 18498166u},
+    {"sort", run_sort, 200000u, 1670814014u},
+    {"compress", run_compress, 1000000u, 11473205u},
+    {"sieve", run_sieve, 2000000u, 148933u},
+};
+
+bool run_small_suite() {
+  bool ok = true;
+  for (const auto &w : kSmallWorkloads) {
+    uint32_t c = w.fn(w.size);
+    g_sink.fetch_xor(c, std::memory_order_relaxed);
+    if (c != w.checksum) ok = false;
+  }
+  return ok;
+}
+
+bool run_throughput(int threads, const int *cpus, double duration_ms, double *out_rates) {
+  std::atomic<bool> ok{true};
+  std::atomic<int> ready{0};
+  std::atomic<bool> go{false};
+  std::vector<std::thread> pool;
+  std::vector<double> rates(threads, 0.0);
+  for (int t = 0; t < threads; t++) {
+    pool.emplace_back([&, t] {
+      if (cpus) pin_to_cpu(cpus[t]);
+      ready.fetch_add(1);
+      while (!go.load(std::memory_order_acquire)) std::this_thread::yield();
+      double start = now_ms(), last = start;
+      int done = 0;
+      // Finish whole suites only; the rate uses the time the last full suite ended.
+      while (last - start < duration_ms) {
+        if (!run_small_suite()) { ok = false; break; }
+        done++;
+        last = now_ms();
+      }
+      rates[t] = done > 0 ? done / ((last - start) / 1000.0) : 0.0;
+    });
+  }
+  while (ready.load() < threads) std::this_thread::yield();
+  go.store(true, std::memory_order_release);
+  for (auto &th : pool) th.join();
+  for (int t = 0; t < threads; t++) out_rates[t] = rates[t];
+  return ok;
+}
+
 bool pin_to_cpu(int cpu) {
 #if defined(__linux__)
   cpu_set_t set;

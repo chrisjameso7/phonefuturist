@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import android.os.StatFs
 import com.phonefuturist.labs.device.DeviceReader
 import com.phonefuturist.labs.shared.BenchScoring
@@ -44,9 +45,25 @@ class BenchRunner(private val context: Context) {
         return out!!.getOrThrow()
     }
 
+    /** Plugged in, by either Android signal. Checked before and after the run; either counts. */
     private fun charging(): Boolean {
         val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        return (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val status = i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val bm = context.getSystemService(BatteryManager::class.java)
+        return plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL || (bm?.isCharging == true)
+    }
+
+    private fun powerSaver(): Boolean = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+
+    /** Things that will make this run read low, shown before it starts. */
+    fun warnings(): List<String> = buildList {
+        val thermal = reader.thermalStatus()
+        if (thermal is Reading.Available && thermal.value !in listOf("Normal", "Light")) add("Your phone is warm (${thermal.value}). Let it cool for a few minutes or it will slow itself down during the test.")
+        if (charging()) add("The charger is plugged in. Runs on a charger don't count on the leaderboard.")
+        if (powerSaver()) add("Battery saver is on and limits speed. Turn it off for a true score.")
+        val level = (reader.battery().levelPercent as? Reading.Available)?.value
+        if (level != null && level < 20) add("Battery is at $level%. Some phones slow down below 20%.")
     }
 
     fun run(onStage: (Stage, Float) -> Unit, cancelled: () -> Boolean): BenchResult {
@@ -54,6 +71,8 @@ class BenchRunner(private val context: Context) {
         val t0 = System.currentTimeMillis()
         val startTemp = (reader.battery().temperatureC as? Reading.Available)?.value
         val thermalStart = (reader.thermalStatus() as? Reading.Available)?.value
+        val chargingStart = charging()
+        val powerSaverStart = powerSaver()
         val profile = reader.profile()
 
         // 1. Single-core: warm up, then best of two on the fastest cluster; one run on each other cluster.
@@ -75,12 +94,28 @@ class BenchRunner(private val context: Context) {
         }
         val single = clusterScores.first().score
 
-        // 2. Multi-core: every CPU runs the full suite at once, one thread pinned per core.
+        // 2. Multi-core: the small suite on one fast core, then on every core at once, with clocks recorded.
+        //    multi = single × scaling, so the score reflects how well the chip scales across its cores.
         check(); onStage(Stage.MultiCore, 0f)
         val all = groups.flatMap { it.second }.sorted().toIntArray()
-        val wall = NativeEngine.runMulti(all)
-        if (wall < 0) throw InvalidRunException("A multi-core result failed its checksum")
-        val multi = BenchScoring.multiCore(all.size, wall)
+        val oneRate = NativeEngine.throughput(intArrayOf(groups.first().second.first()), 2500.0)?.firstOrNull()
+            ?: throw InvalidRunException("A multi-core result failed its checksum")
+        onStage(Stage.MultiCore, 0.35f)
+        val samples = mutableListOf<List<Int?>>()
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        val sampler = thread(name = "pfbench-clocks") {
+            while (sampling.get()) { samples += reader.currentMhz(); Thread.sleep(250) }
+        }
+        val rates = NativeEngine.throughput(all, 5000.0)
+        sampling.set(false)
+        sampler.join()
+        if (rates == null || oneRate <= 0) throw InvalidRunException("A multi-core result failed its checksum")
+        val scaling = rates.sum() / oneRate
+        val multi = BenchScoring.multiCore(single, scaling)
+        val clusterClocks = groups.map { (_, cpus) ->
+            samples.flatMap { s -> cpus.mapNotNull { s.getOrNull(it) } }.takeIf { it.isNotEmpty() }?.average()?.toInt()
+        }
+        val clusterScoresWithClocks = clusterScores.mapIndexed { i, c -> c.copy(multiAvgMhz = clusterClocks.getOrNull(i)) }
         onStage(Stage.MultiCore, 1f)
 
         // 3. GPU.
@@ -119,7 +154,7 @@ class BenchRunner(private val context: Context) {
             overall = card.overall ?: 0,
             singleCore = single, multiCore = multi, gpu = gpuScore, memory = memScore, storage = storageScore,
             coverage = card.coverage,
-            clusters = clusterScores, workloadMs = bestMs, threads = all.size,
+            clusters = clusterScoresWithClocks, workloadMs = bestMs, threads = all.size,
             gflops = (gpu as? GpuBench.Result.Ok)?.gflops,
             gpuName = (gpu as? GpuBench.Result.Ok)?.renderer,
             gpuApi = (gpu as? GpuBench.Result.Ok)?.api,
@@ -131,8 +166,10 @@ class BenchRunner(private val context: Context) {
             endTempC = (reader.battery().temperatureC as? Reading.Available)?.value,
             thermalStart = thermalStart,
             thermalEnd = (reader.thermalStatus() as? Reading.Available)?.value,
-            charging = charging(),
+            charging = chargingStart || charging(),
             durationS = (System.currentTimeMillis() - t0) / 1000.0,
+            scaling = scaling,
+            powerSaver = powerSaverStart || powerSaver(),
         )
     }
 }

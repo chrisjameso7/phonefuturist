@@ -3,7 +3,8 @@ package com.phonefuturist.labs.bench
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class ClusterScore(val maxMhz: Int?, val cores: Int, val score: Int)
+/** [multiAvgMhz]: average clock of this cluster while every core ran the multi-core test. */
+data class ClusterScore(val maxMhz: Int?, val cores: Int, val score: Int, val multiAvgMhz: Int? = null)
 
 data class BenchResult(
     val timestamp: Long,
@@ -36,12 +37,15 @@ data class BenchResult(
     val thermalEnd: String?,
     val charging: Boolean,
     val durationS: Double,
+    /** How many fast cores' worth of work every core together did. */
+    val scaling: Double? = null,
+    val powerSaver: Boolean = false,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("timestamp", timestamp); put("version", version); put("device", device); put("overall", overall)
         put("singleCore", singleCore); put("multiCore", multiCore); put("gpu", gpu ?: JSONObject.NULL); put("memory", memory)
         put("storage", storage ?: JSONObject.NULL); put("coverage", coverage)
-        put("clusters", JSONArray(clusters.map { JSONObject().put("maxMhz", it.maxMhz ?: JSONObject.NULL).put("cores", it.cores).put("score", it.score) }))
+        put("clusters", JSONArray(clusters.map { JSONObject().put("maxMhz", it.maxMhz ?: JSONObject.NULL).put("cores", it.cores).put("score", it.score).put("multiAvgMhz", it.multiAvgMhz ?: JSONObject.NULL) }))
         put("workloadMs", JSONArray(workloadMs)); put("threads", threads)
         put("gflops", gflops ?: JSONObject.NULL); put("gpuName", gpuName ?: JSONObject.NULL); put("gpuApi", gpuApi ?: JSONObject.NULL)
         put("gpuSkipped", gpuSkipped ?: JSONObject.NULL); put("memoryGbps", memoryGbps); put("latencyNs", latencyNs)
@@ -50,6 +54,7 @@ data class BenchResult(
         put("startTempC", startTempC ?: JSONObject.NULL); put("endTempC", endTempC ?: JSONObject.NULL)
         put("thermalStart", thermalStart ?: JSONObject.NULL); put("thermalEnd", thermalEnd ?: JSONObject.NULL)
         put("charging", charging); put("durationS", durationS)
+        put("scaling", scaling ?: JSONObject.NULL); put("powerSaver", powerSaver)
     }.toString()
 
     companion object {
@@ -64,7 +69,7 @@ data class BenchResult(
                 timestamp = getLong("timestamp"), version = getString("version"), device = getString("device"), overall = getInt("overall"),
                 singleCore = getInt("singleCore"), multiCore = getInt("multiCore"), gpu = intOrNull("gpu"), memory = getInt("memory"),
                 storage = intOrNull("storage"), coverage = getDouble("coverage"),
-                clusters = (0 until cl.length()).map { cl.getJSONObject(it).let { o -> ClusterScore(o.intOrNull("maxMhz"), o.getInt("cores"), o.getInt("score")) } },
+                clusters = (0 until cl.length()).map { cl.getJSONObject(it).let { o -> ClusterScore(o.intOrNull("maxMhz"), o.getInt("cores"), o.getInt("score"), if (o.has("multiAvgMhz")) o.intOrNull("multiAvgMhz") else null) } },
                 workloadMs = (0 until wl.length()).map { wl.getDouble(it) }, threads = getInt("threads"),
                 gflops = dblOrNull("gflops"), gpuName = strOrNull("gpuName"), gpuApi = strOrNull("gpuApi"), gpuSkipped = strOrNull("gpuSkipped"),
                 memoryGbps = getDouble("memoryGbps"), latencyNs = getDouble("latencyNs"),
@@ -73,6 +78,8 @@ data class BenchResult(
                 startTempC = dblOrNull("startTempC"), endTempC = dblOrNull("endTempC"),
                 thermalStart = strOrNull("thermalStart"), thermalEnd = strOrNull("thermalEnd"),
                 charging = getBoolean("charging"), durationS = getDouble("durationS"),
+                scaling = if (has("scaling")) dblOrNull("scaling") else null,
+                powerSaver = optBoolean("powerSaver", false),
             )
         }
     }
