@@ -1,0 +1,286 @@
+package com.phonefuturist.labs.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.phonefuturist.labs.bench.BenchResult
+import com.phonefuturist.labs.bench.BenchState
+import com.phonefuturist.labs.bench.BenchViewModel
+import com.phonefuturist.labs.bench.Stage
+import com.phonefuturist.labs.shared.BenchScoring
+import com.phonefuturist.labs.shared.Reading
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun BenchScreen(vm: BenchViewModel, large: Boolean) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+
+    val view = LocalView.current
+    DisposableEffect(state is BenchState.Running) {
+        view.keepScreenOn = state is BenchState.Running
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
+    val main: LazyListScope.() -> Unit = {
+        item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        when (val s = state) {
+            is BenchState.Running -> item { RunningCard(s, onCancel = vm::cancel) }
+            is BenchState.Failed -> item { FailedCard(s.message, onRetry = vm::start) }
+            else -> item { StartCard(onStart = vm::start) }
+        }
+        if (state !is BenchState.Running && history.isNotEmpty()) {
+            item { SectionLabel("Your runs", Modifier.padding(start = 4.dp, top = 8.dp)) }
+            items(history, key = { it.timestamp }) { r -> HistoryRow(r, selected = (state as? BenchState.Done)?.result == r, onClick = { vm.show(r) }) }
+        }
+    }
+    val done = state as? BenchState.Done
+
+    if (large) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
+            LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (done != null) resultItems(done.result, onRunAgain = vm::start, onClose = vm::reset)
+                else item { StagesCard(null) }
+            }
+        }
+    } else {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (done != null) {
+                item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+                resultItems(done.result, onRunAgain = vm::start, onClose = vm::reset)
+            } else main()
+        }
+    }
+}
+
+@Composable
+private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("About a minute. Your phone will get warm; that's part of the test.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text("For a score you can compare: unplug the charger, close other apps and start above 20% battery.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
+        }
+    }
+    StagesCard(null)
+}
+
+@Composable
+private fun StagesCard(running: BenchState.Running?) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stage.entries.forEach { st ->
+                val now = running?.stage
+                val doneStage = now != null && st.ordinal < now.ordinal
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when {
+                        st == now -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                        doneStage -> Icon(Icons.Rounded.CheckCircle, contentDescription = "Done", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        else -> Icon(Icons.Rounded.RadioButtonUnchecked, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(st.label, fontWeight = if (st == now) FontWeight.SemiBold else FontWeight.Medium, style = MaterialTheme.typography.bodyLarge)
+                        Text(st.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val total = (s.stage.ordinal + s.progress) / Stage.entries.size
+    Card(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Running · ${s.stage.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(progress = { total }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
+            Text("Keep PF Labs open. The screen stays on until the run ends.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        }
+    }
+    StagesCard(s)
+}
+
+@Composable
+private fun FailedCard(message: String, onRetry: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Run not counted", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(r: BenchResult, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(if (selected) 24.dp else 16.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.timestamp)), fontWeight = FontWeight.SemiBold)
+            Text(conditions(r), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        Text("%,d".format(r.overall), style = Mono.copy(fontSize = 17.sp))
+    }
+}
+
+private fun conditions(r: BenchResult): String = listOfNotNull(
+    r.startTempC?.let { String.format(Locale.US, "%.0f °C start", it) },
+    if (r.charging) "charging" else null,
+    if (r.coverage < 1.0) "${Math.round(r.coverage * 100)}% coverage" else null,
+).joinToString(" · ").ifEmpty { "Full run" }
+
+private fun LazyListScope.resultItems(r: BenchResult, onRunAgain: () -> Unit, onClose: () -> Unit) {
+    item { ScoreHero(r) }
+    item {
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                ReadingRow("CPU single-core", Reading.Available(r.singleCore), { "%,d".format(it) }, divider = false)
+                ReadingRow("CPU multi-core", Reading.Available(r.multiCore), { "%,d".format(it) })
+                ScoreOrReason("GPU", r.gpu, r.gpuSkipped)
+                ReadingRow("Memory", Reading.Available(r.memory), { "%,d".format(it) })
+                ScoreOrReason("Storage", r.storage, r.storageSkipped)
+            }
+        }
+    }
+    item {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f).height(48.dp)) { Text("Done") }
+            Button(onClick = onRunAgain, modifier = Modifier.weight(1f).height(48.dp)) { Text("Run again") }
+        }
+    }
+    item {
+        DetailGroup("CPU") {
+            r.clusters.forEachIndexed { i, c ->
+                ReadingRow("Cluster ${i + 1} · ${c.cores} × ${c.maxMhz?.let { "$it MHz" } ?: "?"}", Reading.Available(c.score), { "%,d".format(it) }, divider = i > 0)
+            }
+            BenchScoring.workloads.forEachIndexed { i, w ->
+                r.workloadMs.getOrNull(i)?.let { ReadingRow("${w.label} · ${w.detail}", Reading.Available(it), { ms -> String.format(Locale.US, "%.0f ms", ms) }) }
+            }
+            ReadingRow("Multi-core threads", Reading.Available(r.threads))
+        }
+    }
+    item {
+        DetailGroup("GPU, memory and storage") {
+            ReadingRow("GPU", Reading.Available(r.gpuName ?: r.gpuSkipped ?: "Not run"), divider = false)
+            r.gflops?.let { ReadingRow("Compute", Reading.Available(it), { g -> String.format(Locale.US, "%.0f GFLOPS · %s", g, r.gpuApi ?: "") }) }
+            ReadingRow("Memory bandwidth", Reading.Available(r.memoryGbps), { String.format(Locale.US, "%.1f GB/s", it) })
+            ReadingRow("Memory latency", Reading.Available(r.latencyNs), { String.format(Locale.US, "%.0f ns", it) })
+            r.storageReadMbps?.let { ReadingRow("Sequential read", Reading.Available(it), { v -> String.format(Locale.US, "%.0f MB/s", v) }) }
+            r.storageWriteMbps?.let { ReadingRow("Sequential write", Reading.Available(it), { v -> String.format(Locale.US, "%.0f MB/s", v) }) }
+            r.storageIops?.let { ReadingRow("Random 4K read", Reading.Available(it), { v -> String.format(Locale.US, "%,.0f IOPS", v) }) }
+            if (r.storageReadMbps != null && !r.storageDirect) {
+                Text("This phone refused direct reads, so storage speeds may include RAM caching.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+    item {
+        DetailGroup("Conditions") {
+            ReadingRow("Battery temperature", Reading.Available("${r.startTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} → ${r.endTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} °C"), divider = false)
+            ReadingRow("Thermal status", Reading.Available("${r.thermalStart ?: "?"} → ${r.thermalEnd ?: "?"}"))
+            ReadingRow("Charger", Reading.Available(if (r.charging) "Plugged in" else "Unplugged"))
+            ReadingRow("Duration", Reading.Available(r.durationS), { String.format(Locale.US, "%.0f s", it) })
+            ReadingRow("Method", Reading.Available(r.version))
+            Text(
+                "Native scores use provisional reference times until calibration on reference phones, and are not compared with PF Bench Lite on the web.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScoreOrReason(label: String, score: Int?, reason: String?) {
+    if (score != null) ReadingRow(label, Reading.Available(score), { "%,d".format(it) })
+    else ReadingRow(label, Reading.Available(reason ?: "Not run"))
+}
+
+@Composable
+private fun DetailGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(title, Modifier.padding(start = 4.dp))
+        Card(Modifier.fillMaxWidth()) { Column { content() } }
+    }
+}
+
+@Composable
+private fun ScoreHero(r: BenchResult) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val arc = MaterialTheme.colorScheme.primary
+    Card(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Box(Modifier.size(150.dp).semantics { contentDescription = "Overall score ${r.overall}" }, contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = 14.dp.toPx()
+                    val inset = w / 2
+                    val sz = Size(size.width - w, size.height - w)
+                    drawArc(track, -90f, 360f, false, Offset(inset, inset), sz, style = Stroke(w))
+                    drawArc(arc, -90f, 360f * r.coverage.toFloat(), false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("%,d".format(r.overall), style = Mono.copy(fontSize = 30.sp))
+                    Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(r.device, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

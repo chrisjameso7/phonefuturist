@@ -1,0 +1,79 @@
+package com.phonefuturist.labs.bench
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class ClusterScore(val maxMhz: Int?, val cores: Int, val score: Int)
+
+data class BenchResult(
+    val timestamp: Long,
+    val version: String,
+    val device: String,
+    val overall: Int,
+    val singleCore: Int,
+    val multiCore: Int,
+    val gpu: Int?,
+    val memory: Int,
+    val storage: Int?,
+    val coverage: Double,
+    val clusters: List<ClusterScore>,
+    val workloadMs: List<Double>,
+    val threads: Int,
+    val gflops: Double?,
+    val gpuName: String?,
+    val gpuApi: String?,
+    val gpuSkipped: String?,
+    val memoryGbps: Double,
+    val latencyNs: Double,
+    val storageWriteMbps: Double?,
+    val storageReadMbps: Double?,
+    val storageIops: Double?,
+    val storageDirect: Boolean,
+    val storageSkipped: String?,
+    val startTempC: Double?,
+    val endTempC: Double?,
+    val thermalStart: String?,
+    val thermalEnd: String?,
+    val charging: Boolean,
+    val durationS: Double,
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("timestamp", timestamp); put("version", version); put("device", device); put("overall", overall)
+        put("singleCore", singleCore); put("multiCore", multiCore); put("gpu", gpu ?: JSONObject.NULL); put("memory", memory)
+        put("storage", storage ?: JSONObject.NULL); put("coverage", coverage)
+        put("clusters", JSONArray(clusters.map { JSONObject().put("maxMhz", it.maxMhz ?: JSONObject.NULL).put("cores", it.cores).put("score", it.score) }))
+        put("workloadMs", JSONArray(workloadMs)); put("threads", threads)
+        put("gflops", gflops ?: JSONObject.NULL); put("gpuName", gpuName ?: JSONObject.NULL); put("gpuApi", gpuApi ?: JSONObject.NULL)
+        put("gpuSkipped", gpuSkipped ?: JSONObject.NULL); put("memoryGbps", memoryGbps); put("latencyNs", latencyNs)
+        put("storageWriteMbps", storageWriteMbps ?: JSONObject.NULL); put("storageReadMbps", storageReadMbps ?: JSONObject.NULL)
+        put("storageIops", storageIops ?: JSONObject.NULL); put("storageDirect", storageDirect); put("storageSkipped", storageSkipped ?: JSONObject.NULL)
+        put("startTempC", startTempC ?: JSONObject.NULL); put("endTempC", endTempC ?: JSONObject.NULL)
+        put("thermalStart", thermalStart ?: JSONObject.NULL); put("thermalEnd", thermalEnd ?: JSONObject.NULL)
+        put("charging", charging); put("durationS", durationS)
+    }.toString()
+
+    companion object {
+        private fun JSONObject.intOrNull(k: String) = if (isNull(k)) null else getInt(k)
+        private fun JSONObject.dblOrNull(k: String) = if (isNull(k)) null else getDouble(k)
+        private fun JSONObject.strOrNull(k: String) = if (isNull(k)) null else getString(k)
+
+        fun fromJson(s: String): BenchResult = JSONObject(s).run {
+            val cl = getJSONArray("clusters")
+            val wl = getJSONArray("workloadMs")
+            BenchResult(
+                timestamp = getLong("timestamp"), version = getString("version"), device = getString("device"), overall = getInt("overall"),
+                singleCore = getInt("singleCore"), multiCore = getInt("multiCore"), gpu = intOrNull("gpu"), memory = getInt("memory"),
+                storage = intOrNull("storage"), coverage = getDouble("coverage"),
+                clusters = (0 until cl.length()).map { cl.getJSONObject(it).let { o -> ClusterScore(o.intOrNull("maxMhz"), o.getInt("cores"), o.getInt("score")) } },
+                workloadMs = (0 until wl.length()).map { wl.getDouble(it) }, threads = getInt("threads"),
+                gflops = dblOrNull("gflops"), gpuName = strOrNull("gpuName"), gpuApi = strOrNull("gpuApi"), gpuSkipped = strOrNull("gpuSkipped"),
+                memoryGbps = getDouble("memoryGbps"), latencyNs = getDouble("latencyNs"),
+                storageWriteMbps = dblOrNull("storageWriteMbps"), storageReadMbps = dblOrNull("storageReadMbps"), storageIops = dblOrNull("storageIops"),
+                storageDirect = getBoolean("storageDirect"), storageSkipped = strOrNull("storageSkipped"),
+                startTempC = dblOrNull("startTempC"), endTempC = dblOrNull("endTempC"),
+                thermalStart = strOrNull("thermalStart"), thermalEnd = strOrNull("thermalEnd"),
+                charging = getBoolean("charging"), durationS = getDouble("durationS"),
+            )
+        }
+    }
+}
