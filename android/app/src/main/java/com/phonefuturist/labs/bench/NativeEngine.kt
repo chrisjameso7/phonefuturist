@@ -15,4 +15,12 @@ object NativeEngine {
     external fun memoryLatency(megabytes: Int, steps: Int): Double
     /** [write MB/s, read MB/s, random 4K read IOPS, 1.0 if direct I/O], or null on failure. */
     external fun storage(path: String, megabytes: Int): DoubleArray?
+
+    // PF Bench Full. Tests: 0 = physics, 1 = text and data.
+    /** One run on this thread in ms; negative when the checksum was wrong. */
+    external fun fullSingle(test: Int): Double
+    /** [threads] copies at once; wall ms, negative when any checksum was wrong. */
+    external fun fullParallel(test: Int, threads: Int): Double
+    /** Edits [src] (ARGB_8888, changed in place) into [dst] (half size). Checksum, or 0 on failure. */
+    external fun photoEdit(src: android.graphics.Bitmap, dst: android.graphics.Bitmap): Int
 }

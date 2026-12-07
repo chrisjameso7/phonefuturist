@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -44,6 +46,7 @@ import com.phonefuturist.labs.shared.Reading
 data class Tool(val name: String, val sub: String, val icon: ImageVector, val screen: Screen? = null)
 
 val tools = listOf(
+    Tool("PF Bench Full", "Real-world tests: physics, text, 12 MP photos", Icons.Rounded.Insights, Screen.Full),
     Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
     Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
     Tool("Battery and charging", "Watts, charging curve, drain", Icons.Rounded.BatteryChargingFull, Screen.Battery),
@@ -88,7 +91,7 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
 
 @Composable
 fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit, onRunBench: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), onClick = onInspect) {
+    GlassHero(Modifier.fillMaxWidth().clickable(onClick = onInspect)) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionLabel("This device")
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

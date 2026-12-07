@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: android
@@ -42,6 +42,8 @@ jobs:
           for cxx in g++ clang++; do
             $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_bench.cpp engine/selftest.cpp -o /tmp/pf-selftest -pthread
             /tmp/pf-selftest
+            $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_bench.cpp engine/pf_full.cpp engine/full_selftest.cpp -o /tmp/pf-full-selftest -pthread
+            /tmp/pf-full-selftest
           done
       - name: Shared logic tests
         run: gradle --no-daemon :shared:testDebugUnitTest
@@ -60,6 +62,14 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
+      # PF Bench Full photos: openly licensed Wikimedia Commons Featured Pictures, cropped to
+      # 12 MP and credited (tools/fetch_bench_assets.py). They ship in the benchassets pack.
+      - name: PF Bench Full test data
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          pip install --quiet pillow
+          python3 tools/fetch_bench_assets.py benchassets/src/main/assets/pfbench
+          du -sh benchassets/src/main/assets/pfbench
       # Without signing secrets, still build the release variant (R8 shrinking and release lint)
       # so problems show up before the first Play upload.
       - name: Release build check (unsigned)
@@ -71,7 +81,17 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:bundleRelease :app:assembleRelease
+        run: |
+          gradle --no-daemon :app:bundleRelease
+          # One installable APK for testers outside Play, with the test data pack included.
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal \
+            --bundle=app/build/outputs/bundle/release/app-release.aab --output="$RUNNER_TEMP/universal.apks" \
+            --ks="$ANDROID_KEYSTORE_PATH" --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD" \
+            --ks-key-alias="$ANDROID_KEY_ALIAS" --key-pass="pass:$ANDROID_KEY_PASSWORD"
+          mkdir -p app/build/outputs/apk/release
+          unzip -p "$RUNNER_TEMP/universal.apks" universal.apk > "app/build/outputs/apk/release/pf-labs-$ANDROID_VERSION_NAME.apk"
+          ls -lh app/build/outputs/bundle/release app/build/outputs/apk/release
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
