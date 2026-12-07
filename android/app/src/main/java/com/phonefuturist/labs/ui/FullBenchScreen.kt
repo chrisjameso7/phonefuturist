@@ -1,5 +1,9 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.share.ShareSpec
+
+import com.phonefuturist.labs.share.ShareScore
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
@@ -98,6 +102,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             }
             is FullState.Done -> {
                 item { FullHero(s.result) }
+                item { ShareButton { device, chip -> fullShareSpec(s.result, device, chip) } }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column {
@@ -176,3 +181,12 @@ private fun CreditRow(title: String, author: String, licence: String, source: St
         Text("$author · $licence · cropped and resized", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
     }
 }
+
+private fun fullShareSpec(r: FullResult, device: String, chip: String?) = ShareSpec(
+    test = "PF Bench Full",
+    device = device,
+    chip = chip,
+    hero = ShareScore("Multi-core", r.multiCore),
+    scores = listOf(ShareScore("Single-core", r.singleCore)) + r.tests.map { ShareScore(it.label, it.multi) },
+    footnote = r.version,
+)

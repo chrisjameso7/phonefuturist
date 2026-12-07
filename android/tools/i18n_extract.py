@@ -4,10 +4,10 @@ keyed by the English text, with {0}, {1}... standing for values. Run: python3 to
 """
 import re, sys, json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-files = list((root/'app/src/main/java').rglob('*.kt')) + [root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/Capability.kt', root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/BenchScoring.kt']
+files = [f for f in (root/'app/src/main/java').rglob('*.kt') if f.name != 'I18n.kt'] + [root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/Capability.kt', root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/BenchScoring.kt']
 lit = re.compile(r'"((?:[^"\\$]|\\.|\$\{(?:[^{}]|\{[^{}]*\})*\}|\$[A-Za-z_][A-Za-z0-9_.]*(?:\(\))?|\$)*)"')
 keys = {}
-skip_line = re.compile(r'^\s*(import|package)\b|label = "|Log\.|getString\(|optString\(|JSONObject|put\("|System\.getenv|loadLibrary|registerReceiver|"/sys/|Regex\(|\.format\(|SITE|contentType|header|Intent\.ACTION|"application/|startsWith\(|endsWith\(|split\(|getSystemService')
+skip_line = re.compile(r'^\s*(import|package)\b|label = "|Log\.|getString\(|optString\(|JSONObject|put\("|System\.getenv|loadLibrary|registerReceiver|"/sys/|Regex\(|SITE|contentType|header|Intent\.ACTION|"application/|startsWith\(|endsWith\(|split\(|getSystemService')
 for f in files:
     for ln, line in enumerate(f.read_text().splitlines()):
         if skip_line.search(line) or line.strip().startswith('//') or line.strip().startswith('*'): continue
@@ -33,3 +33,6 @@ missing = [k for k in keys if k not in known and k not in KEEP and not k.startsw
 print(f'{len(keys)} strings in the app, {len(missing)} not translated yet:')
 for k in missing:
     print(f'  {k!r}  ({keys[k]})')
+
+if missing:
+    sys.exit(1)
