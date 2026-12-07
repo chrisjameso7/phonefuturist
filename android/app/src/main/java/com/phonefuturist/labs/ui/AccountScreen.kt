@@ -79,7 +79,7 @@ fun AccountScreen() {
             var mode by rememberSaveable { mutableStateOf(0) }
             var email by rememberSaveable { mutableStateOf("") }
             var password by rememberSaveable { mutableStateOf("") }
-            Text("Optional. Everything in PF Labs works without an account; signing in links your posted results to your PhoneFuturist account.",
+            Text("Optional. Everything in PF Labs works without an account. An account keeps your posted results and, later, your Pro subscription.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("Sign in", "Create account").forEachIndexed { i, label ->
@@ -95,8 +95,6 @@ fun AccountScreen() {
                 onClick = { if (mode == 0) vm.signIn(email, password) else vm.signUp(email, password) },
                 enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(if (ui.busy) "Please wait…" else if (mode == 0) "Sign in" else "Create account", fontWeight = FontWeight.SemiBold) }
-            OutlinedButton(onClick = { vm.google(context) }, enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.outlinedButtonColors()) { Text("Continue with Google") }
             if (mode == 0) TextButton(onClick = { vm.recover(email) }) { Text("Forgot password?") }
         }
         ui.message?.let {
