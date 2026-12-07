@@ -21,3 +21,13 @@ Build plan and roadmap: the PF Labs native app build plan doc. Designs: the PF L
 - With signing secrets: a release `.aab` (upload to Google Play) and a signed `.apk`.
 
 Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`.
+
+## Posting results (no account)
+
+The app posts results anonymously to `POST /api/labs/app-results`; the board is `GET /api/labs/app-results?form=phone|foldable|tablet` (medians per model). Each install has a random id (one latest result per install), the Worker checks a Play Integrity token whose nonce is a hash of the result, the database limits each network to 10 posts an hour, and runs on a charger or with under 80% coverage never count.
+
+Cloudflare secrets for the Worker:
+
+- `SUPABASE_SECRET_KEY` — the Supabase secret key (`sb_secret_…`, Supabase → Project Settings → API keys). Required to accept posts.
+- `PLAY_INTEGRITY_SERVICE_ACCOUNT` — JSON key of a Google Cloud service account in the Cloud project linked to the app in Play Console (Play Console → Test and release → App integrity), with the Play Integrity API enabled. Until it's set, posts are stored as unverified.
+- `PLAY_INTEGRITY_REQUIRED` — set to `true` once the app is on Play, so the board shows only verified results.

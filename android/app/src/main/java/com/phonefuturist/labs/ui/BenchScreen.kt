@@ -48,6 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phonefuturist.labs.bench.BenchResult
 import com.phonefuturist.labs.bench.BenchState
 import com.phonefuturist.labs.bench.BenchViewModel
+import com.phonefuturist.labs.bench.PostState
+import com.phonefuturist.labs.bench.ResultPoster
+import com.phonefuturist.labs.shared.AppPost
 import com.phonefuturist.labs.bench.Stage
 import com.phonefuturist.labs.shared.BenchScoring
 import com.phonefuturist.labs.shared.Reading
@@ -59,6 +62,7 @@ import java.util.Locale
 fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     val state by vm.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val posts by vm.posts.collectAsStateWithLifecycle()
 
     val view = LocalView.current
     DisposableEffect(state is BenchState.Running) {
@@ -85,7 +89,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (done != null) resultItems(done.result, onRunAgain = vm::start, onClose = vm::reset)
+                if (done != null) resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
                 else item { StagesCard(null) }
             }
         }
@@ -93,7 +97,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done != null) {
                 item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
-                resultItems(done.result, onRunAgain = vm::start, onClose = vm::reset)
+                resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
             } else main()
         }
     }
@@ -184,8 +188,9 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
     if (r.coverage < 1.0) "${Math.round(r.coverage * 100)}% coverage" else null,
 ).joinToString(" · ").ifEmpty { "Full run" }
 
-private fun LazyListScope.resultItems(r: BenchResult, onRunAgain: () -> Unit, onClose: () -> Unit) {
+private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onClose: () -> Unit) {
     item { ScoreHero(r) }
+    item { PostCard(r, post, onPost) }
     item {
         Card(Modifier.fillMaxWidth()) {
             Column {
@@ -280,6 +285,43 @@ private fun ScoreHero(r: BenchResult) {
                 Text(r.device, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostCard(r: BenchResult, post: PostState, onPost: () -> Unit) {
+    val reason = AppPost.boardReason(r.charging, r.coverage)
+    Card(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Leaderboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            when (post) {
+                PostState.Idle -> {
+                    Text(
+                        reason ?: "Post this run anonymously. No account; the board shows the median for each model.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = onPost, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Post result") }
+                }
+                PostState.Posting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Posting…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                is PostState.Done -> when (val o = post.outcome) {
+                    is ResultPoster.Outcome.Posted -> Text(
+                        when {
+                            !o.counted -> "Posted, but it won't count on the board. ${reason ?: "Google couldn't confirm this is the Play Store app on a genuine phone."}"
+                            o.verified -> "Posted and verified by Google Play."
+                            else -> "Posted."
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                    )
+                    is ResultPoster.Outcome.Refused -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(o.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(onClick = onPost, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+                    }
+                }
             }
         }
     }
