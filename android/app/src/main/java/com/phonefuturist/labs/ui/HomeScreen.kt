@@ -46,7 +46,7 @@ val tools = listOf(
 )
 
 @Composable
-fun HomeScreen(open: (Screen) -> Unit, large: Boolean) {
+fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
     val context = LocalContext.current
     val profile = remember { DeviceReader(context).profile() }
     LazyVerticalGrid(
@@ -59,14 +59,14 @@ fun HomeScreen(open: (Screen) -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text("PF Labs", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }) }
+        item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }, onRunBench = onRunBench) }
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Labs") }
         items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
     }
 }
 
 @Composable
-fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit) {
+fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit, onRunBench: () -> Unit) {
     Card(Modifier.fillMaxWidth(), onClick = onInspect) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionLabel("This device")
@@ -81,11 +81,10 @@ fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit) {
                 StatChip((p.battery.levelPercent as? Reading.Available)?.let { "${it.value}%" } ?: "Hidden", "Battery", Modifier.weight(1f))
             }
             Button(
-                onClick = { },
-                enabled = false,
+                onClick = onRunBench,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            ) { Text("PF Bench arrives in the next build", fontWeight = FontWeight.SemiBold) }
+            ) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
         }
     }
 }
