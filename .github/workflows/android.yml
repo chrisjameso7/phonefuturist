@@ -1,5 +1,5 @@
 name: Android app
-# Builds the PhoneFuturist Labs Trusted Web Activity in android/.
+# Builds the native PF Labs Android app in android/ (Kotlin, Jetpack Compose, shared KMP module).
 # With the four ANDROID_* signing secrets set, it produces a release .aab for Google Play
 # and a signed .apk you can install directly. Without them it produces a debug .apk only.
 on:
@@ -37,6 +37,8 @@ jobs:
           echo "ANDROID_VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
           name='${{ github.event.inputs.version_name }}'
           echo "ANDROID_VERSION_NAME=${name:-1.0.${{ github.run_number }}}" >> "$GITHUB_ENV"
+      - name: Shared logic tests
+        run: gradle --no-daemon :shared:testDebugUnitTest
       - name: Debug build
         run: gradle --no-daemon :app:assembleDebug
       - name: Prepare signing key
