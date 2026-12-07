@@ -74,6 +74,10 @@ import com.phonefuturist.labs.account.AuthLinks
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phonefuturist.labs.bench.BenchState
 import com.phonefuturist.labs.bench.BenchViewModel
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
@@ -83,7 +87,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera }
+enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -131,9 +135,11 @@ fun PfApp(windowSize: WindowSizeClass) {
                 Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = true) }
             }
         } else {
-            // Phones: content full height, the pill floats above it. No blur, hidden during tests.
+            // Phones: content full height, the pill floats above it as frosted glass that blurs
+            // whatever scrolls underneath. Hidden during tests.
+            val hazeState = remember { HazeState() }
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
+                Box(Modifier.fillMaxSize().haze(hazeState).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -142,6 +148,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
                 ) {
                     FloatingPill(
+                        haze = hazeState,
                         current = tab,
                         onSelect = { tab = it },
                         modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
@@ -180,6 +187,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
             s == Screen.Chips -> ChipsScreen()
             s == Screen.Volume -> VolumeScreen()
             s == Screen.Camera -> CameraXrayScreen()
+            s == Screen.Full -> FullBenchScreen()
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
@@ -189,12 +197,14 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
 }
 
 @Composable
-private fun FloatingPill(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+private fun FloatingPill(haze: HazeState, current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier,
+        modifier = modifier
+            .clip(CircleShape)
+            .frosted(haze)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 8.dp,
+        color = Color.Transparent,
     ) {
         Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Tab.entries.forEach { t ->
@@ -202,7 +212,7 @@ private fun FloatingPill(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifi
                 val press = remember { MutableInteractionSource() }
                 val pressed by press.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "press")
-                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, spring(stiffness = 400f), label = "bg")
+                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f) else Color.Transparent, spring(stiffness = 400f), label = "bg")
                 val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, spring(stiffness = 400f), label = "tint")
                 Row(
                     modifier = Modifier

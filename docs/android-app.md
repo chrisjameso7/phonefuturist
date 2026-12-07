@@ -39,3 +39,24 @@ Signing in is optional; every feature works without it. The app holds no Supabas
 Setup: in Supabase → Authentication → URL Configuration, the redirect allow list must include `https://phonefuturist.com/auth/callback?app=1` (or a wildcard such as `https://phonefuturist.com/**`).
 
 Account deletion (required by Google Play): in the app under Account, and on the web at `/account/delete`. Both call `delete_my_account()`, which refuses staff accounts and accounts with published work.
+
+## PF Bench Full (pf-bench-full-1)
+
+Heavier, real-world style tests, opened from Home or Labs:
+
+- **Game physics** (C++): 3,000 discs with gravity, grid broad phase and collisions, 900 steps.
+- **Text and data** (C++): a 12 MB English-like corpus; word counts in a hash table, phrase search,
+  every sentence to JSON and parsed back.
+- **Photo editing**: 20 photos at 12 MP (4000x3000). Each is decoded, given a tone curve,
+  saturation and a soft blur in the engine, halved and re-encoded as JPEG. 8 photos on one core,
+  then all 20 with as many workers as free memory allows (about 150 MB each).
+
+Physics and text have fixed checksums, checked in CI on GCC and Clang (`engine/full_selftest.cpp`).
+Scores: 2000 = the reference machine, provisional until calibrated on reference phones.
+
+The photos are openly licensed Wikimedia Commons Featured Pictures (CC0, CC BY, CC BY-SA, public
+domain). CI downloads them with `android/tools/fetch_bench_assets.py` into the `benchassets`
+install-time asset pack and writes `credits.json`, shown in the app. Pin the set by copying the
+titles the script prints into `android/tools/bench_photos.txt`. Debug APKs don't include asset
+packs, so they run the physics and text tests only. CI also builds a universal APK from the
+bundle with bundletool so testers outside Play get the photos too.
