@@ -60,6 +60,11 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
+      # Without signing secrets, still build the release variant (R8 shrinking and release lint)
+      # so problems show up before the first Play upload.
+      - name: Release build check (unsigned)
+        if: steps.signing.outputs.enabled != 'true'
+        run: gradle --no-daemon :app:assembleRelease
       - name: Release build
         if: steps.signing.outputs.enabled == 'true'
         env:
