@@ -1,11 +1,10 @@
-// PhoneFuturist Labs: a Trusted Web Activity that opens https://phonefuturist.com/app
-// full screen in Chrome. Version and signing come from CI (see .github/workflows/android.yml).
+// PF Labs native Android app (Kotlin, Jetpack Compose, Material 3).
+// Version and signing come from CI (see .github/workflows/android.yml).
 plugins {
-    id("com.android.application")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
-
-val launchHost = "phonefuturist.com"
-val launchUrl = "https://$launchHost/app"
 
 android {
     namespace = "com.phonefuturist.labs"
@@ -13,12 +12,10 @@ android {
 
     defaultConfig {
         applicationId = "com.phonefuturist.labs"
-        minSdk = 23
+        minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0"
-        manifestPlaceholders["hostName"] = launchHost
-        manifestPlaceholders["launchUrl"] = launchUrl
+        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "2.0.0-dev"
     }
 
     signingConfigs {
@@ -36,6 +33,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             if (System.getenv("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
         }
@@ -45,9 +43,22 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures { compose = true }
 }
 
 dependencies {
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
+    implementation(project(":shared"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material3.window.size)
+    implementation(libs.compose.material.icons)
+    debugImplementation(libs.compose.ui.tooling)
 }
