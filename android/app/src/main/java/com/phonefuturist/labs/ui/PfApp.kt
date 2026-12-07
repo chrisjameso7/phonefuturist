@@ -49,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -74,6 +73,10 @@ import com.phonefuturist.labs.account.AuthLinks
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phonefuturist.labs.bench.BenchState
 import com.phonefuturist.labs.bench.BenchViewModel
+import com.phonefuturist.labs.i18n.I18n
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import dev.chrisbanes.haze.HazeState
@@ -87,7 +90,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full }
+enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full, Language }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -109,6 +112,9 @@ fun PfApp(windowSize: WindowSizeClass) {
         DisplayTestScreen(onExit = { screen = null })
         return
     }
+    // Arabic reads right to left: mirror the whole layout.
+    val dir = if (I18n.current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides dir) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (large) {
             // Foldables and tablets: Material navigation rail on the left, list-detail content.
@@ -118,7 +124,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     containerColor = MaterialTheme.colorScheme.background,
                     header = {
                         FloatingActionButton(onClick = runBench, containerColor = MaterialTheme.colorScheme.primary) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Run PF Bench")
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = I18n.t("Run PF Bench"))
                         }
                     },
                 ) {
@@ -157,6 +163,7 @@ fun PfApp(windowSize: WindowSizeClass) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -188,6 +195,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
             s == Screen.Volume -> VolumeScreen()
             s == Screen.Camera -> CameraXrayScreen()
             s == Screen.Full -> FullBenchScreen()
+            s == Screen.Language -> LanguageScreen()
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
