@@ -29,6 +29,18 @@ import com.phonefuturist.labs.shared.Reason
 import com.phonefuturist.labs.shared.Source
 import java.io.File
 
+/**
+ * Battery current in mA, positive while charging and negative while draining. Android documents
+ * microamps, but some makers report milliamps and some flip the sign, so the unit is guessed from
+ * size (a phone never draws under 20 mA with the screen on) and the sign comes from the charge status.
+ */
+fun normalizeCurrentMa(raw: Int, status: Int): Int? {
+    if (raw == Int.MIN_VALUE || raw == 0) return null
+    val ma = if (kotlin.math.abs(raw) >= 20_000) raw / 1000 else raw
+    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+    return if (charging) kotlin.math.abs(ma) else -kotlin.math.abs(ma)
+}
+
 /** Reads what Android exposes about this phone without root. Anything hidden comes back as Reading.Unavailable. */
 class DeviceReader(private val context: Context) {
 
@@ -154,8 +166,8 @@ class DeviceReader(private val context: Context) {
             levelPercent = if (level >= 0 && scale > 0) Reading.Available(level * 100 / scale) else Reading.Unavailable(Reason.HiddenByPhone),
             temperatureC = if (temp != Int.MIN_VALUE) Reading.Available(temp / 10.0) else Reading.Unavailable(Reason.HiddenByPhone),
             voltageMv = if (volt > 0) Reading.Available(volt) else Reading.Unavailable(Reason.HiddenByPhone),
-            // Android documents microamps; some makers report milliamps, so this is labelled Reported until calibrated per model.
-            currentMa = if (current != Int.MIN_VALUE && current != 0) Reading.Available(current / 1000, Source.Reported) else Reading.Unavailable(Reason.HiddenByPhone),
+            currentMa = normalizeCurrentMa(current, i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1)
+                ?.let { Reading.Available(it, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
             capacityMah = Reading.Unavailable(Reason.HiddenByPhone),
             health = health?.let { Reading.Available(it, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
         )

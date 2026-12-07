@@ -1,6 +1,7 @@
 package com.phonefuturist.labs.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,6 +47,8 @@ fun LeaderboardScreen() {
     var form by rememberSaveable { mutableIntStateOf(0) }
     var reload by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<Result<List<BoardRow>>?>(null) }
+    var open by remember { mutableStateOf<BoardRow?>(null) }
+    open?.let { DevicePage(it, onClose = { open = null }) }
     LaunchedEffect(form, reload) { rows = null; rows = fetchBoard(forms[form].first) }
 
     LazyColumn(
@@ -75,15 +78,15 @@ fun LeaderboardScreen() {
                 }
             }
             r.getOrThrow().isEmpty() -> item { Text("No results yet. Run PF Bench and post yours to start the board.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            else -> itemsIndexed(r.getOrThrow()) { i, row -> BoardItem(i + 1, row) }
+            else -> itemsIndexed(r.getOrThrow()) { i, row -> BoardItem(i + 1, row, onClick = { open = row }) }
         }
     }
 }
 
 @Composable
-private fun BoardItem(rank: Int, row: BoardRow) {
+private fun BoardItem(rank: Int, row: BoardRow, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -95,4 +98,29 @@ private fun BoardItem(rank: Int, row: BoardRow) {
         }
         Text("%,d".format(row.overall), style = Mono.copy(fontSize = 16.sp))
     }
+}
+
+/** A model's page: its medians from everyone who posted, and how this phone compares when it's the same model. */
+@Composable
+private fun DevicePage(row: BoardRow, onClose: () -> Unit) {
+    val mine = row.modelCode != null && row.modelCode.equals(android.os.Build.MODEL, ignoreCase = true)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        title = { Text(row.device) },
+        text = {
+            Column {
+                Text(listOfNotNull(row.chip, row.modelCode, "${row.runs} run${if (row.runs == 1) "" else "s"}").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ReadingRow("Overall (median)", com.phonefuturist.labs.shared.Reading.Available(row.overall), { "%,d".format(it) }, divider = false)
+                ReadingRow("CPU single-core", com.phonefuturist.labs.shared.Reading.Available(row.singleCore), { "%,d".format(it) })
+                ReadingRow("CPU multi-core", com.phonefuturist.labs.shared.Reading.Available(row.multiCore), { "%,d".format(it) })
+                row.gpu?.let { ReadingRow("GPU", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
+                row.memory?.let { ReadingRow("Memory", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
+                row.storage?.let { ReadingRow("Storage", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
+                if (mine) Text("This is your phone's model. Run PF Bench to see how yours compares with the median.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            }
+        },
+    )
 }
