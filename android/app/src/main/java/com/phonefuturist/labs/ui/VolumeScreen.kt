@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +87,7 @@ fun VolumeScreen() {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         SectionLabel("PF Volume score")
                         Text("%,d".format(r.score()), style = Mono.copy(fontSize = 40.sp))
-                        Text("${r.passes} pass${if (r.passes == 1) "" else "es"} per frame · ${String.format(Locale.US, "%.1f", r.fps.sorted()[r.fps.size / 2])} fps median",
+                        Text("Passes per frame: ${r.passes} · ${String.format(Locale.US, "%.1f", r.fps.sorted()[r.fps.size / 2])} fps median",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -208,7 +207,7 @@ private fun VolumeRunner(seconds: Int, onDone: (VolumeRun) -> Unit, onCancel: ()
         ) {
             Text(if (phase == "Running") "${elapsed / 60}:${"%02d".format(elapsed % 60)} / ${seconds / 60}:${"%02d".format(seconds % 60)}" else "Calibrating…", color = Color(0xFFC4CED5), fontSize = 13.sp)
             Text(String.format(Locale.US, "%.1f fps", fpsNow), color = Color.White, style = Mono.copy(fontSize = 28.sp))
-            Text("${renderer.passes} pass${if (renderer.passes == 1) "" else "es"} per frame", color = Color(0xFF8C9AA4), fontSize = 12.sp)
+            Text("Passes per frame: ${renderer.passes}", color = Color(0xFF8C9AA4), fontSize = 12.sp)
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(32.dp)) {
             // Stopping early keeps the result if at least 10 seconds were measured.

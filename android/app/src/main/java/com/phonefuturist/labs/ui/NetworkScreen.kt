@@ -1,5 +1,8 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.i18n.I18n
+import com.phonefuturist.labs.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +59,7 @@ fun NetworkScreen() {
                         r?.isFailure == true -> Text("The test couldn't finish. Check your connection and try again.", color = MaterialTheme.colorScheme.error)
                     }
                     Text(
-                        "Measured against phonefuturist.com, so it shows your speed to a nearby Cloudflare server. Uses about 35 MB" + if (info.metered) " of your data plan." else ".",
+                        I18n.t("Measured against phonefuturist.com, so it shows your speed to a nearby Cloudflare server. Uses about 35 MB") + if (info.metered) I18n.t(" of your data plan.") else ".",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     Button(
@@ -86,7 +88,7 @@ fun NetworkScreen() {
                         ReadingRow("Wi-Fi signal", opt(info.wifiRssi), { "$it dBm" })
                     }
                     ReadingRow("Carrier", opt(info.operator))
-                    ReadingRow("Mobile signal", opt(info.cellDbm), { "$it dBm" + (info.cellLevel?.let { l -> " · $l of 4 bars" } ?: "") })
+                    ReadingRow("Mobile signal", opt(info.cellDbm), { "$it dBm" + (info.cellLevel?.let { l -> tr(" · {0} of 4 bars", l) } ?: "") })
                 }
             }
         }
