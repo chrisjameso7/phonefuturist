@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -116,4 +118,18 @@ fun Tag(text: String) {
         style = Mono.copy(fontSize = 10.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Opens the share sheet with a result card (see share/ShareCard.kt). */
+@Composable
+fun ShareButton(spec: (device: String, chip: String?) -> com.phonefuturist.labs.share.ShareSpec) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val profile = remember { com.phonefuturist.labs.device.DeviceReader(context).profile() }
+    androidx.compose.material3.FilledTonalButton(
+        onClick = { com.phonefuturist.labs.share.ShareCard.share(context, spec("${profile.maker} ${profile.model}", (profile.chip as? Reading.Available)?.value)) },
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text("Share result", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+    }
 }

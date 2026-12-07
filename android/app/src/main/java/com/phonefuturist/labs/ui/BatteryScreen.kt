@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -94,12 +96,12 @@ fun BatteryScreen() {
                         val minutes = if (s.size > 1) (s.last().timeMs - s.first().timeMs) / 60000 else 0
                         if (rateHint(s)) Text("The percentage changes slowly; the charging speed appears after a few minutes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         val rate = ratePerHour(s)
-                        Text("$minutes min recorded" + (rate?.let { String.format(Locale.US, " · %+.0f%% an hour", it) } ?: ""), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(tr("{0} min recorded", minutes) + (rate?.let { tr(" · {0}% an hour", String.format(Locale.US, "%+.0f", it)) } ?: ""), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         if (rate != null && s.last().level != null) {
                             val level = s.last().level!!
                             Text(
-                                if (rate > 0) String.format(Locale.US, "About %.0f min to full at this rate.", (100 - level) / rate * 60)
-                                else if (rate < 0) String.format(Locale.US, "About %.1f hours left at this rate.", level / -rate)
+                                if (rate > 0) tr("About {0} min to full at this rate.", String.format(Locale.US, "%.0f", (100 - level) / rate * 60))
+                                else if (rate < 0) tr("About {0} hours left at this rate.", String.format(Locale.US, "%.1f", level / -rate))
                                 else "Level hasn't moved yet.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
