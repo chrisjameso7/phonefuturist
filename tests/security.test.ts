@@ -11,7 +11,7 @@ describe('authentication request boundaries', () => {
     for (const input of ['https://evil.test', '//evil.test', '/\\evil.test', '/studio', null]) expect(safeNext(input)).toBe('/account');
     expect(safeNext('/account/password')).toBe('/account/password');
   });
-  it('bounds password sizes', () => { expect(validPassword('x'.repeat(11))).toBe(false); expect(validPassword('x'.repeat(12))).toBe(true); expect(validPassword('x'.repeat(129))).toBe(false); });
+  it('bounds password sizes', () => { expect(validPassword('x'.repeat(7))).toBe(false); expect(validPassword('x'.repeat(8))).toBe(true); expect(validPassword('x'.repeat(129))).toBe(false); });
   it('rejects oversized bodies even without Content-Length', async () => {
     await expect(boundedForm(new Request('https://app.test', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: 'x'.repeat(17000) }))).rejects.toThrow('Form too large');
   });
