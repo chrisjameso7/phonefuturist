@@ -86,9 +86,9 @@ fun ChipsScreen() {
                     Card(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             listOf<Pair<String, (Chip) -> Int>>(
-                                "Geekbench 6 single-core" to { it.gb6Single },
-                                "Geekbench 6 multi-core" to { it.gb6Multi },
-                                "AnTuTu 11" to { it.antutu11 },
+                                Pair("Geekbench 6 single-core") { c: Chip -> c.gb6Single },
+                                Pair("Geekbench 6 multi-core") { c: Chip -> c.gb6Multi },
+                                Pair("AnTuTu 11") { c: Chip -> c.antutu11 },
                             ).forEach { (label, metric) ->
                                 val max = all.chips.maxOf(metric).toFloat()
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
