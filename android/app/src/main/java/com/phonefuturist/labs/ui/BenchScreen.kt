@@ -1,5 +1,11 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.share.ShareSpec
+
+import com.phonefuturist.labs.share.ShareScore
+
+import com.phonefuturist.labs.i18n.I18n
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -196,6 +202,7 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
 
 private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onClose: () -> Unit) {
     item { ScoreHero(r) }
+    item { ShareButton { _, chip -> benchShareSpec(r, chip) } }
     item { PostCard(r, post, onPost) }
     item {
         Card(Modifier.fillMaxWidth()) {
@@ -296,7 +303,7 @@ private fun ScoreHero(r: BenchResult) {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("%,d".format((r.overall * reveal.value).toInt()), style = Mono.copy(fontSize = 30.sp))
-                    Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(I18n.t("Overall").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -345,3 +352,16 @@ private fun PostCard(r: BenchResult, post: PostState, onPost: () -> Unit) {
         }
     }
 }
+
+private fun benchShareSpec(r: BenchResult, chip: String?) = ShareSpec(
+    test = "PF Bench",
+    device = r.device,
+    chip = chip,
+    hero = ShareScore("Overall", r.overall),
+    scores = listOfNotNull(
+        ShareScore("Single-core", r.singleCore), ShareScore("Multi-core", r.multiCore),
+        r.gpu?.let { ShareScore("GPU", it) }, ShareScore("Memory", r.memory),
+    ),
+    footnote = r.version + if (r.charging) " · " + I18n.t("Charging during the run") else "",
+    timestamp = r.timestamp,
+)
