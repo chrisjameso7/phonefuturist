@@ -3,7 +3,7 @@ import { appOverall, canonicalPayload, expectedNonce, judgeVerdict, parseSubmiss
 
 const now = 1_765_000_000_000;
 const installId = '00000000-0000-4000-8000-000000000000';
-const scores = { singleCore: 1000, multiCore: 4000, gpu: null, memory: 1000, storage: null, overall: 1414 };
+const scores = { singleCore: 1000, multiCore: 4000, gpu: null, memory: 1000, storage: 1000, overall: 1414 };
 const body = {
   version: 'pf-bench-native-1', installId, timestamp: now, device: 'Samsung SM-A065F', modelCode: 'SM-A065F', chip: 'Mediatek MT6769',
   formFactor: 'phone', scores, coverage: 0.6, charging: false, startTempC: 29.5, integrityToken: null,
@@ -30,8 +30,8 @@ describe('PF Labs app results', () => {
     const s = parseSubmission(body, now);
     if (typeof s === 'string') throw new Error(s);
     // Must match IntegrityNonce in the Android app and AppPostTest in the shared module.
-    expect(canonicalPayload(s)).toBe('pf-bench-native-1|00000000-0000-4000-8000-000000000000|1765000000000|1414|1000|4000||1000|');
-    expect(await expectedNonce(s)).toBe('ZqGW1QULjOk1bEF5oQING9NsmzXe2T0-LLZTfOy_EQM');
+    expect(canonicalPayload(s)).toBe('pf-bench-native-1|00000000-0000-4000-8000-000000000000|1765000000000|1414|1000|4000||1000|1000');
+    expect(await expectedNonce(s)).toBe('c88bLKxm_2-ElLk-it9r1ISpayN83GrJlZGficCzDlY');
   });
 
   it('only verifies a recognised app on a real device for this exact result', () => {
