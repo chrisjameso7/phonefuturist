@@ -18,7 +18,7 @@ Data types collected:
 | Device or other IDs | Random per-install ID (stored hashed), only when posting a result | Optional | Fraud prevention, security and compliance |
 | App info and performance → Diagnostics | Benchmark scores, phone model, chip and test conditions, only when posting | Optional | App functionality (public leaderboard) |
 
-Not collected: location, contacts, photos, audio, files, messages, app activity, web browsing, financial info, health.
+Not collected: location, contacts, photos (Camera X-ray photos are analysed on the phone only and never sent, which Play doesn't count as collection), audio, files, messages, app activity, web browsing, financial info, health.
 
 ## App content forms
 
@@ -29,7 +29,7 @@ Not collected: location, contacts, photos, audio, files, messages, app activity,
 - **Target audience:** 18+ (avoids the Families policy; the app isn't designed for children).
 - **News app:** No.
 - **Account deletion URL:** https://phonefuturist.com/account/delete
-- **Foreground service / special permissions:** none. Permissions: internet, network state, Wi-Fi state.
+- **Foreground service / special permissions:** none. Permissions: internet, network state, Wi-Fi state, camera (Camera X-ray, asked when you start it).
 
 ## Closed test steps
 

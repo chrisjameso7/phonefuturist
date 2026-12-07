@@ -72,5 +72,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.play.integrity)
     implementation(libs.androidx.browser)
+    implementation(libs.camerax.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
+    implementation(libs.androidx.exifinterface)
     debugImplementation(libs.compose.ui.tooling)
 }
