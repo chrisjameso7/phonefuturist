@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <android/bitmap.h>
 #include "pf_full.h"
+#include "pf_wiki.h"
 
 #define FN(name) Java_com_phonefuturist_labs_bench_NativeEngine_##name
 
@@ -27,6 +28,19 @@ JNIEXPORT jint JNICALL FN(photoEdit)(JNIEnv *env, jobject, jobject src, jobject 
   AndroidBitmap_unlockPixels(env, dst);
   AndroidBitmap_unlockPixels(env, src);
   return (jint)c;
+}
+
+// Wikipedia search test on a direct ByteBuffer holding the corpus. ms, negative on a wrong checksum.
+JNIEXPORT jdouble JNICALL FN(wikiSingle)(JNIEnv *env, jobject, jobject buf, jint len, jint expected) {
+  auto *p = (const char *)env->GetDirectBufferAddress(buf);
+  if (!p || len <= 0) return -2.0;
+  return pfwiki::run_single(p, (size_t)len, (uint32_t)expected);
+}
+
+JNIEXPORT jdouble JNICALL FN(wikiParallel)(JNIEnv *env, jobject, jobject buf, jint len, jint expected, jint threads) {
+  auto *p = (const char *)env->GetDirectBufferAddress(buf);
+  if (!p || len <= 0) return -2.0;
+  return pfwiki::run_parallel(p, (size_t)len, (uint32_t)expected, threads);
 }
 
 }  // extern "C"

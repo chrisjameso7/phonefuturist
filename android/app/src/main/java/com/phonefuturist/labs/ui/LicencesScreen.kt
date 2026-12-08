@@ -28,6 +28,7 @@ import com.phonefuturist.labs.bench.FullBenchRunner
 fun LicencesScreen() {
     val context = LocalContext.current
     val photos = remember { FullBenchRunner(context).photoSet() }
+    val wiki = remember { FullBenchRunner(context).wikiSet() }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
@@ -52,6 +53,14 @@ fun LicencesScreen() {
             Column(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.source))) }.padding(vertical = 4.dp)) {
                 androidx.compose.material3.Text(c.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                 androidx.compose.material3.Text("${c.author} · ${c.licence} · cropped and resized", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
+        }
+        item { SectionLabel("PF Bench Full Wikipedia articles", Modifier.padding(start = 4.dp, top = 8.dp)) }
+        if (wiki == null) item { Text("Not installed.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        else items(wiki.articles) { a ->
+            Column(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.url))) }.padding(vertical = 4.dp)) {
+                androidx.compose.material3.Text(a.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                androidx.compose.material3.Text("Wikipedia contributors · ${a.licence} · plain text of revision ${a.revision}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
         }
     }
