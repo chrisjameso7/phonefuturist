@@ -13,6 +13,8 @@ import com.phonefuturist.labs.ui.PfApp
 import com.phonefuturist.labs.ui.theme.PfTheme
 import com.phonefuturist.labs.update.AppUpdates
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private val updateFlow = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
@@ -30,9 +32,13 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
         com.phonefuturist.labs.i18n.I18n.init(this)
         AppUpdates.attach(this, updateFlow)
+        val crash = com.phonefuturist.labs.crash.CrashReports.pending(this)
         setContent {
             PfTheme {
-                PfApp(windowSize = calculateWindowSizeClass(this))
+                var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(crash) }
+                val r = report
+                if (r != null) com.phonefuturist.labs.crash.CrashScreen(r, onDone = { report = null })
+                else PfApp(windowSize = calculateWindowSizeClass(this))
             }
         }
     }
