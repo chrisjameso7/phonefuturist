@@ -93,13 +93,14 @@ fun InspectorScreen(large: Boolean) {
             Group("Cameras") {
                 if (p.cameras.isEmpty()) ReadingRow("Cameras", Reading.Unavailable(Reason.HiddenByPhone), divider = false)
                 p.cameras.forEachIndexed { i, c ->
-                    val mp = (c.megapixels as? Reading.Available)?.value?.let { "${Math.round(it)} MP" }
-                    val focal = c.focalLengthsMm.firstOrNull()?.let { "${f1(it.toDouble())} mm" }
+                    // 49.9 MP sensors are sold as 50 MP; round to whole megapixels above 10.
+                    val mp = (c.megapixels as? Reading.Available)?.value?.let { if (it >= 10) "${Math.round(it)} MP" else "${f1(it)} MP" }
+                    val focal = c.equivalentMm?.let { "$it mm" }
                     val ap = c.apertures.firstOrNull()?.let { "f/${f1(it.toDouble())}" }
-                    ReadingRow("${c.facing} · camera ${c.id}", Reading.Available(listOfNotNull(mp, focal, ap).joinToString(" · ").ifEmpty { "Listed" }), divider = i > 0)
+                    ReadingRow(c.role, Reading.Available(listOfNotNull(mp, c.sensorFormat, focal, ap, if (c.ois) "OIS" else null).joinToString(" · ").ifEmpty { "Listed" }), divider = i > 0)
                 }
                 Text(
-                    "",
+                    "Lenses Android shares with apps. Focal lengths are 35 mm equivalents. Some phones hide extra lenses.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
