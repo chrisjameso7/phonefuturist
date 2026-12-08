@@ -1,3 +1,9 @@
+/* Password reset links land wherever Supabase sends them (the homepage if the redirect isn't
+   allowed yet). Their token is in the #fragment, which only the browser sees: hand it to the reset page. */
+(() => {
+ const h=location.hash;
+ if(location.pathname!=='/auth/reset'&&(/[#&]type=recovery(&|$)/.test(h)||/[#&]error_code=otp_expired/.test(h)))location.replace('/auth/reset'+h);
+})();
 /* Resolve appearance before first paint; keep both selectors in sync. */
 (() => {
  const root=document.documentElement,key='phonefuturist-theme';
