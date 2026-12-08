@@ -11,8 +11,12 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.phonefuturist.labs.account.AuthLinks
 import com.phonefuturist.labs.ui.PfApp
 import com.phonefuturist.labs.ui.theme.PfTheme
+import com.phonefuturist.labs.update.AppUpdates
+import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
+    private val updateFlow = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -25,11 +29,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleLink(intent)
         com.phonefuturist.labs.i18n.I18n.init(this)
+        AppUpdates.attach(this, updateFlow)
         setContent {
             PfTheme {
                 PfApp(windowSize = calculateWindowSizeClass(this))
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdates.check()
     }
 
     override fun onNewIntent(intent: Intent) {

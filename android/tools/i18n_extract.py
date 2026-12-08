@@ -10,7 +10,7 @@ keys = {}
 skip_line = re.compile(r'^\s*(import|package)\b|label = "|Log\.|getString\(|optString\(|JSONObject|put\("|System\.getenv|loadLibrary|registerReceiver|"/sys/|Regex\(|SITE|contentType|header|Intent\.ACTION|"application/|startsWith\(|endsWith\(|split\(|getSystemService')
 for f in files:
     for ln, line in enumerate(f.read_text().splitlines()):
-        if skip_line.search(line) or line.strip().startswith('//') or line.strip().startswith('*'): continue
+        if skip_line.search(line) or line.strip().startswith(('//', '*', '/*')): continue
         for m in lit.finditer(line):
             s = m.group(1)
             n = [0]
