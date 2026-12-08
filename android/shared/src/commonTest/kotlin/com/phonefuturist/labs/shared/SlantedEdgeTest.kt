@@ -80,12 +80,13 @@ class SlantedEdgeTest {
     fun sharpeningShowsAsOvershoot() {
         val w = 200; val h = 160; val t = tan(5 * PI / 180)
         val base = render(w, h, { x, y -> (x - (100 + t * (y - 80))) * cos(5 * PI / 180) }, 1.5)
-        // Unsharp mask: base + 1.0 × (base − blur3x1(base)).
-        val sharp = FloatArray(base.size)
-        for (y in 0 until h) for (x in 1 until w - 1) {
+        // Unsharp mask as phones do it: base + 1.5 × (base − 7-pixel box blur), about a 13% halo.
+        val sharp = base.copyOf()
+        for (y in 0 until h) for (x in 3 until w - 3) {
             val i = y * w + x
-            val blur = (base[i - 1] + base[i] + base[i + 1]) / 3
-            sharp[i] = base[i] + 1.0f * (base[i] - blur)
+            var blur = 0f
+            for (k in -3..3) blur += base[i + k]
+            sharp[i] = base[i] + 1.5f * (base[i] - blur / 7)
         }
         val r = SlantedEdge.analyze(sharp, w, h, 30..130, { row -> 100 + t * (row - 80) })!!
         assertTrue(r.overshootPct > 3, "overshoot ${r.overshootPct}")
