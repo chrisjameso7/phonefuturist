@@ -67,7 +67,7 @@ fun ChipsScreen() {
     val colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary, Color(0xFFF5B94A))
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Chip compare", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Chip compare") }
         val d = data
         when {
             d == null -> item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }

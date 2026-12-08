@@ -19,9 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -68,7 +65,7 @@ fun ThrottleScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Throttling test", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("Throttling test")
                 Text("How much speed your phone keeps under long, full load.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -79,11 +76,7 @@ fun ThrottleScreen() {
                     Card(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             warnings.forEach { Text("• $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                DURATIONS.forEachIndexed { i, m ->
-                                    SegmentedButton(selected = pick == i, onClick = { pick = i }, shape = SegmentedButtonDefaults.itemShape(i, DURATIONS.size)) { Text("$m min") }
-                                }
-                            }
+                            Segmented(DURATIONS.map { com.phonefuturist.labs.i18n.tr("{0} min", it) }, pick, { pick = it }, height = 52.dp)
                             Text(
                                 if (DURATIONS[pick] == 20) ""
                                 else "Keep PF Labs open.",

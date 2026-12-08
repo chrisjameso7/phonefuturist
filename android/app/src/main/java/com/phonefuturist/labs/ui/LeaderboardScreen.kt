@@ -18,9 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,22 +59,12 @@ fun LeaderboardScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("Leaderboard", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Leaderboard") }
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                forms.forEachIndexed { i, (_, label) ->
-                    SegmentedButton(selected = form == i, onClick = { form = i }, shape = SegmentedButtonDefaults.itemShape(i, forms.size)) { Text(label) }
-                }
-            }
+            Segmented(forms.map { it.second }, form, { form = it }, height = 52.dp)
         }
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                tests.forEachIndexed { i, (_, label) ->
-                    SegmentedButton(selected = test == i, onClick = { test = i }, shape = SegmentedButtonDefaults.itemShape(i, tests.size)) {
-                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+            Segmented(tests.map { it.second }, test, { test = it }, height = 52.dp)
         }
         item {
             Text(

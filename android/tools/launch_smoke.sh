@@ -34,4 +34,40 @@ for loc in es fr ar de en; do
   adb shell cmd locale set-app-locales $PKG --locales $loc
   check "switch to $loc while open" 8
 done
+# Screenshots of the main screens, in English, for design review (uploaded as a CI artifact).
+mkdir -p /tmp/shots
+shot() { adb exec-out screencap -p > "/tmp/shots/$1.png"; }
+tap_text() {
+  local name="$1"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$name[^\"]*\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$name[^\"]*\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  set -- $b
+  [ $# -eq 4 ] || { echo "not found: $name"; return 1; }
+  [ $# -eq 4 ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) && return 0
+  echo "not found: $name"; return 1
+}
+adb shell cmd locale set-app-locales $PKG --locales en
+adb shell cmd uimode night yes; sleep 2
+relaunch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5; }
+open_screen() { adb shell am start -n $PKG/.MainActivity -e pf.screen "$1" >/dev/null; sleep 3; }
+relaunch; shot 01-home
+adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
+open_screen Volume; shot 03-volume
+tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
+tap_text "Start stress test"; sleep 14; shot 05-volume-running
+relaunch; open_screen Camera; shot 06-camera
+relaunch; tap_text "Labs"; sleep 2; shot 07-labs
+relaunch; tap_text "Bench"; sleep 2; shot 08-bench
+relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+relaunch; open_screen Fingerprint; shot 10-fingerprint
+relaunch; open_screen Thermal; shot 11-thermal
+relaunch; open_screen Inspector; shot 12-inspector
+# Small JPEGs in the log, for review where artifacts can't be downloaded.
+for f in /tmp/shots/*.png; do
+  n=$(basename "$f" .png)
+  out="$f"
+  if command -v convert >/dev/null; then convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" && out="/tmp/shots/$n.jpg"; fi
+  echo "SHOT-BEGIN $n"; base64 -w 120 "$out"; echo "SHOT-END $n"
+done
 exit $fail

@@ -17,9 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +49,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp).widthIn(max = 560.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        PageHeader("Account")
         val s = session
         if (s != null) {
             var confirm by rememberSaveable { mutableStateOf(false) }
@@ -80,11 +77,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
             var password by rememberSaveable { mutableStateOf("") }
             Text("Optional. Keeps your posted results and, later, Pro.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("Sign in", "Create account").forEachIndexed { i, label ->
-                    SegmentedButton(selected = mode == i, onClick = { mode = i; vm.clearMessage() }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
-                }
-            }
+            Segmented(listOf("Sign in", "Create account"), mode, { mode = it; vm.clearMessage() }, height = 52.dp)
             OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
             OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true,

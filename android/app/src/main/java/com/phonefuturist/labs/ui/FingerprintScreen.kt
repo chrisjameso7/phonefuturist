@@ -79,7 +79,7 @@ fun FingerprintScreen() {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Silicon Fingerprint", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("Silicon Fingerprint")
                 Text(
                     "Your phone across eight dimensions.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,

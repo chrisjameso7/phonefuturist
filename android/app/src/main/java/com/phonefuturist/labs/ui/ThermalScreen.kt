@@ -50,7 +50,7 @@ fun ThermalScreen(open: (Screen) -> Unit) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Thermal Intelligence", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("Thermal Intelligence")
                 Text(
                     "When it slows, how far it falls, how fast it recovers.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,

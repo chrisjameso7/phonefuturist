@@ -57,7 +57,7 @@ fun DisplayLabScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Text("Display Laboratory", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Display Laboratory") }
         item { FrameRateCard() }
         item { StepsCard("Dark grayscale", dark = true) }
         item { StepsCard("Light grayscale", dark = false) }

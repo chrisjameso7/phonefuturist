@@ -7,6 +7,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ripple
@@ -41,14 +42,14 @@ import androidx.compose.ui.unit.sp
 import com.phonefuturist.labs.shared.Reading
 import com.phonefuturist.labs.shared.Source
 
-val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+val Mono = TextStyle(fontFamily = com.phonefuturist.labs.ui.theme.PlexMono, fontWeight = FontWeight.Medium)
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
         modifier = modifier,
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
+        style = Mono.copy(fontSize = 12.sp, letterSpacing = 1.2.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -62,8 +63,9 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
     Box(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
             .then(if (onClick != null) Modifier.clickable(interactionSource = press, indication = ripple(), onClick = onClick) else Modifier)
             .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f))
             .padding(20.dp),
@@ -117,9 +119,9 @@ fun Tag(text: String) {
         text,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = Mono.copy(fontSize = 10.sp),
+        style = Mono.copy(fontSize = 11.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -142,21 +144,11 @@ fun ShareButton(spec: (com.phonefuturist.labs.device.SystemInfo) -> com.phonefut
     ) { granted -> if (granted) save() else saved = false }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            androidx.compose.material3.FilledTonalButton(
-                onClick = { com.phonefuturist.labs.share.ShareCard.share(context, spec(info)) },
-                modifier = Modifier.weight(1f).height(52.dp),
-            ) {
-                Icon(androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text("Share result", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            PillButton("Save image", primary = false, icon = androidx.compose.material.icons.Icons.Rounded.Download, modifier = Modifier.weight(1f)) {
+                if (android.os.Build.VERSION.SDK_INT < 29) permission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) else save()
             }
-            androidx.compose.material3.OutlinedButton(
-                onClick = {
-                    if (android.os.Build.VERSION.SDK_INT < 29) permission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) else save()
-                },
-                modifier = Modifier.weight(1f).height(52.dp),
-            ) {
-                Icon(androidx.compose.material.icons.Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text("Save image", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            PillButton("Share result", icon = androidx.compose.material.icons.Icons.Rounded.Share, modifier = Modifier.weight(1f)) {
+                com.phonefuturist.labs.share.ShareCard.share(context, spec(info))
             }
         }
         saved?.let {
