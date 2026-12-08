@@ -60,7 +60,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PageHeader("PF Bench Full")
                 Text(
-                    "Game physics, text and data, 12 MP photo editing. 3 to 5 minutes.",
+                    "Physics, text, Wikipedia search, documents, 12 MP photos on CPU and GPU. 4 to 6 minutes.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -70,7 +70,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Test data not installed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The photo test needs the Play Store version.",
+                        "The photo, GPU and Wikipedia tests need the Play Store version.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -125,8 +125,11 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                                 Column(Modifier.padding(vertical = 12.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(t.label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                                        Text("%,d".format(t.single), Modifier.weight(0.5f), style = Mono.copy(fontSize = 16.sp))
-                                        Text("%,d".format(t.multi), Modifier.weight(0.5f), style = Mono.copy(fontSize = 16.sp))
+                                        if (t.id == "gpu") Text("%,d".format(t.single), Modifier.weight(1f), style = Mono.copy(fontSize = 16.sp))
+                                        else {
+                                            Text("%,d".format(t.single), Modifier.weight(0.5f), style = Mono.copy(fontSize = 16.sp))
+                                            Text("%,d".format(t.multi), Modifier.weight(0.5f), style = Mono.copy(fontSize = 16.sp))
+                                        }
                                     }
                                     Text(t.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                                 }
@@ -160,7 +163,7 @@ private fun FullHero(r: FullResult) {
     LaunchedEffect(r) { reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
     GlassHero(Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            listOf("Single-core" to r.singleCore, "Multi-core" to r.multiCore).forEach { (label, v) ->
+            (listOf("Single-core" to r.singleCore, "Multi-core" to r.multiCore) + listOfNotNull(r.gpu?.let { "GPU" to it })).forEach { (label, v) ->
                 Column(Modifier.weight(1f)) {
                     Text("%,d".format((v * reveal.value).toInt()), style = Mono.copy(fontSize = 34.sp))
                     androidx.compose.material3.Text(com.phonefuturist.labs.i18n.I18n.t(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -176,6 +179,6 @@ private fun fullShareSpec(r: FullResult, info: com.phonefuturist.labs.device.Sys
     chip = info.chip,
     system = "${info.modelId} · ${info.summary()}",
     hero = ShareScore("Multi-core", r.multiCore),
-    scores = listOf(ShareScore("Single-core", r.singleCore)) + r.tests.map { ShareScore(it.label, it.multi) },
+    scores = listOf(ShareScore("Single-core", r.singleCore)) + listOfNotNull(r.gpu?.let { ShareScore("GPU", it) }) + r.tests.filter { it.id != "gpu" }.map { ShareScore(it.label, it.multi) },
     footnote = r.version,
 )

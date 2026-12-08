@@ -131,11 +131,11 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
         modifier.height(56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(bg)
             .then(if (!primary) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
             .clickable(enabled = enabled, interactionSource = press, indication = ripple(), onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) { Icon(icon, null, Modifier.size(20.dp), tint = fg); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = fg, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
