@@ -54,11 +54,12 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             _state.value = BenchState.Running(Stage.SingleCore, 0f)
+            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "PF Bench")
             try {
                 val result = withContext(Dispatchers.Default) {
                     val scope = this
                     BenchRunner(getApplication()).run(
-                        onStage = { s, p -> _state.value = BenchState.Running(s, p) },
+                        onStage = { s, p -> flight.mark(s.label); _state.value = BenchState.Running(s, p) },
                         cancelled = { !scope.isActive },
                     )
                 }
@@ -73,6 +74,8 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Throwable) {
                 _state.value = BenchState.Failed("The run stopped: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                flight.stop()
             }
         }
     }

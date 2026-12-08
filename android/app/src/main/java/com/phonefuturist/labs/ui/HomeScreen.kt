@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
 import androidx.compose.material.icons.rounded.Waves
@@ -47,6 +49,8 @@ import com.phonefuturist.labs.shared.Reading
 data class Tool(val name: String, val sub: String, val icon: ImageVector, val screen: Screen? = null)
 
 val tools = listOf(
+    Tool("Silicon Fingerprint", "Your phone across eight dimensions, and is it normal?", Icons.Rounded.Fingerprint, Screen.Fingerprint),
+    Tool("Flight Recorder", "Clocks, heat and power through every run", Icons.Rounded.Timeline, Screen.Flight),
     Tool("PF Bench Full", "Real-world tests: physics, text, 12 MP photos", Icons.Rounded.Insights, Screen.Full),
     Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
     Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
