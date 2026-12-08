@@ -92,7 +92,7 @@ class FlightRecorder private constructor(private val context: Context, private v
     private val clusters: List<Pair<Int?, List<Int>>>
 
     init {
-        val n = Runtime.getRuntime().availableProcessors()
+        val n = com.phonefuturist.labs.bench.CpuTopology.count()
         fun maxFreq(cpu: Int) = runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim().toInt() / 1000 }.getOrNull()
         clusters = (0 until n).groupBy { maxFreq(it) }.entries.sortedByDescending { it.key ?: 0 }.map { it.key to it.value }
         thread(name = "pf-flight-recorder", isDaemon = true, priority = Thread.MIN_PRIORITY) {

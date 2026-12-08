@@ -7,7 +7,7 @@
 import { cleanDeviceLabel, cleanModelCode, deviceKey } from './benchmark';
 
 export const APP_PACKAGE = 'com.phonefuturist.labs';
-export const APP_BENCHMARK_VERSION = 'pf-bench-native-2';
+export const APP_BENCHMARK_VERSION = 'pf-bench-native-3';
 export const APP_FORM_FACTORS = ['phone', 'foldable', 'tablet'] as const;
 export type AppFormFactor = typeof APP_FORM_FACTORS[number];
 export type Integrity = 'verified' | 'unverified' | 'failed';

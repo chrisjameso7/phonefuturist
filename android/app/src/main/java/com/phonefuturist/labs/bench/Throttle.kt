@@ -51,10 +51,8 @@ class ThrottleRunner(private val context: Context) {
     private fun maxFreq(cpu: Int): Int? =
         runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim().toInt() / 1000 }.getOrNull()
 
-    fun clusters(): List<List<Int>> {
-        val n = Runtime.getRuntime().availableProcessors()
-        return (0 until n).groupBy { maxFreq(it) }.entries.sortedByDescending { it.key ?: 0 }.map { it.value }
-    }
+    // No speed probe here: the throttling test only uses clusters to group clock readings.
+    fun clusters(): List<List<Int>> = CpuTopology.clusters { _, _ -> null }.map { it.second }
 
     fun run(minutes: Int, onSample: (ThrottleSample) -> Unit, cancelled: () -> Boolean) {
         val groups = clusters()

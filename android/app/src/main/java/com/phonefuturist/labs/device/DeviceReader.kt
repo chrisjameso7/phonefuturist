@@ -85,7 +85,7 @@ class DeviceReader(private val context: Context) {
 
     // ---- CPU
 
-    private val cpuCount = Runtime.getRuntime().availableProcessors()
+    private val cpuCount = com.phonefuturist.labs.bench.CpuTopology.count()
 
     private fun readInt(path: String): Int? = runCatching { File(path).readText().trim().toInt() }.getOrNull()
 
