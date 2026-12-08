@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import kotlinx.coroutines.launch
+
 import com.phonefuturist.labs.share.ShareScore
 import com.phonefuturist.labs.share.ShareSpec
 
@@ -70,9 +72,12 @@ fun VolumeScreen() {
     var mode by rememberSaveable { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<VolumeRun?>(null) }
+    var resultAt by remember { mutableStateOf(0L) }
+    var post by remember { mutableStateOf<com.phonefuturist.labs.bench.PostState>(com.phonefuturist.labs.bench.PostState.Idle) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     if (running) {
-        VolumeRunner(MODES[mode].seconds, onDone = { result = it; running = false }, onCancel = { running = false })
+        VolumeRunner(MODES[mode].seconds, onDone = { result = it; resultAt = System.currentTimeMillis(); post = com.phonefuturist.labs.bench.PostState.Idle; running = false }, onCancel = { running = false })
         return
     }
 
@@ -85,6 +90,23 @@ fun VolumeScreen() {
             }
         }
         result?.let { r ->
+            // Only the 1-minute benchmark goes on the board; stress runs measure something else.
+            if (r.seconds == 60) item {
+                val charging = remember(r) { com.phonefuturist.labs.bench.BenchRunner(context).charging() }
+                PostResultCard(
+                    if (charging) "The charger is plugged in. Runs on a charger don't count on the leaderboard." else null, post,
+                ) {
+                    post = com.phonefuturist.labs.bench.PostState.Posting
+                    scope.launch {
+                        val outcome = com.phonefuturist.labs.bench.ResultPoster(context).postTest(
+                            "volume", "pf-volume-1", resultAt,
+                            listOf("score" to r.score(), "stability" to Math.round(r.stability() * 100)),
+                            complete = true, charging = charging,
+                        )
+                        post = com.phonefuturist.labs.bench.PostState.Done(outcome)
+                    }
+                }
+            }
             item {
                 ShareButton { info ->
                     ShareSpec(
