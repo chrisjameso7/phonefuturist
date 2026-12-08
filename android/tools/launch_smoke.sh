@@ -56,9 +56,16 @@ for i in 1 2 3; do tap_text "PF Volume" && break; adb shell input swipe 540 1600
 sleep 2; shot 03-volume
 tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
 tap_text "Start stress test"; sleep 12; shot 05-volume-running
-tap_text "Stop"; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
+relaunch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5; }
+relaunch; tap_text "Labs"; sleep 2; shot 06-labs
 for i in 1 2 3; do tap_text "Camera X-ray" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
-sleep 2; shot 06-camera
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap_text "Bench"; sleep 2; shot 07-bench
+sleep 2; shot 07-camera
+relaunch; tap_text "Bench"; sleep 2; shot 08-bench
+relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+# Small JPEGs in the log, for review where artifacts can't be downloaded.
+for f in /tmp/shots/*.png; do
+  n=$(basename "$f" .png)
+  convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" 2>/dev/null || continue
+  echo "SHOT-BEGIN $n"; base64 -w 0 "/tmp/shots/$n.jpg"; echo; echo "SHOT-END $n"
+done
 exit $fail
