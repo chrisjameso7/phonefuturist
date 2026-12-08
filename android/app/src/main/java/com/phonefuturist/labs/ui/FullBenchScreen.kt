@@ -106,7 +106,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                     val r = s.result
                     val post by vm.post.collectAsState()
                     val reason = when {
-                        r.photosMissing -> "Runs without the photo test don't count on the board."
+                        r.photosMissing || r.wikiMissing -> "Runs without the test data don't count on the board."
                         r.charging -> "Charger plugged in. This run won't count."
                         else -> null
                     }
@@ -141,6 +141,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                             append(tr("{0} cores used", r.threads))
                             append(tr(". Took {0} min {1} s. ", r.durationS / 60, r.durationS % 60))
                             if (r.photosMissing) append(tr("Photo test skipped: test data not installed. "))
+                            if (r.wikiMissing) append(tr("Wikipedia test skipped: test data not installed. "))
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )

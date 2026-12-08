@@ -23,4 +23,8 @@ object NativeEngine {
     external fun fullParallel(test: Int, threads: Int): Double
     /** Edits [src] (ARGB_8888, changed in place) into [dst] (half size). Checksum, or 0 on failure. */
     external fun photoEdit(src: android.graphics.Bitmap, dst: android.graphics.Bitmap): Int
+    /** Wikipedia search test over [buf] (direct, [len] bytes). ms; negative when the checksum isn't [expected]. */
+    external fun wikiSingle(buf: java.nio.ByteBuffer, len: Int, expected: Int): Double
+    /** [threads] runs at once over the same text. Wall ms; negative when any checksum is wrong. */
+    external fun wikiParallel(buf: java.nio.ByteBuffer, len: Int, expected: Int, threads: Int): Double
 }

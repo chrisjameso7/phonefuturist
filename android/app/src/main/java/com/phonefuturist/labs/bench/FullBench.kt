@@ -32,8 +32,9 @@ import kotlin.math.roundToInt
  * reference phones; not comparable with PF Bench (native-2) scores.
  */
 object FullScoring {
-    const val VERSION = "pf-bench-full-1"
-    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0)
+    const val VERSION = "pf-bench-full-2"
+    // Wikipedia and document references are provisional until timed on the reference machine.
+    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 90.0, "document" to 450.0)
     fun score(test: String, msPerUnit: Double): Int = (2000.0 * referenceMs.getValue(test) / msPerUnit).roundToInt()
     fun geomean(xs: List<Int>): Int = if (xs.isEmpty()) 0 else exp(xs.sumOf { ln(it.toDouble()) } / xs.size).roundToInt()
 }
@@ -53,6 +54,7 @@ data class FullResult(
     val photoWorkers: Int,
     val photoSetId: String?,
     val photosMissing: Boolean,
+    val wikiMissing: Boolean = false,
     val durationS: Int,
     val warnings: List<String>,
     val timestamp: Long = System.currentTimeMillis(),
@@ -79,6 +81,33 @@ class FullBenchRunner(private val context: Context) {
             PhotoCredit(o.getString("file"), o.getString("title"), o.getString("author"), o.getString("licence"), o.optString("licenceUrl"), o.getString("source"))
         })
     }.getOrNull()
+
+    data class WikiArticle(val title: String, val revision: Long, val url: String, val licence: String, val licenceUrl: String)
+    data class WikiSet(val id: String, val checksum: Int, val articles: List<WikiArticle>)
+
+    /** The Wikipedia text set from the data pack, or null without it (debug builds). */
+    fun wikiSet(): WikiSet? = runCatching {
+        val json = JSONObject(context.assets.open("pfbench/wiki/credits.json").bufferedReader().readText())
+        val arr = json.getJSONArray("articles")
+        WikiSet(json.getString("setId"), json.getLong("checksum").toInt(), (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            WikiArticle(o.getString("title"), o.getLong("revision"), o.getString("url"), o.getString("licence"), o.getString("licenceUrl"))
+        })
+    }.getOrNull()
+
+    private fun readCorpus(): ByteArray? = runCatching { context.assets.open("pfbench/wiki/corpus.txt").use { it.readBytes() } }.getOrNull()
+
+    /** Articles for the document test: real ones from the corpus when present, else generated text. */
+    private fun documents(corpus: ByteArray?, count: Int): List<Pair<String, String>> {
+        if (corpus == null) return (1..count).map { DocumentTest.fallbackText(it) }
+        val articles = String(corpus, Charsets.UTF_8).split('\u001e').filter { it.length > 20_000 }
+        if (articles.isEmpty()) return (1..count).map { DocumentTest.fallbackText(it) }
+        return (0 until count).map { i ->
+            val a = articles[(i * 7) % articles.size]
+            val title = a.substringBefore('\n')
+            title to a.substringAfter('\n').trim().take(50_000)
+        }
+    }
 
     private fun readPhoto(file: String): ByteArray = context.assets.open("pfbench/photos/$file").use { it.readBytes() }
 
@@ -131,13 +160,56 @@ class FullBenchRunner(private val context: Context) {
             tests += FullTestScore(id, label, single, multi, "${"%.0f".format(runs.average())} ms one core · ${"%.0f".format(wall)} ms for $cores copies")
         }
 
+        // Wikipedia search, in the C++ engine, over the text in the data pack.
+        val wiki = wikiSet()
+        val corpus = readCorpus()
+        if (wiki != null && corpus != null) {
+            val buf = java.nio.ByteBuffer.allocateDirect(corpus.size).put(corpus).also { it.flip() }
+            onStage("Wikipedia search · one core", 0.36f)
+            val runs = (1..2).map { NativeEngine.wikiSingle(buf, corpus.size, wiki.checksum).also { check() } }
+            if (runs.any { it < 0 }) error("The Wikipedia test failed its checksum, so this run can't be trusted.")
+            onStage("Wikipedia search · all $cores cores", 0.41f)
+            val wall = NativeEngine.wikiParallel(buf, corpus.size, wiki.checksum, cores)
+            check()
+            if (wall < 0) error("The Wikipedia test failed its checksum on several cores.")
+            tests += FullTestScore("wiki", "Wikipedia search", FullScoring.score("wiki", runs.average()), FullScoring.score("wiki", wall / cores),
+                "${wiki.articles.size} articles, ${"%.1f".format(corpus.size / 1e6)} MB · ${"%.0f".format(runs.average())} ms one core")
+        }
+
+        // Documents: layout, hyphenation, page drawing and PDF export, in Android's own text stack.
+        run {
+            val regular = androidx.core.content.res.ResourcesCompat.getFont(context, com.phonefuturist.labs.R.font.inter_regular) ?: android.graphics.Typeface.DEFAULT
+            val bold = androidx.core.content.res.ResourcesCompat.getFont(context, com.phonefuturist.labs.R.font.inter_bold) ?: android.graphics.Typeface.DEFAULT_BOLD
+            val docs = documents(corpus, maxOf(cores, 3))
+            var singleMs = 0.0
+            docs.take(3).forEachIndexed { i, (title, body) ->
+                onStage("Documents · one core (${i + 1}/3)", 0.46f + 0.03f * i)
+                val ms = DocumentTest.run(title, body, regular, bold)
+                if (ms < 0) error("A document page came out blank.")
+                singleMs += ms
+                check()
+            }
+            onStage("Documents · $cores at once", 0.55f)
+            val pool = Executors.newFixedThreadPool(cores)
+            val bad = AtomicBoolean(false)
+            val start = System.nanoTime()
+            docs.take(cores).forEach { (title, body) -> pool.execute { if (!cancelled() && DocumentTest.run(title, body, regular, bold) < 0) bad.set(true) } }
+            pool.shutdown()
+            pool.awaitTermination(10, TimeUnit.MINUTES)
+            check()
+            if (bad.get()) error("A document page came out blank.")
+            val wallMs = (System.nanoTime() - start) / 1e6
+            tests += FullTestScore("document", "Documents", FullScoring.score("document", singleMs / 3), FullScoring.score("document", wallMs / cores),
+                "${DocumentTest.MAX_PAGES} A4 pages at 150 dpi + PDF · ${"%.0f".format(singleMs / 3)} ms one core")
+        }
+
         var workers = 0
         if (photos != null) {
             val files = photos.credits.map { it.file }
             val singleSet = files.take(8)
             var singleMs = 0.0
             singleSet.forEachIndexed { i, f ->
-                onStage("Photo editing · one core (${i + 1}/${singleSet.size})", 0.45f + 0.25f * i / singleSet.size)
+                onStage("Photo editing · one core (${i + 1}/${singleSet.size})", 0.6f + 0.18f * i / singleSet.size)
                 val ms = processPhoto(readPhoto(f))
                 if (ms < 0) error("A photo couldn't be decoded or edited.")
                 singleMs += ms
@@ -146,7 +218,7 @@ class FullBenchRunner(private val context: Context) {
             val single = FullScoring.score("photo", singleMs / singleSet.size)
 
             workers = photoWorkers(cores)
-            onStage("Photo editing · $workers at once", 0.72f)
+            onStage("Photo editing · $workers at once", 0.8f)
             val pool = Executors.newFixedThreadPool(workers)
             val failed = AtomicBoolean(false)
             val done = AtomicInteger(0)
@@ -155,7 +227,7 @@ class FullBenchRunner(private val context: Context) {
                 pool.execute {
                     if (failed.get() || cancelled()) return@execute
                     if (processPhoto(readPhoto(f)) < 0) failed.set(true)
-                    onStage("Photo editing · $workers at once (${done.incrementAndGet()}/${files.size})", 0.72f + 0.26f * done.get() / files.size)
+                    onStage("Photo editing · $workers at once (${done.incrementAndGet()}/${files.size})", 0.8f + 0.18f * done.get() / files.size)
                 }
             }
             pool.shutdown()
@@ -177,6 +249,7 @@ class FullBenchRunner(private val context: Context) {
             photoWorkers = workers,
             photoSetId = photos?.id,
             photosMissing = photos == null,
+            wikiMissing = wiki == null || corpus == null,
             durationS = ((System.currentTimeMillis() - t0) / 1000).toInt(),
             warnings = warnings,
             charging = BenchRunner(context).charging(),
@@ -231,8 +304,11 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val outcome = poster.postTest(
                 "full", FullScoring.VERSION, r.timestamp,
-                listOf("multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"), "photo" to r.single("photo")),
-                complete = !r.photosMissing, charging = r.charging,
+                listOf(
+                    "multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"),
+                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"),
+                ),
+                complete = !r.photosMissing && !r.wikiMissing, charging = r.charging,
             )
             _post.value = PostState.Done(outcome)
         }
