@@ -162,7 +162,7 @@ private fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
 }
 
 @Composable
-private fun PreviewCard(view: PreviewView, ratio: Float = 3f / 4f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
+private fun PreviewCard(view: PreviewView, ratio: Float = 1f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
     Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))) {
         AndroidView(factory = { view.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }, modifier = Modifier.fillMaxSize())
         overlay()
