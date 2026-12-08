@@ -99,5 +99,10 @@ fun AccountScreen() {
         ui.message?.let {
             Text(it, color = if (ui.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium)
         }
+        // Testers quote this in bug reports.
+        Text(
+            com.phonefuturist.labs.i18n.tr("PF Labs version {0}", com.phonefuturist.labs.update.AppUpdates.versionName(context)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
