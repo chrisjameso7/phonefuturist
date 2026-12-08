@@ -59,7 +59,7 @@ fun NetworkScreen() {
                         r?.isFailure == true -> Text("The test couldn't finish. Check your connection and try again.", color = MaterialTheme.colorScheme.error)
                     }
                     Text(
-                        I18n.t("Measured against phonefuturist.com, so it shows your speed to a nearby Cloudflare server. Uses about 35 MB") + if (info.metered) I18n.t(" of your data plan.") else ".",
+                        I18n.t("Uses about 35 MB") + if (info.metered) I18n.t(" of your data plan.") else ".",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     Button(
@@ -93,7 +93,7 @@ fun NetworkScreen() {
             }
         }
         item {
-            Text("5G band and cell details need location permission; they'll come in a later update.",
+            Text("",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }

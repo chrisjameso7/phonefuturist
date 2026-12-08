@@ -78,7 +78,7 @@ fun ChipsScreen() {
                 val all = d.getOrThrow()
                 val rows = picked.mapNotNull { name -> all.chips.firstOrNull { it.soc == name } }
                 item {
-                    Text("Tap up to three chips to compare. Scores from ${all.source}, ${all.accessed}. Real phones can score lower when they run hot.",
+                    Text("Tap up to three chips to compare.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
                 if (rows.isNotEmpty()) item {

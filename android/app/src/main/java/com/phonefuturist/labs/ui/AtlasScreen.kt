@@ -138,7 +138,7 @@ fun AtlasScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Silicon Atlas", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Every chip with its benchmarks, measured efficiency and specs. Each spec says whether it's confirmed by the maker, rumoured or unknown, with its source.",
+                    "Chips, efficiency and specs.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -163,7 +163,7 @@ fun AtlasScreen() {
             }
             else -> {
                 if (compare.isEmpty()) item {
-                    Text("Tap a chip for its page, or tick up to three to compare their efficiency.",
+                    Text("",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val shown = list.filter { query.isBlank() || it.name.contains(query, true) || it.maker.contains(query, true) }
@@ -197,7 +197,7 @@ fun AtlasScreen() {
         }
         item {
             Text(
-                "Benchmarks: NanoReview. Efficiency: Geekerwan / SoCPK, chip power during the benchmark (not whole-phone battery drain). Specs: chip makers and launch coverage, linked on each chip.",
+                "",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -231,7 +231,7 @@ private fun ChipPage(c: AtlasChip, isMine: Boolean, onBack: () -> Unit) {
                         }
                     }
                 }
-                Text("Geekbench 6 and AnTuTu 11, typical scores from NanoReview.", Modifier.padding(top = 8.dp),
+                Text("", Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -239,7 +239,7 @@ private fun ChipPage(c: AtlasChip, isMine: Boolean, onBack: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel("Specifications", Modifier.padding(start = 4.dp))
                 Card(Modifier.fillMaxWidth()) {
-                    if (c.specs.isEmpty()) Text("Not checked yet. The Atlas only lists specs it can source.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (c.specs.isEmpty()) Text("Not checked yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Column {
                         c.specs.forEachIndexed { i, (label, s) ->
                             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -249,11 +249,6 @@ private fun ChipPage(c: AtlasChip, isMine: Boolean, onBack: () -> Unit) {
                                     StatusTag(s.status)
                                 }
                                 androidx.compose.material3.Text(s.value, style = MaterialTheme.typography.bodyLarge)
-                                s.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                s.source?.let { url ->
-                                    androidx.compose.material3.Text(Uri.parse(url).host ?: url, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) })
-                                }
                             }
                         }
                     }
@@ -330,7 +325,7 @@ private fun EfficiencyChart(title: String, curves: List<Pair<String, AtlasCurve>
                     androidx.compose.material3.Text("0 W", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     androidx.compose.material3.Text(String.format(java.util.Locale.US, "%.0f W", maxW), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(tr("{0} score against chip power. Higher and further left is more efficient.", protocol),
+                Text(tr("Higher and further left is more efficient.", protocol),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

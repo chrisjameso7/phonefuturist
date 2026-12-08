@@ -59,9 +59,9 @@ class BenchRunner(private val context: Context) {
     /** Things that will make this run read low, shown before it starts. */
     fun warnings(): List<String> = buildList {
         val thermal = reader.thermalStatus()
-        if (thermal is Reading.Available && thermal.value !in listOf("Normal", "Light")) add("Your phone is warm (${thermal.value}). Let it cool for a few minutes or it will slow itself down during the test.")
-        if (charging()) add("The charger is plugged in. Runs on a charger don't count on the leaderboard.")
-        if (powerSaver()) add("Battery saver is on and limits speed. Turn it off for a true score.")
+        if (thermal is Reading.Available && thermal.value !in listOf("Normal", "Light")) add("Your phone is warm (${thermal.value}). Let it cool first.")
+        if (charging()) add("Charger plugged in. This run won't count.")
+        if (powerSaver()) add("Battery saver is on. Turn it off for a true score.")
         val level = (reader.battery().levelPercent as? Reading.Available)?.value
         if (level != null && level < 20) add("Battery is at $level%. Some phones slow down below 20%.")
     }
