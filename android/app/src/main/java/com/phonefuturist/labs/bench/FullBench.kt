@@ -33,8 +33,9 @@ import kotlin.math.roundToInt
  */
 object FullScoring {
     const val VERSION = "pf-bench-full-2"
-    // Wikipedia and document references are provisional until timed on the reference machine.
-    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 90.0, "document" to 450.0)
+    // Wikipedia: timed in CI and scaled to the reference machine by the physics test (37 ms).
+    // Documents run in Android's text stack, so their reference is provisional until calibrated on phones.
+    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0)
     fun score(test: String, msPerUnit: Double): Int = (2000.0 * referenceMs.getValue(test) / msPerUnit).roundToInt()
     fun geomean(xs: List<Int>): Int = if (xs.isEmpty()) 0 else exp(xs.sumOf { ln(it.toDouble()) } / xs.size).roundToInt()
 }
@@ -166,8 +167,10 @@ class FullBenchRunner(private val context: Context) {
         if (wiki != null && corpus != null) {
             val buf = java.nio.ByteBuffer.allocateDirect(corpus.size).put(corpus).also { it.flip() }
             onStage("Wikipedia search · one core", 0.36f)
-            val runs = (1..2).map { NativeEngine.wikiSingle(buf, corpus.size, wiki.checksum).also { check() } }
-            if (runs.any { it < 0 }) error("The Wikipedia test failed its checksum, so this run can't be trusted.")
+            // A short test, so five runs and the median.
+            val all = (1..5).map { NativeEngine.wikiSingle(buf, corpus.size, wiki.checksum).also { check() } }
+            if (all.any { it < 0 }) error("The Wikipedia test failed its checksum, so this run can't be trusted.")
+            val runs = listOf(all.sorted()[2])
             onStage("Wikipedia search · all $cores cores", 0.41f)
             val wall = NativeEngine.wikiParallel(buf, corpus.size, wiki.checksum, cores)
             check()
