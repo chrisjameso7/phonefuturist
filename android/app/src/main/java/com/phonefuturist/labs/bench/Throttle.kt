@@ -87,8 +87,21 @@ sealed interface ThrottleState {
 }
 
 class ThrottleViewModel(app: Application) : AndroidViewModel(app) {
-    private val _state = MutableStateFlow<ThrottleState>(ThrottleState.Ready)
-    val state: StateFlow<ThrottleState> = _state.asStateFlow()
+    private val _state = object {
+        val flow = MutableStateFlow<ThrottleState>(ThrottleState.Ready)
+        var value: ThrottleState
+            get() = flow.value
+            set(v) {
+                flow.value = v
+                // Keep the latest finished run for the Silicon Fingerprint.
+                if (v is ThrottleState.Done) summarize(v.samples)?.let { sum ->
+                    val temps = v.samples.mapNotNull { it.batteryC }
+                    com.phonefuturist.labs.fingerprint.LabStore.saveThrottle(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Throttle(
+                        v.minutes, sum.stability, if (temps.size >= 2) temps.last() - temps.first() else null, System.currentTimeMillis()))
+                }
+            }
+    }
+    val state: StateFlow<ThrottleState> = _state.flow.asStateFlow()
     private var job: Job? = null
 
     fun start(minutes: Int) {

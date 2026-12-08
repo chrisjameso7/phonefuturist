@@ -204,6 +204,7 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                 val r = withContext(Dispatchers.Default) {
                     runner.run(warn.warnings(), onStage = { s, p -> _state.value = FullState.Running(s, p) }, cancelled = { cancel })
                 }
+                com.phonefuturist.labs.fingerprint.LabStore.saveFull(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Full(r.singleCore, r.multiCore, r.timestamp))
                 FullState.Done(r)
             } catch (e: InterruptedException) {
                 FullState.Idle
