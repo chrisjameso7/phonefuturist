@@ -38,12 +38,14 @@ done
 mkdir -p /tmp/shots
 shot() { adb exec-out screencap -p > "/tmp/shots/$1.png"; }
 tap_text() {
+  local name="$1"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
-  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$name\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$name\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
   set -- $b
+  [ $# -eq 4 ] || { echo "not found: $name"; return 1; }
   [ $# -eq 4 ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) && return 0
-  echo "not found: $1"; return 1
+  echo "not found: $name"; return 1
 }
 adb shell cmd locale set-app-locales $PKG --locales en
 adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6
