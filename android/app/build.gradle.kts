@@ -76,6 +76,9 @@ dependencies {
     // Play app-update pulls an old Fragment; 1.3+ is needed for registerForActivityResult.
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     implementation(libs.camerax.core)
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
