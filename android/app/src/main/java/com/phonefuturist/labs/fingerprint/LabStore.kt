@@ -40,3 +40,73 @@ object LabStore {
     private fun get(context: Context, key: String): JSONObject? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 }
+
+/**
+ * One throttling session as Thermal Intelligence keeps it: how fast the phone was, when it
+ * started slowing, how hot the battery got, when Android raised its thermal status, and how
+ * much speed came back after a rest.
+ */
+data class ThermalSession(
+    val at: Long,
+    val minutes: Int,
+    val stability: Double,        // lowest window / best window
+    val finalShare: Double,       // last window / best window
+    val throttleAtSec: Int?,      // first window under 90% of the best
+    val tempStartC: Double?,
+    val tempEndC: Double?,
+    val hotAtSec: Int?,           // first window with thermal status Moderate or worse
+    val worstThermal: String?,
+    val recoveryShare: Double?,
+    val recoveryTempDropC: Double?,
+    val recoveryRestSec: Int?,
+) {
+    val tempRiseC: Double? get() = if (tempStartC != null && tempEndC != null) tempEndC - tempStartC else null
+
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().apply {
+        put("at", at); put("minutes", minutes); put("stability", stability); put("finalShare", finalShare)
+        put("throttleAtSec", throttleAtSec ?: org.json.JSONObject.NULL); put("tempStartC", tempStartC ?: org.json.JSONObject.NULL)
+        put("tempEndC", tempEndC ?: org.json.JSONObject.NULL); put("hotAtSec", hotAtSec ?: org.json.JSONObject.NULL)
+        put("worstThermal", worstThermal ?: org.json.JSONObject.NULL); put("recoveryShare", recoveryShare ?: org.json.JSONObject.NULL)
+        put("recoveryTempDropC", recoveryTempDropC ?: org.json.JSONObject.NULL); put("recoveryRestSec", recoveryRestSec ?: org.json.JSONObject.NULL)
+    }
+
+    companion object {
+        private val order = listOf("Normal", "Light", "Moderate", "Severe", "Critical", "Emergency", "Shutdown")
+
+        fun of(minutes: Int, samples: List<com.phonefuturist.labs.bench.ThrottleSample>, recovery: com.phonefuturist.labs.bench.ThrottleRecovery?): ThermalSession {
+            val peak = samples.maxOf { it.rate }
+            val temps = samples.mapNotNull { it.batteryC }
+            return ThermalSession(
+                at = System.currentTimeMillis(), minutes = minutes,
+                stability = samples.minOf { it.rate } / peak, finalShare = samples.last().rate / peak,
+                throttleAtSec = samples.firstOrNull { it.rate < 0.9 * peak }?.atSec,
+                tempStartC = temps.firstOrNull(), tempEndC = temps.lastOrNull(),
+                hotAtSec = samples.firstOrNull { (order.indexOf(it.thermal)) >= 2 }?.atSec,
+                worstThermal = samples.mapNotNull { it.thermal }.maxByOrNull { order.indexOf(it) },
+                recoveryShare = recovery?.share, recoveryTempDropC = recovery?.tempDropC, recoveryRestSec = recovery?.restSec,
+            )
+        }
+
+        fun fromJson(o: org.json.JSONObject): ThermalSession {
+            fun d(k: String) = if (o.isNull(k)) null else o.getDouble(k)
+            fun i(k: String) = if (o.isNull(k)) null else o.getInt(k)
+            return ThermalSession(
+                o.getLong("at"), o.getInt("minutes"), o.getDouble("stability"), o.getDouble("finalShare"), i("throttleAtSec"),
+                d("tempStartC"), d("tempEndC"), i("hotAtSec"), if (o.isNull("worstThermal")) null else o.getString("worstThermal"),
+                d("recoveryShare"), d("recoveryTempDropC"), i("recoveryRestSec"),
+            )
+        }
+    }
+}
+
+/** Thermal Intelligence history: the latest 20 sessions, newest first. */
+fun LabStore.addThermalSession(context: android.content.Context, s: ThermalSession) {
+    val list = listOf(s) + thermalSessions(context)
+    context.getSharedPreferences("pf_lab_store", android.content.Context.MODE_PRIVATE).edit()
+        .putString("thermal_sessions", org.json.JSONArray(list.take(20).map { it.toJson() }).toString()).apply()
+}
+
+fun LabStore.thermalSessions(context: android.content.Context): List<ThermalSession> = runCatching {
+    val arr = org.json.JSONArray(context.getSharedPreferences("pf_lab_store", android.content.Context.MODE_PRIVATE).getString("thermal_sessions", "[]"))
+    (0 until arr.length()).map { ThermalSession.fromJson(arr.getJSONObject(it)) }
+}.getOrDefault(emptyList())
