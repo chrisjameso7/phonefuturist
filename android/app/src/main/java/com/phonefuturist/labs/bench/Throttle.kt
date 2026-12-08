@@ -109,6 +109,7 @@ class ThrottleViewModel(app: Application) : AndroidViewModel(app) {
         _state.value = ThrottleState.Running(minutes, emptyList())
         job = viewModelScope.launch {
             val collected = mutableListOf<ThrottleSample>()
+            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "Throttling test")
             try {
                 withContext(Dispatchers.Default) {
                     val scope = this
@@ -124,6 +125,8 @@ class ThrottleViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Throwable) {
                 _state.value = ThrottleState.Failed("The test stopped: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                flight.stop()
             }
         }
     }

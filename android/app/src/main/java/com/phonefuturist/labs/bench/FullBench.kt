@@ -200,9 +200,10 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
         cancel = false
         _state.value = FullState.Running("Starting", 0f)
         job = viewModelScope.launch {
+            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "PF Bench Full")
             _state.value = try {
                 val r = withContext(Dispatchers.Default) {
-                    runner.run(warn.warnings(), onStage = { s, p -> _state.value = FullState.Running(s, p) }, cancelled = { cancel })
+                    runner.run(warn.warnings(), onStage = { s, p -> flight.mark(s); _state.value = FullState.Running(s, p) }, cancelled = { cancel })
                 }
                 com.phonefuturist.labs.fingerprint.LabStore.saveFull(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Full(r.singleCore, r.multiCore, r.timestamp))
                 FullState.Done(r)
@@ -210,6 +211,8 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                 FullState.Idle
             } catch (e: Throwable) {
                 FullState.Failed(e.message ?: "The test stopped unexpectedly.")
+            } finally {
+                flight.stop()
             }
         }
     }
