@@ -91,7 +91,7 @@ fun VolumeScreen() {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("PF Volume", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                Text("A ray-marched 3D fractal that pushes the GPU as hard as it can go. Same work on every phone, so scores compare.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("A 3D fractal that pushes the GPU to its limit.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         result?.let { r ->
@@ -99,7 +99,7 @@ fun VolumeScreen() {
             if (r.seconds == 60) item {
                 val charging = remember(r) { com.phonefuturist.labs.bench.BenchRunner(context).charging() }
                 PostResultCard(
-                    if (charging) "The charger is plugged in. Runs on a charger don't count on the leaderboard." else null, post,
+                    if (charging) "Charger plugged in. This run won't count." else null, post,
                 ) {
                     post = com.phonefuturist.labs.bench.PostState.Posting
                     scope.launch {
@@ -170,7 +170,7 @@ fun VolumeScreen() {
                         }
                     }
                     Text(
-                        if (mode == 0) "One minute for a score you can compare." else "A long run shows how much GPU speed your phone keeps once it's hot. It will get warm.",
+                        if (mode == 0) "One minute for a score you can compare." else "How much GPU speed it keeps when hot.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     Button(onClick = { running = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {

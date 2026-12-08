@@ -50,7 +50,6 @@ import com.phonefuturist.labs.i18n.tr
 @Composable
 fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
     val state by vm.state.collectAsState()
-    var showCredits by rememberSaveable { mutableStateOf(false) }
     val warnings = remember(state) { if (state is FullState.Idle) vm.warnings() else emptyList() }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -61,7 +60,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("PF Bench Full", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Heavier, real-world tests: a game physics step, text and data processing, and editing real 12 MP photos. Takes about 3 to 5 minutes.",
+                    "Game physics, text and data, 12 MP photo editing. 3 to 5 minutes.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -71,7 +70,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Test data not installed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The photo test needs the data that comes with the Google Play version. This copy will run the physics and text tests only.",
+                        "The photo test needs the Play Store version.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -87,7 +86,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 GlassHero(Modifier.fillMaxWidth()) {
                     Text(s.stage, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
-                    Text("Keep the app open and the screen on. Don't touch the phone until it finishes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text("Don't touch the phone until it finishes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = vm::stop, modifier = Modifier.padding(top = 12.dp)) { Text("Stop") }
                 }
             }
@@ -108,7 +107,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                     val post by vm.post.collectAsState()
                     val reason = when {
                         r.photosMissing -> "Runs without the photo test don't count on the board."
-                        r.charging -> "The charger is plugged in. Runs on a charger don't count on the leaderboard."
+                        r.charging -> "Charger plugged in. This run won't count."
                         else -> null
                     }
                     PostResultCard(reason, post) { vm.postResult(r) }
@@ -140,10 +139,8 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                     Text(
                         buildString {
                             append(tr("{0} cores used", r.threads))
-                            if (r.photoWorkers > 0) append(tr(", {0} photos at once (limited by free memory)", r.photoWorkers))
                             append(tr(". Took {0} min {1} s. ", r.durationS / 60, r.durationS % 60))
                             if (r.photosMissing) append(tr("Photo test skipped: test data not installed. "))
-                            append(tr("Scores are provisional ({0}) and don't compare with regular PF Bench scores.", r.version))
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
@@ -152,16 +149,6 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 items(s.result.warnings) { w -> Text(w, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 item { OutlinedButton(onClick = vm::reset, modifier = Modifier.fillMaxWidth()) { Text("Run again") } }
             }
-        }
-        vm.photos?.let { set ->
-            item {
-                Text(
-                    if (showCredits) "Hide photo credits" else "Photo credits (${set.credits.size} photos from Wikimedia Commons)",
-                    Modifier.clickable { showCredits = !showCredits }.padding(vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            if (showCredits) items(set.credits) { c -> CreditRow(c.title, c.author, c.licence, c.source) }
         }
     }
 }
@@ -175,21 +162,10 @@ private fun FullHero(r: FullResult) {
             listOf("Single-core" to r.singleCore, "Multi-core" to r.multiCore).forEach { (label, v) ->
                 Column(Modifier.weight(1f)) {
                     Text("%,d".format((v * reveal.value).toInt()), style = Mono.copy(fontSize = 34.sp))
-                    Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.material3.Text(com.phonefuturist.labs.i18n.I18n.t(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CreditRow(title: String, author: String, licence: String, source: String) {
-    val context = LocalContext.current
-    Column(
-        Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source))) }.padding(vertical = 4.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-        Text("$author · $licence · cropped and resized", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
     }
 }
 

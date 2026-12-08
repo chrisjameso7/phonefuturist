@@ -52,7 +52,7 @@ fun ThermalScreen(open: (Screen) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Thermal Intelligence", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "How your phone heats up, when it starts slowing, how far it falls and how quickly it recovers, from your own throttling tests.",
+                    "When it slows, how far it falls, how fast it recovers.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -61,7 +61,7 @@ fun ThermalScreen(open: (Screen) -> Unit) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("No sessions yet. Run the throttling test with Measure recovery on; 10 minutes is a good start.",
+                        Text("No sessions yet.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = { open(Screen.Throttle) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Open the throttling test") }
                     }
@@ -111,7 +111,7 @@ fun ThermalScreen(open: (Screen) -> Unit) {
         }
         item {
             Text(
-                "Temperatures are the battery's: Android doesn't share chip temperatures or a heat map. Thermal status is what Android itself reports. The Flight Recorder keeps the full timeline of each session.",
+                "",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }

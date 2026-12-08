@@ -99,7 +99,7 @@ fun InspectorScreen(large: Boolean) {
                     ReadingRow("${c.facing} · camera ${c.id}", Reading.Available(listOfNotNull(mp, focal, ap).joinToString(" · ").ifEmpty { "Listed" }), divider = i > 0)
                 }
                 Text(
-                    "Some phones hide extra lenses from other apps; PF Labs lists only what it can open.",
+                    "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )

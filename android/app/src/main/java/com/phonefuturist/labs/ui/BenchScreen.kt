@@ -119,8 +119,8 @@ private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrang
             warnings.forEach { w ->
                 Text("• $w", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Text("About a minute. Your phone will get warm; that's part of the test.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text("For a score you can compare: unplug the charger, close other apps and start above 20% battery.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text("About a minute.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text("Unplug, close other apps and start above 20% battery.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -157,7 +157,7 @@ private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(ve
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Running · ${s.stage.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             LinearProgressIndicator(progress = { total }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
-            Text("Keep PF Labs open. The screen stays on until the run ends.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text("Keep PF Labs open.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
     }
@@ -264,7 +264,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             ReadingRow("Duration", Reading.Available(r.durationS), { String.format(Locale.US, "%.0f s", it) })
             ReadingRow("Method", Reading.Available(r.version))
             Text(
-                "Native scores use provisional reference times until calibration on reference phones, and are not compared with PF Bench Lite on the web.",
+                "Scores are provisional until calibration.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -311,7 +311,7 @@ private fun ScoreHero(r: BenchResult) {
                 Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                if (r.unsteady) Text("Unsteady run: something in the background slowed parts of it. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (r.unsteady) Text("Unsteady run. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -325,7 +325,7 @@ fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
             when (post) {
                 PostState.Idle -> {
                     Text(
-                        reason ?: "Post this run anonymously. No account; the board shows the median for each model.",
+                        reason ?: "Post anonymously. The board shows each model's median.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     Button(onClick = onPost, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Post result") }
