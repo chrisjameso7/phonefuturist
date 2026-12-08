@@ -62,7 +62,7 @@ fun LeaderboardScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("Leaderboard", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Leaderboard") }
         item {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 forms.forEachIndexed { i, (_, label) ->

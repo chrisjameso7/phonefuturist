@@ -68,7 +68,7 @@ fun ThrottleScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Throttling test", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("Throttling test")
                 Text("How much speed your phone keeps under long, full load.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

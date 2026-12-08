@@ -79,7 +79,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
 
     val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
     val main: LazyListScope.() -> Unit = {
-        item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("PF Bench") }
         when (val s = state) {
             is BenchState.Running -> item { RunningCard(s, onCancel = vm::cancel) }
             is BenchState.Failed -> item { FailedCard(s.message, onRetry = vm::start) }
@@ -103,7 +103,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done != null) {
-                item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+                item { PageHeader("PF Bench") }
                 resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
             } else main()
         }

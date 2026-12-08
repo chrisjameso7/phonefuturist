@@ -52,7 +52,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp).widthIn(max = 560.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        PageHeader("Account")
         val s = session
         if (s != null) {
             var confirm by rememberSaveable { mutableStateOf(false) }

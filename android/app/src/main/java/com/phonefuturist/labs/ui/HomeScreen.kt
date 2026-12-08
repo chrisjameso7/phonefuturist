@@ -149,7 +149,7 @@ fun LabsScreen(open: (Screen) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Labs", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            PageHeader("Labs")
         }
         items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
     }
@@ -158,7 +158,7 @@ fun LabsScreen(open: (Screen) -> Unit) {
 @Composable
 fun ComingScreen(title: String, body: String) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+        PageHeader(title)
         Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
     }
 }
