@@ -63,6 +63,23 @@ relaunch; tap_text "Compare"; sleep 3; shot 09-compare
 relaunch; open_screen Fingerprint; shot 10-fingerprint
 relaunch; open_screen Thermal; shot 11-thermal
 relaunch; open_screen Inspector; shot 12-inspector
+# Camera Lab on the emulator's virtual camera.
+adb shell pm grant $PKG android.permission.CAMERA || true
+relaunch; open_screen CameraLab; shot 14-camera-lab
+relaunch; open_screen CameraSpecs; shot 15-camera-specs
+relaunch; open_screen CameraSpeed
+adb shell input swipe 540 1600 540 700 300; sleep 1
+if tap_text "Run speed test"; then sleep 75; shot 16-camera-speed; fi
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
+relaunch; open_screen CameraVideo; sleep 5
+adb shell input swipe 540 1600 540 900 300; sleep 1
+shot 17a-camera-video-before
+for i in 1 2 3 4; do tap_text "Record 10 seconds" && { sleep 30; break; }; adb shell input swipe 540 1500 540 1100 300; sleep 1; done
+shot 17-camera-video
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
+relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
+if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::Camera Lab crashed"; adb logcat -d -b crash; fail=1; fi
+
 # Run PF Bench Full once (debug build: no data pack, so the engine and document tests run).
 relaunch; open_screen Full
 adb shell input swipe 540 1600 540 700 300; sleep 1

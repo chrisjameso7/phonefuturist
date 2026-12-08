@@ -58,7 +58,7 @@ val tools = listOf(
     Tool("Device inspector", "Chip, clocks, battery, sensors", Icons.Rounded.Smartphone, Screen.Inspector),
     Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
     Tool("Battery and charging", "Watts, charging curve, drain", Icons.Rounded.BatteryChargingFull, Screen.Battery),
-    Tool("Camera X-ray", "How much your camera app processes photos", Icons.Rounded.CameraAlt, Screen.Camera),
+    Tool("Camera Lab", "Specs, speed, video, sharpness, processing", Icons.Rounded.CameraAlt, Screen.CameraLab),
     Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves, Screen.Volume),
     Tool("Display Laboratory", "Frame rate, grayscale, colour, uniformity", Icons.Rounded.Tune, Screen.DisplayLab),
     Tool("Display tests", "Pixels, uniformity, banding, motion", Icons.Rounded.Monitor, Screen.Display),
@@ -67,9 +67,7 @@ val tools = listOf(
 )
 
 /** Planned labs, shown so testers know what's coming. Not tappable. */
-val comingLater = listOf(
-    Tool("Camera Lab", "Photo and video quality scores", Icons.Rounded.CameraAlt),
-)
+val comingLater = emptyList<Tool>()
 
 @Composable
 fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
@@ -97,8 +95,10 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }, onRunBench = onRunBench) }
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Labs") }
         items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }
-        item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("In a later update") }
-        items(comingLater) { t -> ToolTile(t, onClick = null) }
+        if (comingLater.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("In a later update") }
+            items(comingLater) { t -> ToolTile(t, onClick = null) }
+        }
     }
 }
 

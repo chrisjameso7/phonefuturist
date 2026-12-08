@@ -29,7 +29,7 @@ for f in files:
 known = json.loads((root / 'app/src/main/assets/i18n/es.json').read_text())
 # Names, standards and code that stay in English in every language.
 KEEP = {'PF Bench', 'PF Labs', 'PF Volume', 'PF Bench Full', ' Hz', 'AnTuTu 11', 'Bearer {0}', 'SHA-256', 'MissingPermission', 'Ethernet',
-        '2.4 GHz', '5 GHz', '6 GHz', 'Android {0}', 'Dolby Vision', 'HDR10+', 'Vulkan {0}.{1}', 'OpenGL ES {0}{1}', 'PF Labs {0} {1}.png', '/PF Labs', 'Android {0} (API {1})', 'gb6Single', 'gb6Multi', '3DMark Steel Nomad Light', 'Inter', 'IBM Plex Mono', 'SIL Open Font License 1.1', 'no client id', 'not a Google ID token'}
+        '2.4 GHz', '5 GHz', '6 GHz', 'Android {0}', 'Dolby Vision', 'HDR10+', 'Vulkan {0}.{1}', 'OpenGL ES {0}{1}', 'PF Labs {0} {1}.png', '/PF Labs', 'Android {0} (API {1})', 'gb6Single', 'gb6Multi', '3DMark Steel Nomad Light', 'Inter', 'IBM Plex Mono', 'SIL Open Font License 1.1', 'no client id', 'not a Google ID token', 'HEVC (H.265)', '1× to %.0f×', 'Mbps', 'recording error {0}', "the video couldn't be read"}
 missing = [k for k in keys if k not in known and k not in KEEP and not k.startswith(('SELECT ', 'Wi-Fi 4', 'Wi-Fi 5', 'Wi-Fi 6', 'Wi-Fi 7')) and not re.fullmatch(r'[a-z]+[A-Z][A-Za-z]*', k) and not re.fullmatch(r'\{0\} ?[A-Za-z%]{1,5}', k)]
 print(f'{len(keys)} strings in the app, {len(missing)} not translated yet:')
 for k in missing:
