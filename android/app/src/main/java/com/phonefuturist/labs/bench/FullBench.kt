@@ -33,9 +33,9 @@ import kotlin.math.roundToInt
  */
 object FullScoring {
     const val VERSION = "pf-bench-full-3"
-    // Wikipedia: timed in CI and scaled to the reference machine by the physics test (37 ms).
+    // Wikipedia and navigation: timed on the reference machine with the pinned data in android/benchdata.
     // Documents run in Android's text stack, so their reference is provisional until calibrated on phones.
-    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0, "gpu" to 300.0, "map" to 400.0)
+    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 46.0, "document" to 450.0, "gpu" to 300.0, "map" to 400.0)
     fun score(test: String, msPerUnit: Double): Int = (2000.0 * referenceMs.getValue(test) / msPerUnit).roundToInt()
     fun geomean(xs: List<Int>): Int = if (xs.isEmpty()) 0 else exp(xs.sumOf { ln(it.toDouble()) } / xs.size).roundToInt()
 }
