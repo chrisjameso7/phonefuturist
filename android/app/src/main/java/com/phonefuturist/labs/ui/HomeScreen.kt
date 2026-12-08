@@ -85,6 +85,7 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
                 }
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { UpdateBanner() }
         item(span = { GridItemSpan(maxLineSpan) }) { DeviceCard(profile, onInspect = { open(Screen.Inspector) }, onRunBench = onRunBench) }
         item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Labs") }
         items(tools) { t -> ToolTile(t, onClick = t.screen?.let { s -> { open(s) } }) }

@@ -115,6 +115,7 @@ fun PfApp(windowSize: WindowSizeClass) {
     // Arabic reads right to left: mirror the whole layout.
     val dir = if (I18n.current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
+    WhatsNewDialog()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (large) {
             // Foldables and tablets: Material navigation rail on the left, list-detail content.
