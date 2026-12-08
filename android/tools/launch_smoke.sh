@@ -40,8 +40,8 @@ shot() { adb exec-out screencap -p > "/tmp/shots/$1.png"; }
 tap_text() {
   local name="$1"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$name\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
-  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$name\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$name[^\"]*\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$name[^\"]*\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
   set -- $b
   [ $# -eq 4 ] || { echo "not found: $name"; return 1; }
   [ $# -eq 4 ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) && return 0
@@ -65,7 +65,8 @@ relaunch; tap_text "Compare"; sleep 3; shot 09-compare
 # Small JPEGs in the log, for review where artifacts can't be downloaded.
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)
-  convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" 2>/dev/null || continue
-  echo "SHOT-BEGIN $n"; base64 -w 0 "/tmp/shots/$n.jpg"; echo; echo "SHOT-END $n"
+  out="$f"
+  if command -v convert >/dev/null; then convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" && out="/tmp/shots/$n.jpg"; fi
+  echo "SHOT-BEGIN $n"; base64 -w 0 "$out"; echo; echo "SHOT-END $n"
 done
 exit $fail
