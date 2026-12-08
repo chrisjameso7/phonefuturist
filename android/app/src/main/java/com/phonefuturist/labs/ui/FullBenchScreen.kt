@@ -102,7 +102,17 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             }
             is FullState.Done -> {
                 item { FullHero(s.result) }
-                item { ShareButton { device, chip -> fullShareSpec(s.result, device, chip) } }
+                item { ShareButton { info -> fullShareSpec(s.result, info) } }
+                item {
+                    val r = s.result
+                    val post by vm.post.collectAsState()
+                    val reason = when {
+                        r.photosMissing -> "Runs without the photo test don't count on the board."
+                        r.charging -> "The charger is plugged in. Runs on a charger don't count on the leaderboard."
+                        else -> null
+                    }
+                    PostResultCard(reason, post) { vm.postResult(r) }
+                }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column {
@@ -138,6 +148,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                item { SystemInfoSections(rememberSystemInfo()) }
                 items(s.result.warnings) { w -> Text(w, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 item { OutlinedButton(onClick = vm::reset, modifier = Modifier.fillMaxWidth()) { Text("Run again") } }
             }
@@ -182,10 +193,11 @@ private fun CreditRow(title: String, author: String, licence: String, source: St
     }
 }
 
-private fun fullShareSpec(r: FullResult, device: String, chip: String?) = ShareSpec(
+private fun fullShareSpec(r: FullResult, info: com.phonefuturist.labs.device.SystemInfo) = ShareSpec(
     test = "PF Bench Full",
-    device = device,
-    chip = chip,
+    device = info.displayName,
+    chip = info.chip,
+    system = "${info.modelId} · ${info.summary()}",
     hero = ShareScore("Multi-core", r.multiCore),
     scores = listOf(ShareScore("Single-core", r.singleCore)) + r.tests.map { ShareScore(it.label, it.multi) },
     footnote = r.version,

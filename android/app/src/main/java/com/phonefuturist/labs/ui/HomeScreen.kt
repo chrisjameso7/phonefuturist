@@ -100,7 +100,7 @@ fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit, onRunBench: () -> Unit) 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionLabel("This device")
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${p.maker} ${p.model}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 val chip = (p.chip as? Reading.Available)?.value
                 Text(listOfNotNull(chip, p.android).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }

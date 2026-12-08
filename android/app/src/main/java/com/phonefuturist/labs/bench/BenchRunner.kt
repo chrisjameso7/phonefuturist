@@ -46,7 +46,7 @@ class BenchRunner(private val context: Context) {
     }
 
     /** Plugged in, by either Android signal. Checked before and after the run; either counts. */
-    private fun charging(): Boolean {
+    fun charging(): Boolean {
         val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val plugged = (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         val status = i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)

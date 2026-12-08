@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { parseTestSubmission, testCanonical } from '../src/lib/labs/app-tests';
+
+const now = 1_800_000_000_000;
+const base = {
+  installId: '123e4567-e89b-12d3-a456-426614174000', timestamp: now - 1000, device: 'Samsung Galaxy A06',
+  modelCode: 'SM-A065F', chip: 'MT6769V/CZ', formFactor: 'phone', complete: true, charging: false, integrityToken: null,
+};
+
+describe('PF Bench Full and PF Volume submissions', () => {
+  it('accepts a full run and builds the nonce string the app hashes', () => {
+    const s = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-1',
+      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: 430 } }, now);
+    if (typeof s === 'string') throw new Error(s);
+    expect(testCanonical(s)).toBe(`full|pf-bench-full-1|${base.installId}|${base.timestamp}|1400|420|380|450|430`);
+  });
+
+  it('allows a missing photo score but not a missing CPU score', () => {
+    const ok = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-1', complete: false,
+      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: null } }, now);
+    expect(typeof ok).not.toBe('string');
+    const bad = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-1',
+      scores: { multiCore: null, singleCore: 420, physics: 380, text: 450, photo: 430 } }, now);
+    expect(bad).toBe('These scores look invalid.');
+  });
+
+  it('checks PF Volume stability is a percentage', () => {
+    const ok = parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-1', scores: { score: 512, stability: 93 } }, now);
+    if (typeof ok === 'string') throw new Error(ok);
+    expect(testCanonical(ok)).toBe(`volume|pf-volume-1|${base.installId}|${base.timestamp}|512|93`);
+    expect(parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-1', scores: { score: 512, stability: 140 } }, now)).toBe('These scores look invalid.');
+  });
+
+  it('rejects old app versions and unknown tests', () => {
+    expect(parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-0', scores: {} }, now)).toBe('Update PF Labs to post results.');
+    expect(parseTestSubmission({ ...base, test: 'storage', version: 'x', scores: {} }, now)).toBe('Unknown test.');
+  });
+});
