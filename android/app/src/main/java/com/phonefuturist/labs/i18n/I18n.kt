@@ -17,8 +17,7 @@ import java.util.Locale
  * templates where {0}, {1}... stand for the values, and the values are translated too
  * ("Photo editing · 3 at once" → template "Photo editing · {0} at once").
  *
- * The choice follows Android's per-app language setting (Android 13+) or the one picked in
- * the app; "System default" uses the phone's language when PF Labs has it, else English.
+ * The language follows the phone's: PF Labs uses it when it has it, else English.
  */
 object I18n {
     data class Language(val code: String, val tag: String, val name: String, val rtl: Boolean = false)
@@ -39,38 +38,22 @@ object I18n {
     var current by mutableStateOf(languages.first())
         private set
 
-    /** What the person picked: null = system default. */
-    var choice by mutableStateOf<String?>(null)
-        private set
-
     private var exact: Map<String, String> = emptyMap()
     private var templates: List<Pair<Regex, String>> = emptyList()
     private val cache = LruCache<String, String>(1024)
-    private const val PREFS = "pf_prefs"
-    private const val KEY = "language"
 
+    /** Uses the phone's language when PF Labs has it, else English. Runs once per activity start. */
     fun init(context: Context) = runCatching { initUnsafe(context) }.let { }
 
     private fun initUnsafe(context: Context) {
-        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        val perApp = if (Build.VERSION.SDK_INT >= 33)
-            context.getSystemService(LocaleManager::class.java)?.applicationLocales?.takeIf { !it.isEmpty }?.get(0) else null
-        choice = perApp?.let { match(it)?.code } ?: saved
-        apply(context, choice?.let { c -> languages.firstOrNull { it.code == c } } ?: match(Locale.getDefault()) ?: languages.first())
-    }
-
-    /** Picks a language (null = system default), saves it and tells Android on 13+. */
-    fun choose(context: Context, code: String?) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, code).apply()
-        choice = code
-        val lang = code?.let { c -> languages.firstOrNull { it.code == c } }
-            ?: match(if (Build.VERSION.SDK_INT >= 24) LocaleList.getDefault()[0] else Locale.getDefault()) ?: languages.first()
-        runCatching { apply(context, lang) }
-        // Tell Android too (Settings → Apps → PF Labs → Language). Never let this take the app down.
+        // Earlier builds could set a per-app language; clear it so the phone's language applies again.
         if (Build.VERSION.SDK_INT >= 33) runCatching {
-            context.getSystemService(LocaleManager::class.java)?.applicationLocales =
-                if (code == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(lang.tag)
+            val lm = context.getSystemService(LocaleManager::class.java)
+            if (lm != null && !lm.applicationLocales.isEmpty) lm.applicationLocales = LocaleList.getEmptyLocaleList()
         }
+        context.getSharedPreferences("pf_prefs", Context.MODE_PRIVATE).edit().remove("language").apply()
+        val phone = if (Build.VERSION.SDK_INT >= 24) LocaleList.getDefault()[0] else Locale.getDefault()
+        apply(context, match(phone) ?: languages.first())
     }
 
     private fun match(locale: Locale): Language? {

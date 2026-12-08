@@ -12,7 +12,7 @@ object WhatsNew {
     val items = listOf(
         "PF Bench Full: heavier real-world tests with game physics, text and data, and real 12 MP photo editing.",
         "Share result: post a score card for PF Bench, PF Bench Full or PF Volume.",
-        "PF Labs now speaks 9 languages. Tap the translate icon on Home, or request yours.",
+        "PF Labs now speaks 9 languages and follows your phone's language.",
         "Frosted glass navigation and smoother animations throughout.",
         "Camera X-ray lets you choose a zoom level.",
         "Updates now show up inside the app.",

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Button
@@ -87,9 +86,6 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("PF Labs", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                IconButton(onClick = { open(Screen.Language) }) {
-                    Icon(Icons.Rounded.Translate, contentDescription = I18n.t("Language"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
-                }
                 IconButton(onClick = { open(Screen.Account) }) {
                     Icon(Icons.Rounded.AccountCircle, contentDescription = I18n.t("Account"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
                 }
