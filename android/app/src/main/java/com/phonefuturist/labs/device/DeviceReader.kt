@@ -42,6 +42,8 @@ fun normalizeCurrentMa(raw: Int, status: Int): Int? {
 }
 
 /** Reads what Android exposes about this phone without root. Anything hidden comes back as Reading.Unavailable. */
+private val ROLE_ORDER = listOf("Main", "Ultra-wide", "Wide", "Telephoto", "Depth or macro", "Front", "External")
+
 class DeviceReader(private val context: Context) {
 
     fun profile(): DeviceProfile = DeviceProfile(
@@ -191,29 +193,87 @@ class DeviceReader(private val context: Context) {
 
     // ---- Cameras
 
+    /**
+     * Every lens Android lets apps see. Phones often group lenses into one "logical" camera, so its
+     * physical lenses are listed instead (API 28+). Megapixels use the largest of the sensor's pixel
+     * array, its full-resolution array (API 31+) and its high-resolution outputs, because 50 MP
+     * sensors usually report a binned 12.5 MP array. Some phones still hide lenses from apps.
+     */
     private fun cameras(): List<CameraInfo> = runCatching {
         val cm = context.getSystemService(CameraManager::class.java)
-        cm.cameraIdList.map { id ->
+        data class Raw(val id: String, val c: CameraCharacteristics, val viaLogical: Boolean)
+        val listed = cm.cameraIdList.toList()
+        val raws = mutableListOf<Raw>()
+        for (id in listed) {
             val c = cm.getCameraCharacteristics(id)
             val caps = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.toList().orEmpty()
-            val px = c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-            val size = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-            CameraInfo(
-                id = id,
-                facing = when (c.get(CameraCharacteristics.LENS_FACING)) {
-                    CameraCharacteristics.LENS_FACING_BACK -> "Back"
-                    CameraCharacteristics.LENS_FACING_FRONT -> "Front"
-                    else -> "External"
-                },
-                focalLengthsMm = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.toList().orEmpty(),
-                apertures = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)?.toList().orEmpty(),
-                sensorWidthMm = size?.let { Reading.Available(it.width, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
-                megapixels = px?.let { Reading.Available(it.width.toDouble() * it.height / 1e6, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
-                raw = CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW in caps,
-                manualControls = CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in caps,
-            )
+            val physical = if (Build.VERSION.SDK_INT >= 28 && CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA in caps)
+                runCatching { c.physicalCameraIds.toList() }.getOrDefault(emptyList()) else emptyList()
+            val subs = physical.filter { it !in listed }.mapNotNull { pid -> runCatching { Raw(pid, cm.getCameraCharacteristics(pid), true) }.getOrNull() }
+            if (subs.isEmpty() || physical.any { it in listed }) raws += Raw(id, c, false)
+            raws += subs
         }
+        val infos = raws.map { (id, c, via) -> describe(id, c, via) }
+            // The same lens can appear twice (listed on its own and inside a logical camera).
+            .distinctBy { listOf(it.facing, it.megapixels.let { m -> (m as? Reading.Available)?.value?.let { v -> Math.round(v * 10) } }, it.focalLengthsMm.firstOrNull()?.let { f -> Math.round(f * 100) }) }
+        // The rear lens with the biggest sensor among the wide ones is the main camera.
+        val mainId = infos.filter { it.facing == "Back" && it.role == "Wide" }.maxByOrNull { (it.sensorWidthMm as? Reading.Available)?.value ?: 0f }?.id
+        infos.map { if (it.role == "Wide") it.copy(role = if (it.id == mainId) "Main" else "Wide") else it }
+            .sortedWith(compareBy({ it.facing != "Back" }, { ROLE_ORDER.indexOf(it.role).let { i -> if (i < 0) 99 else i } }, { it.equivalentMm ?: 999 }))
     }.getOrDefault(emptyList())
+
+    private fun describe(id: String, c: CameraCharacteristics, viaLogical: Boolean): CameraInfo {
+        val caps = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.toList().orEmpty()
+        val size = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        val pixels = buildList {
+            c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)?.let { add(it.width.toLong() * it.height) }
+            if (Build.VERSION.SDK_INT >= 31) c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE_MAXIMUM_RESOLUTION)?.let { add(it.width.toLong() * it.height) }
+            runCatching {
+                val map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                map?.getHighResolutionOutputSizes(android.graphics.ImageFormat.JPEG)?.forEach { add(it.width.toLong() * it.height) }
+                map?.getOutputSizes(android.graphics.ImageFormat.JPEG)?.forEach { add(it.width.toLong() * it.height) }
+            }
+        }.maxOrNull()
+        val focal = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.toList().orEmpty()
+        val facing = when (c.get(CameraCharacteristics.LENS_FACING)) {
+            CameraCharacteristics.LENS_FACING_BACK -> "Back"
+            CameraCharacteristics.LENS_FACING_FRONT -> "Front"
+            else -> "External"
+        }
+        // Sensor diagonal gives the 35 mm crop factor (43.27 mm diagonal) and the optical format
+        // (a 1" type sensor is about 16 mm across the diagonal). Implausible reports are dropped.
+        val diag = size?.let { kotlin.math.sqrt((it.width * it.width + it.height * it.height).toDouble()) }?.takeIf { it in 1.5..30.0 }
+        val equiv = if (diag != null && focal.isNotEmpty()) Math.round(focal.first() * 43.27 / diag).toInt().takeIf { it in 8..400 } else null
+        val format = diag?.let { d ->
+            val inch = d / 16.0
+            if (inch >= 0.95) "%.1f\"".format(java.util.Locale.US, inch) else "1/%.1f\"".format(java.util.Locale.US, 1 / inch)
+        }
+        val mp = pixels?.let { it / 1e6 }
+        val role = when {
+            facing == "Front" -> "Front"
+            facing != "Back" -> "External"
+            diag != null && diag < 4.0 && (mp ?: 0.0) <= 5.5 -> "Depth or macro"
+            equiv == null -> "Wide"
+            equiv < 20 -> "Ultra-wide"
+            equiv <= 38 -> "Wide"
+            else -> "Telephoto"
+        }
+        return CameraInfo(
+            id = id,
+            facing = facing,
+            focalLengthsMm = focal,
+            apertures = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)?.toList().orEmpty(),
+            sensorWidthMm = size?.let { Reading.Available(it.width, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
+            megapixels = mp?.let { Reading.Available(it, Source.Reported) } ?: Reading.Unavailable(Reason.HiddenByPhone),
+            raw = CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_RAW in caps,
+            manualControls = CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in caps,
+            role = role,
+            equivalentMm = equiv,
+            sensorFormat = format,
+            ois = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(CameraCharacteristics.LENS_OPTICAL_STABILIZATION_MODE_ON) == true,
+            viaLogical = viaLogical,
+        )
+    }
 
     private fun sensors(): List<String> =
         context.getSystemService(SensorManager::class.java)?.getSensorList(Sensor.TYPE_ALL)?.map { it.name }?.distinct().orEmpty()
