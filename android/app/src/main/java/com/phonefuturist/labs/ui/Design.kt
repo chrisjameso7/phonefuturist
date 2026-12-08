@@ -134,9 +134,9 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
 
 /** Two or three options in a dark track; the chosen one sits on a raised surface. */
 @Composable
-fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, height: Dp = 60.dp) {
     Row(
-        modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
             .padding(5.dp),
