@@ -190,7 +190,7 @@ fun StatStrip(stats: List<Stat>, modifier: Modifier = Modifier, valueSize: Int =
             if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
             Column(Modifier.weight(1f).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 androidx.compose.material3.Text(s.value, style = Mono.copy(fontSize = valueSize.sp), color = s.color ?: MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                Text(s.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(s.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
         }
     }
@@ -204,7 +204,7 @@ fun InfoRow(label: String, value: String, divider: Boolean = true, valueColor: C
         Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // The value can wrap but never squeezes the label below its own width.
-            Text(value, Modifier.weight(1.3f, fill = false), style = MaterialTheme.typography.bodyLarge, color = valueColor, textAlign = TextAlign.End)
+            Text(value, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = valueColor, textAlign = TextAlign.End)
         }
     }
 }

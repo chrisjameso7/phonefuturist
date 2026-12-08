@@ -72,7 +72,7 @@ adb shell input swipe 540 1600 540 700 300; sleep 1
 if tap_text "Run speed test"; then sleep 75; shot 16-camera-speed; fi
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraVideo; sleep 5
-adb shell input swipe 540 1700 540 400 300; sleep 1; adb shell input swipe 540 1700 540 400 300; sleep 1
+adb shell input swipe 540 1600 540 900 300; sleep 1
 if tap_text "Record 10 seconds"; then sleep 25; shot 17-camera-video; fi
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness

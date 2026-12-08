@@ -278,6 +278,9 @@ fun CameraSpeedScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Camera speed") }
         item { PreviewCard(view) }
+        item {
+            PillButton(stage?.let { tr("{0}…", com.phonefuturist.labs.i18n.I18n.t(it)) } ?: if (result == null) "Run speed test" else "Run again", Modifier.fillMaxWidth(), enabled = stage == null) { start() }
+        }
         item { Text("Point at something with detail, a metre or two away, in good light. Hold still.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
         result?.let { r ->
@@ -300,9 +303,6 @@ fun CameraSpeedScreen() {
                     InfoRow("Tap to photo, quality mode", r.qualityCaptureMs?.let { "${f0(it)} ms" } ?: "–")
                 }
             }
-        }
-        item {
-            PillButton(stage?.let { tr("{0}…", com.phonefuturist.labs.i18n.I18n.t(it)) } ?: if (result == null) "Run speed test" else "Run again", Modifier.fillMaxWidth(), enabled = stage == null) { start() }
         }
     }
 }
@@ -390,6 +390,10 @@ fun CameraVideoScreen() {
             Segmented(qualities.map { when (it) { Quality.UHD -> "4K"; Quality.FHD -> "1080p"; else -> "720p" } }, pickQ, { pickQ = it }, height = 52.dp)
         }
         if (fpsOptions.size > 1) item { Segmented(fpsOptions.map { "$it fps" }, pickF, { pickF = it }, height = 52.dp) }
+        item {
+            PillButton(seconds?.let { tr("Recording… {0}", it) } ?: if (!bound) "Allow camera" else if (result == null) "Record 10 seconds" else "Record again",
+                Modifier.fillMaxWidth(), enabled = seconds == null) { if (!bound) ask() else record() }
+        }
         error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
         result?.let { r ->
             item {
@@ -411,10 +415,6 @@ fun CameraVideoScreen() {
                     InfoRow("Slowest 1% of frames", tr("{0} ms (ideal {1} ms)", f1(r.p99FrameMs), f1(1000.0 / r.targetFps)))
                 }
             }
-        }
-        item {
-            PillButton(seconds?.let { tr("Recording… {0}", it) } ?: if (!bound) "Allow camera" else if (result == null) "Record 10 seconds" else "Record again",
-                Modifier.fillMaxWidth(), enabled = seconds == null) { if (!bound) ask() else record() }
         }
     }
 }
@@ -455,6 +455,22 @@ fun CameraSharpnessScreen() {
             PreviewCard(view) {
                 // Guide: the square should sit inside this frame.
                 Box(Modifier.align(Alignment.Center).fillMaxWidth(0.45f).aspectRatio(1f).border(2.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)))
+            }
+        }
+        item {
+            PillButton(if (busy) "Measuring…" else if (capture == null) "Allow camera" else "Measure", Modifier.fillMaxWidth(), enabled = !busy) {
+                val ic = capture
+                if (ic == null) { ask(); return@PillButton }
+                busy = true; result = null
+                scope.launch {
+                    var bmp: android.graphics.Bitmap? = null; var rot = 0
+                    timedShot(ic, context) { img -> rot = img.imageInfo.rotationDegrees; bmp = runCatching { img.toBitmap() }.getOrNull(); img.close() }
+                    val b = bmp
+                    result = if (b == null) SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo couldn't be read. Try again."))
+                    else withContext(Dispatchers.Default) { runCatching { ChartPhoto.analyze(b, rot) }.getOrElse { SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo was too large to analyse.")) } }
+                    b?.recycle()
+                    busy = false
+                }
             }
         }
         item {
@@ -502,22 +518,6 @@ fun CameraSharpnessScreen() {
                 item { Text("Compare phones with the same chart, distance and light. Laptop screens limit the finest detail; a print measures higher.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             }
             null -> {}
-        }
-        item {
-            PillButton(if (busy) "Measuring…" else if (capture == null) "Allow camera" else "Measure", Modifier.fillMaxWidth(), enabled = !busy) {
-                val ic = capture
-                if (ic == null) { ask(); return@PillButton }
-                busy = true; result = null
-                scope.launch {
-                    var bmp: android.graphics.Bitmap? = null; var rot = 0
-                    timedShot(ic, context) { img -> rot = img.imageInfo.rotationDegrees; bmp = runCatching { img.toBitmap() }.getOrNull(); img.close() }
-                    val b = bmp
-                    result = if (b == null) SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo couldn't be read. Try again."))
-                    else withContext(Dispatchers.Default) { runCatching { ChartPhoto.analyze(b, rot) }.getOrElse { SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo was too large to analyse.")) } }
-                    b?.recycle()
-                    busy = false
-                }
-            }
         }
     }
 }
