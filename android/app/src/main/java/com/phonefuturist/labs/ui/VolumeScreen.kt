@@ -75,13 +75,18 @@ fun VolumeScreen() {
     var resultAt by remember { mutableStateOf(0L) }
     var post by remember { mutableStateOf<com.phonefuturist.labs.bench.PostState>(com.phonefuturist.labs.bench.PostState.Idle) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = LocalContext.current
 
     if (running) {
-        VolumeRunner(MODES[mode].seconds, onDone = { result = it; resultAt = System.currentTimeMillis(); post = com.phonefuturist.labs.bench.PostState.Idle; running = false }, onCancel = { running = false })
+        // Flight Recorder runs for the whole PF Volume session.
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(context, "PF Volume")
+            onDispose { flight.stop() }
+        }
+        VolumeRunner(MODES[mode].seconds, onDone = { result = it; resultAt = System.currentTimeMillis(); com.phonefuturist.labs.fingerprint.LabStore.saveVolume(context, com.phonefuturist.labs.fingerprint.LabStore.Volume(it.score(), it.stability().toDouble(), it.seconds, resultAt)); post = com.phonefuturist.labs.bench.PostState.Idle; running = false }, onCancel = { running = false })
         return
     }
 
-    val context = LocalContext.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

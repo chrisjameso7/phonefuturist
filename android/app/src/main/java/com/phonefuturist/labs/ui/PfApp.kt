@@ -90,7 +90,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full, Language }
+enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full, Language, Fingerprint, Flight }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -197,6 +197,8 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
             s == Screen.Camera -> CameraXrayScreen()
             s == Screen.Full -> FullBenchScreen()
             s == Screen.Language -> LanguageScreen()
+            s == Screen.Fingerprint -> FingerprintScreen()
+            s == Screen.Flight -> FlightScreen()
             t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
