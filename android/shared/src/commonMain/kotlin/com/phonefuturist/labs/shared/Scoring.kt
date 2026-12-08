@@ -7,7 +7,7 @@ package com.phonefuturist.labs.shared
 data class ScoringVersion(val id: String, val published: String)
 
 object Methodology {
-    val bench = ScoringVersion(id = "pf-bench-native-2", published = "2026-12")
+    val bench = ScoringVersion(id = "pf-bench-native-3", published = "2026-12")
 }
 
 /** One measured category, e.g. CPU single-core. [coverage] is 0..1: a skipped test lowers it, never counts as a pass. */

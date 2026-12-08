@@ -27,14 +27,9 @@ class BenchRunner(private val context: Context) {
 
     private val reader = DeviceReader(context)
 
-    private fun maxFreq(cpu: Int): Int? =
-        runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim().toInt() / 1000 }.getOrNull()
-
-    /** CPU indices grouped by max clock, fastest cluster first. */
-    private fun clusters(): List<Pair<Int?, List<Int>>> {
-        val n = Runtime.getRuntime().availableProcessors()
-        return (0 until n).groupBy { maxFreq(it) }.entries.sortedByDescending { it.key ?: 0 }.map { it.key to it.value }
-    }
+    /** CPU indices grouped into clusters, fastest first (see CpuTopology for phones that hide clocks). */
+    private fun clusters(): List<Pair<Int?, List<Int>>> =
+        CpuTopology.clusters { cpu, ms -> NativeEngine.throughput(intArrayOf(cpu), ms)?.firstOrNull() }
 
     private fun <T> pinned(cpu: Int, block: () -> T): T {
         var out: Result<T>? = null
