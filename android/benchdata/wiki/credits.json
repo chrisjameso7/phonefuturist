@@ -1,0 +1,726 @@
+{
+ "setId": "24de112b191e",
+ "checksum": 870177753,
+ "articles": [
+  {
+   "title": "Smartphone",
+   "revision": 1389282468,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389282468",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Mobile phone",
+   "revision": 1390001005,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390001005",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Integrated circuit",
+   "revision": 1389558096,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389558096",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Semiconductor device fabrication",
+   "revision": 1388593241,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388593241",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Transistor",
+   "revision": 1387673011,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387673011",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Microprocessor",
+   "revision": 1389955236,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389955236",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "ARM architecture family",
+   "revision": 1389078442,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389078442",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Lithium-ion battery",
+   "revision": 1389927477,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389927477",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Liquid-crystal display",
+   "revision": 1389832379,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389832379",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "OLED",
+   "revision": 1389744117,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389744117",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Digital camera",
+   "revision": 1387364859,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387364859",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Image sensor",
+   "revision": 1387373920,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387373920",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Camera phone",
+   "revision": 1388211548,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388211548",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Android (operating system)",
+   "revision": 1390048699,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390048699",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Linux",
+   "revision": 1389618966,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389618966",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Unix",
+   "revision": 1388678696,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388678696",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Internet",
+   "revision": 1388732617,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388732617",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "World Wide Web",
+   "revision": 1388884677,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388884677",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "History of the internet",
+   "revision": 1390173520,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390173520",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Wi-Fi",
+   "revision": 1389242521,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389242521",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Bluetooth",
+   "revision": 1387923531,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387923531",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "5G",
+   "revision": 1388526851,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388526851",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "GSM",
+   "revision": 1368871808,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1368871808",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Global Positioning System",
+   "revision": 1387309951,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387309951",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Computer",
+   "revision": 1389566808,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389566808",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "History of computing hardware",
+   "revision": 1390046420,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390046420",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Personal computer",
+   "revision": 1387656612,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387656612",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Video game",
+   "revision": 1389335872,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389335872",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "History of video games",
+   "revision": 1386371052,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1386371052",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Artificial intelligence",
+   "revision": 1389869934,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389869934",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Machine learning",
+   "revision": 1389478872,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389478872",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Electricity",
+   "revision": 1389867559,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389867559",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Electromagnetism",
+   "revision": 1389141643,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389141643",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Thermodynamics",
+   "revision": 1389434091,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389434091",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Quantum mechanics",
+   "revision": 1390251409,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390251409",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "General relativity",
+   "revision": 1388897232,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388897232",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Speed of light",
+   "revision": 1389663362,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389663362",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Solar System",
+   "revision": 1390249665,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390249665",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Moon",
+   "revision": 1389934350,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389934350",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Mars",
+   "revision": 1390083077,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390083077",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Earth",
+   "revision": 1390103546,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390103546",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Atmosphere of Earth",
+   "revision": 1389246835,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389246835",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Climate change",
+   "revision": 1390209480,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390209480",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Ocean",
+   "revision": 1390221718,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390221718",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Plate tectonics",
+   "revision": 1390066015,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390066015",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Evolution",
+   "revision": 1388981999,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388981999",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "DNA",
+   "revision": 1388548052,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388548052",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Cell (biology)",
+   "revision": 1388978924,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388978924",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Photosynthesis",
+   "revision": 1389142709,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389142709",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Human brain",
+   "revision": 1389690436,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389690436",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Toronto",
+   "revision": 1390200063,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390200063",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Lagos",
+   "revision": 1390122779,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390122779",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "London",
+   "revision": 1389734450,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389734450",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "New York City",
+   "revision": 1390184698,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390184698",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Tokyo",
+   "revision": 1389108601,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389108601",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Paris",
+   "revision": 1389201706,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389201706",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Canada",
+   "revision": 1389645936,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389645936",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Nigeria",
+   "revision": 1389519855,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389519855",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Japan",
+   "revision": 1389674667,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389674667",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "United Kingdom",
+   "revision": 1390220057,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390220057",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Africa",
+   "revision": 1388329756,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388329756",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Europe",
+   "revision": 1389195009,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389195009",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Mathematics",
+   "revision": 1389728617,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389728617",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Prime number",
+   "revision": 1389647489,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389647489",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Pi",
+   "revision": 1388340227,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388340227",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Calculus",
+   "revision": 1376334098,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1376334098",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Statistics",
+   "revision": 1387485424,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1387485424",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Probability theory",
+   "revision": 1389140522,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389140522",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Cryptography",
+   "revision": 1386171432,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1386171432",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Music",
+   "revision": 1386841025,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1386841025",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Film",
+   "revision": 1390052777,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390052777",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Photography",
+   "revision": 1390059653,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390059653",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Architecture",
+   "revision": 1389131780,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389131780",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Industrial design",
+   "revision": 1389922612,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389922612",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Typography",
+   "revision": 1384007042,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1384007042",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Printing press",
+   "revision": 1389929880,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389929880",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Telephone",
+   "revision": 1385806053,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1385806053",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Television",
+   "revision": 1389637446,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389637446",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Radio",
+   "revision": 1388709490,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388709490",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Rail transport",
+   "revision": 1389265853,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389265853",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Aviation",
+   "revision": 1388855957,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1388855957",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Car",
+   "revision": 1389402094,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389402094",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Electric vehicle",
+   "revision": 1390242236,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390242236",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Bicycle",
+   "revision": 1389380190,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Coffee",
+   "revision": 1390042361,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Tea",
+   "revision": 1389614275,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389614275",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Rice",
+   "revision": 1389563191,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389563191",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Football",
+   "revision": 1389127612,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389127612",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Olympic Games",
+   "revision": 1389079198,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1389079198",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "title": "Chess",
+   "revision": 1390153578,
+   "url": "https://en.wikipedia.org/w/index.php?oldid=1390153578",
+   "author": "Wikipedia contributors",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+ ]
+}

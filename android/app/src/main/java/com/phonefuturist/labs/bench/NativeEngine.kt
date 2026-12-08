@@ -27,4 +27,7 @@ object NativeEngine {
     external fun wikiSingle(buf: java.nio.ByteBuffer, len: Int, expected: Int): Double
     /** [threads] runs at once over the same text. Wall ms; negative when any checksum is wrong. */
     external fun wikiParallel(buf: java.nio.ByteBuffer, len: Int, expected: Int, threads: Int): Double
+    /** Navigation test over the road graph in [buf] (direct). ms; negative when the checksum isn't [expected]. */
+    external fun mapSingle(buf: java.nio.ByteBuffer, len: Int, expected: Int): Double
+    external fun mapParallel(buf: java.nio.ByteBuffer, len: Int, expected: Int, threads: Int): Double
 }
