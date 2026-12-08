@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonefuturist.labs.device.DeviceReader
+import com.phonefuturist.labs.fingerprint.LabStore
+import com.phonefuturist.labs.fingerprint.addThermalSession
 import com.phonefuturist.labs.shared.Reading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -117,13 +119,13 @@ class ThrottleViewModel(app: Application) : AndroidViewModel(app) {
             set(v) {
                 flow.value = v
                 // Keep the latest finished run for the Silicon Fingerprint.
-                if (v is ThrottleState.Done) summarize(v.samples)?.let { sum ->
+                if (v is ThrottleState.Done) summarize(v.samples)?.let { sum: ThrottleSummary ->
                     val temps = v.samples.mapNotNull { it.batteryC }
                     val app = getApplication<Application>()
                     com.phonefuturist.labs.fingerprint.LabStore.saveThrottle(app, com.phonefuturist.labs.fingerprint.LabStore.Throttle(
                         v.minutes, sum.stability, if (temps.size >= 2) temps.last() - temps.first() else null, System.currentTimeMillis()))
                     // And the full session for Thermal Intelligence.
-                    com.phonefuturist.labs.fingerprint.LabStore.addThermalSession(app, com.phonefuturist.labs.fingerprint.ThermalSession.of(v.minutes, v.samples, v.recovery))
+                    LabStore.addThermalSession(app, com.phonefuturist.labs.fingerprint.ThermalSession.of(v.minutes, v.samples, v.recovery))
                 }
             }
     }
