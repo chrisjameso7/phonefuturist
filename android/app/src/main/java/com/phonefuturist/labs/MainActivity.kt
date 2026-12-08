@@ -59,16 +59,14 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
-    /** phonefuturistlabs://auth?code=… from Google sign-in on the website. */
+    /** phonefuturistlabs://auth?code=… from Google sign-in in the browser or the sign-up confirmation email. */
     private fun handleLink(intent: Intent?) {
         if (intent != null && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
             intent.getStringExtra("pf.screen")?.let { AuthLinks.openScreen.value = it }
         val uri = intent?.data ?: return
         if (uri.scheme == "phonefuturistlabs" && uri.host == "auth") {
-            uri.getQueryParameter("code")?.takeIf { it.length in 10..4096 }?.let {
-                AuthLinks.code.value = it
-                AuthLinks.openAccount.value = true
-            }
+            uri.getQueryParameter("code")?.takeIf { it.length in 10..4096 }?.let { AuthLinks.code.value = it }
+            AuthLinks.openAccount.value = true
         }
     }
 }

@@ -78,7 +78,8 @@ class AccountRepository private constructor(private val context: Context) {
     }
 
     suspend fun signUp(email: String, password: String): Result {
-        val (code, o) = call("signup", JSONObject().put("email", email).put("password", password))
+        // The confirmation email returns to the app (PKCE), which then signs straight in.
+        val (code, o) = call("signup", JSONObject().put("email", email).put("password", password).put("challenge", newPkce()))
         if (code !in 200..299) return error(o)
         if (o.optBoolean("confirmEmail")) return Result.ConfirmEmail
         return parse(o)?.let { save(it); Result.Ok } ?: Result.ConfirmEmail
@@ -114,21 +115,71 @@ class AccountRepository private constructor(private val context: Context) {
         return if (code in 200..299) { save(null); Result.Ok } else error(o)
     }
 
-    // ---- Google, through the website with PKCE
+    // ---- Google
 
-    fun startGoogle(activityContext: Context) {
+    /** The Google web client ID from the website; null when Google sign-in isn't set up there. */
+    private suspend fun googleClientId(): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = URL("$SITE/api/app/auth/config").openConnection() as HttpURLConnection
+            conn.connectTimeout = 10_000; conn.readTimeout = 10_000
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            conn.disconnect()
+            JSONObject(text).optString("googleClientId").takeIf { it.endsWith(".apps.googleusercontent.com") }
+        }.getOrNull()
+    }
+
+    sealed interface GoogleStart {
+        data class Done(val result: Result) : GoogleStart
+        /** No Google account on the phone or the picker isn't available: use the browser. */
+        data object UseBrowser : GoogleStart
+        data object Cancelled : GoogleStart
+    }
+
+    /**
+     * Google sign-in inside the app with Android's account picker (Credential Manager). Google
+     * returns an ID token for a fresh nonce; the website trades it for a PhoneFuturist session.
+     */
+    suspend fun googleInApp(activity: android.app.Activity): GoogleStart {
+        val clientId = googleClientId() ?: return GoogleStart.UseBrowser
+        val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        val hashed = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
+        val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).setNonce(hashed).build()
+        val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val credential = try {
+            androidx.credentials.CredentialManager.create(activity).getCredential(activity, request).credential
+        } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+            return GoogleStart.Cancelled
+        } catch (e: androidx.credentials.exceptions.GetCredentialException) {
+            return GoogleStart.UseBrowser
+        }
+        val token = runCatching {
+            com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
+        }.getOrNull() ?: return GoogleStart.UseBrowser
+        val (code, o) = call("idtoken", JSONObject().put("idToken", token).put("nonce", raw))
+        return GoogleStart.Done(parse(o)?.takeIf { code in 200..299 }?.let { save(it); Result.Ok } ?: error(o))
+    }
+
+    private fun newPkce(): String {
         val bytes = ByteArray(48).also { SecureRandom().nextBytes(it) }
         val verifier = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
-        val challenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         prefs.edit().putString("pkce", verifier).apply()
+        return Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+    }
+
+    /** Fallback: Google in a browser tab, returning to the app through phonefuturistlabs://auth. */
+    fun startGoogle(activityContext: Context) {
+        val challenge = newPkce()
         CustomTabsIntent.Builder().build().launchUrl(activityContext, Uri.parse("$SITE/api/app/auth/google?challenge=$challenge"))
     }
 
-    /** Called with the phonefuturistlabs://auth?code=… link the website sends back. */
-    suspend fun finishGoogle(code: String): Result {
-        val verifier = prefs.getString("pkce", null) ?: return Result.Error("Start Google sign-in again.")
-        prefs.edit().remove("pkce").apply()
+    /**
+     * Called with the phonefuturistlabs://auth?code=… link: from Google in the browser, or from
+     * the confirmation email after creating an account in the app. Both hold this app's PKCE verifier.
+     */
+    suspend fun finishLink(code: String): Result {
+        val verifier = prefs.getString("pkce", null) ?: return Result.Error("This link was opened on another phone or has expired. Sign in again.")
         val (status, o) = call("exchange", JSONObject().put("code", code).put("verifier", verifier))
+        if (status in 200..299) prefs.edit().remove("pkce").apply()
         return parse(o)?.takeIf { status in 200..299 }?.let { save(it); Result.Ok } ?: error(o)
     }
 

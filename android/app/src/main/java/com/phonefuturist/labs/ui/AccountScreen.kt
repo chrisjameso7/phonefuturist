@@ -29,6 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +45,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
     val session by vm.session.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val code by AuthLinks.code.collectAsStateWithLifecycle()
-    LaunchedEffect(code) { code?.let { AuthLinks.code.value = null; vm.finishGoogle(it) } }
+    LaunchedEffect(code) { code?.let { AuthLinks.code.value = null; vm.finishLink(it) } }
     val context = LocalContext.current
 
     Column(
@@ -77,6 +80,14 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
             var password by rememberSaveable { mutableStateOf("") }
             Text("Optional. Keeps your posted results and, later, Pro.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            PillButton("Continue with Google", Modifier.fillMaxWidth(), primary = false, enabled = !ui.busy) {
+                (context as? android.app.Activity)?.let { vm.google(it) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
+                Text("or with email", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
+            }
             Segmented(listOf("Sign in", "Create account"), mode, { mode = it; vm.clearMessage() }, height = 52.dp)
             OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
