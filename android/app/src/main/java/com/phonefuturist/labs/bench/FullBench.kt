@@ -55,7 +55,11 @@ data class FullResult(
     val photosMissing: Boolean,
     val durationS: Int,
     val warnings: List<String>,
-)
+    val timestamp: Long = System.currentTimeMillis(),
+    val charging: Boolean = false,
+) {
+    fun single(id: String) = tests.firstOrNull { it.id == id }?.single
+}
 
 sealed interface FullState {
     data object Idle : FullState
@@ -175,6 +179,7 @@ class FullBenchRunner(private val context: Context) {
             photosMissing = photos == null,
             durationS = ((System.currentTimeMillis() - t0) / 1000).toInt(),
             warnings = warnings,
+            charging = BenchRunner(context).charging(),
         )
     }
 }
@@ -209,5 +214,23 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() { cancel = true }
-    fun reset() { if (_state.value !is FullState.Running) _state.value = FullState.Idle }
+    fun reset() { if (_state.value !is FullState.Running) { _state.value = FullState.Idle; _post.value = PostState.Idle } }
+
+    private val poster = ResultPoster(app)
+    private val _post = MutableStateFlow<PostState>(PostState.Idle)
+    val post: StateFlow<PostState> = _post
+
+    /** Posts the result to the PF Bench Full board (photo test needed for it to count). */
+    fun postResult(r: FullResult) {
+        if (_post.value == PostState.Posting) return
+        _post.value = PostState.Posting
+        viewModelScope.launch {
+            val outcome = poster.postTest(
+                "full", FullScoring.VERSION, r.timestamp,
+                listOf("multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"), "photo" to r.single("photo")),
+                complete = !r.photosMissing, charging = r.charging,
+            )
+            _post.value = PostState.Done(outcome)
+        }
+    }
 }

@@ -92,6 +92,63 @@ class ResultPoster(private val context: Context) {
             }.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
         }
     }
+
+    /** Posts a PF Bench Full or PF Volume result. [scores] are in the order the website hashes them. */
+    suspend fun postTest(test: String, version: String, timestamp: Long, scores: List<Pair<String, Int?>>, complete: Boolean, charging: Boolean): Outcome {
+        val id = installId()
+        val canonical = (listOf(test, version, id, timestamp.toString()) + scores.map { it.second?.toString() ?: "" }).joinToString("|")
+        val token = integrityToken(nonce(canonical))
+        val p = DeviceReader(context).profile()
+        val body = JSONObject().apply {
+            put("test", test); put("version", version); put("installId", id); put("timestamp", timestamp)
+            put("device", "${p.maker} ${p.model}")
+            put("modelCode", p.model)
+            put("chip", (p.chip as? Reading.Available)?.value ?: JSONObject.NULL)
+            put("formFactor", p.formFactor.name.lowercase())
+            put("scores", JSONObject().apply { scores.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) } })
+            put("complete", complete); put("charging", charging)
+            put("integrityToken", token ?: JSONObject.NULL)
+        }.toString()
+        val auth = AccountRepository.get(context).accessToken()
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = (URL("$SITE/api/labs/app-tests").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"; connectTimeout = 15_000; readTimeout = 20_000; doOutput = true
+                    setRequestProperty("content-type", "application/json")
+                    auth?.let { setRequestProperty("authorization", "Bearer $it") }
+                }
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val code = conn.responseCode
+                val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}"
+                conn.disconnect()
+                val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+                if (code in 200..299) Outcome.Posted(json.optBoolean("counted", false), json.optString("integrity") == "verified")
+                else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
+            }.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
+        }
+    }
+}
+
+/** A PF Bench Full or PF Volume board row: a = headline score, b = second score. */
+data class TestBoardRow(val device: String, val modelCode: String?, val chip: String?, val runs: Int, val a: Int, val b: Int)
+
+suspend fun fetchTestBoard(test: String, form: String): Result<List<TestBoardRow>> = withContext(Dispatchers.IO) {
+    runCatching {
+        val conn = URL("$SITE/api/labs/app-tests?test=$test&form=$form").openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+        val text = conn.inputStream.bufferedReader().use { it.readText() }
+        conn.disconnect()
+        val arr = JSONObject(text).getJSONArray("results")
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            TestBoardRow(
+                device = o.optString("device_label"),
+                modelCode = if (o.isNull("model_code")) null else o.getString("model_code"),
+                chip = if (o.isNull("chip")) null else o.getString("chip"),
+                runs = o.optInt("runs"), a = o.optInt("score_a"), b = o.optInt("score_b"),
+            )
+        }
+    }
 }
 
 data class BoardRow(val device: String, val modelCode: String?, val chip: String?, val runs: Int, val singleCore: Int, val multiCore: Int, val gpu: Int?, val memory: Int?, val storage: Int?, val overall: Int)

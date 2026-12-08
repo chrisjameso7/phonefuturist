@@ -104,6 +104,16 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 item { FullHero(s.result) }
                 item { ShareButton { info -> fullShareSpec(s.result, info) } }
                 item {
+                    val r = s.result
+                    val post by vm.post.collectAsState()
+                    val reason = when {
+                        r.photosMissing -> "Runs without the photo test don't count on the board."
+                        r.charging -> "The charger is plugged in. Runs on a charger don't count on the leaderboard."
+                        else -> null
+                    }
+                    PostResultCard(reason, post) { vm.postResult(r) }
+                }
+                item {
                     Card(Modifier.fillMaxWidth()) {
                         Column {
                             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {

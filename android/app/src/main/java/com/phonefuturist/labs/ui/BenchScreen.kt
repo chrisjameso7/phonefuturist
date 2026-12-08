@@ -203,7 +203,7 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
 private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onClose: () -> Unit) {
     item { ScoreHero(r) }
     item { ShareButton { info -> benchShareSpec(r, info) } }
-    item { PostCard(r, post, onPost) }
+    item { PostResultCard(AppPost.boardReason(r.charging, r.coverage), post, onPost) }
     item {
         Card(Modifier.fillMaxWidth()) {
             Column {
@@ -318,8 +318,7 @@ private fun ScoreHero(r: BenchResult) {
 }
 
 @Composable
-private fun PostCard(r: BenchResult, post: PostState, onPost: () -> Unit) {
-    val reason = AppPost.boardReason(r.charging, r.coverage)
+fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Leaderboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
