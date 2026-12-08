@@ -1,0 +1,61 @@
+---
+import Page from '../../layouts/Page.astro';
+export const prerender = false;
+---
+<Page title="Reset password" privatePage>
+  <h1>Set a new password.</h1>
+  <p class="notice" data-reset-status role="status" hidden></p>
+  <form class="panel stack" data-reset-form hidden>
+    <label>New password
+      <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+    </label>
+    <label>Repeat it
+      <input type="password" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required />
+    </label>
+    <button>Save new password</button>
+  </form>
+  <p data-reset-done hidden>Your password is changed. Go back to PF Labs and sign in with it.</p>
+</Page>
+
+<script>
+  // The email link puts its token after the # (only the browser sees it). Read it, then wipe it
+  // from the address bar so it isn't left in history.
+  const params = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  const status = document.querySelector<HTMLElement>('[data-reset-status]')!;
+  const form = document.querySelector<HTMLFormElement>('[data-reset-form]')!;
+  const done = document.querySelector<HTMLElement>('[data-reset-done]')!;
+  const show = (text: string, error = true) => { status.textContent = text; status.hidden = false; status.classList.toggle('error', error); };
+
+  const token = params.get('access_token');
+  if (params.get('error_code') === 'otp_expired' || params.get('error')) {
+    show('This reset link has expired or was already used. In PF Labs, tap "Forgot password?" again for a new one.');
+  } else if (!token || params.get('type') !== 'recovery') {
+    show('Open this page from the reset link in your email. In PF Labs, tap "Forgot password?" to get one.');
+  } else {
+    form.hidden = false;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const password = String(data.get('password') ?? '');
+      if (password.length < 8 || password.length > 128) return show('Use a password with 8 to 128 characters.');
+      if (password !== data.get('confirm')) return show('The two passwords don’t match.');
+      const button = form.querySelector('button')!;
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/app/auth/password', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ accessToken: token, password }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) { form.hidden = true; status.hidden = true; done.hidden = false; }
+        else show(body.error ?? 'Could not change the password. Try again.');
+      } catch {
+        show('Couldn’t reach PhoneFuturist. Check your connection and try again.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
