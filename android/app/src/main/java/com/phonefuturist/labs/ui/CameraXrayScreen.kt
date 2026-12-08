@@ -105,7 +105,7 @@ fun CameraXrayScreen() {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Camera X-ray", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                Text("Beta · How much your camera app changes a photo: sharpening, noise reduction, tone mapping and colour. Photos stay on your phone.",
+                Text("Beta · How much your camera app changes a photo.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -115,9 +115,9 @@ fun CameraXrayScreen() {
                 Card(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(
-                            "1. Rest your phone on a table or against something solid, pointed at a detailed, well-lit scene: text, fabric, leaves or brickwork.",
+                            "1. Rest the phone on something solid, facing a detailed, well-lit scene.",
                             "2. PF Labs takes a clean shot with as much processing switched off as your phone allows.",
-                            "3. Choose a zoom: 1× tests the main camera; 0.5× and 2× or more test the ultra-wide and telephoto when your phone lets apps use them.",
+                            "3. Pick a zoom. 1× is the main camera.",
                             "4. Your normal camera app opens. Take the same shot without moving the phone, at the same zoom.",
                             "5. PF Labs compares the two.",
                         ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -204,7 +204,7 @@ fun CameraXrayScreen() {
                     }
                 }
                 item {
-                    Text("Beta. Scores compare whole-image statistics of the two photos, so moving the phone, a different zoom or a changing scene skews them. Some phones never fully switch processing off, and makers can treat the clean shot differently too. Clean ${r.cleanSize} · camera app ${r.stockSize}.",
+                    Text("Beta. Keep the phone still and the zoom the same. Clean ${r.cleanSize} · camera app ${r.stockSize}.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 item { Button(onClick = { result = null; step = XrayStep.Intro }, modifier = Modifier.fillMaxWidth()) { Text("Test again") } }
@@ -257,7 +257,7 @@ private fun CleanCapture(onCaptured: (Bitmap, Float) -> Unit, fail: (String) -> 
             Card(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Clean shot", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Rest the phone so it can't move, point it at a detailed scene, pick a zoom, then tap.", style = MaterialTheme.typography.bodySmall,
+                    Text("Keep the phone still, pick a zoom, then tap.", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // Zoom steps the phone allows apps to use. On many phones these switch to the ultra-wide or telephoto lens.
                     val steps = listOf(range.start, 1f, 2f, 3f, 5f, 10f).filter { it >= range.start && it <= range.endInclusive }.distinct()

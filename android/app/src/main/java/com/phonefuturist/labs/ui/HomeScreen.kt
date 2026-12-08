@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
 import androidx.compose.material.icons.rounded.Waves
@@ -60,6 +61,7 @@ val tools = listOf(
     Tool("Battery and charging", "Watts, charging curve, drain", Icons.Rounded.BatteryChargingFull, Screen.Battery),
     Tool("Camera X-ray", "How much your camera app processes photos", Icons.Rounded.CameraAlt, Screen.Camera),
     Tool("PF Volume", "Fractal GPU stress test", Icons.Rounded.Waves, Screen.Volume),
+    Tool("Display Laboratory", "Frame rate, grayscale, colour, uniformity", Icons.Rounded.Tune, Screen.DisplayLab),
     Tool("Display tests", "Pixels, uniformity, banding, motion", Icons.Rounded.Monitor, Screen.Display),
     Tool("Network", "Speed test, Wi-Fi and signal", Icons.Rounded.NetworkCheck, Screen.Network),
     Tool("Silicon Atlas", "Chips, efficiency curves and sourced specs", Icons.Rounded.Public, Screen.Atlas),

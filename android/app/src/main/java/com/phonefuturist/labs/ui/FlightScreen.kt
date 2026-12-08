@@ -74,7 +74,7 @@ fun FlightScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Flight Recorder", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Every PF Bench, PF Bench Full, PF Volume and throttling run is recorded once a second: clock speeds per cluster, battery temperature, power, level and Android's thermal status, on one timeline.",
+                    "Every run, second by second.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -136,7 +136,7 @@ private fun FlightDetail(f: Flight, onBack: () -> Unit, onDelete: () -> Unit) {
         item {
             GlassHero(Modifier.fillMaxWidth()) {
                 if (at == null) {
-                    Text("Drag across any chart to read every value at that moment.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text("Drag across a chart to read values.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 } else {
                     val stage = f.marks.lastOrNull { it.t <= at.t }?.label
                     androidx.compose.material3.Text(duration(at.t) + (stage?.let { " · " + I18n.t(it) } ?: ""), fontWeight = FontWeight.SemiBold)
@@ -189,7 +189,7 @@ private fun FlightDetail(f: Flight, onBack: () -> Unit, onDelete: () -> Unit) {
         }
         item {
             Text(
-                "Recorded once a second from what Android exposes. Android has no chip heat map, so temperature is the battery's. Values a phone hides are left blank, never estimated.",
+                "",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }

@@ -81,7 +81,7 @@ fun FingerprintScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Silicon Fingerprint", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "Your phone as a shape across eight dimensions, built from your own test results instead of one number.",
+                    "Your phone across eight dimensions.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -116,7 +116,7 @@ fun FingerprintScreen() {
         }
         item {
             Text(
-                "Scores use 1,000 as the reference phone; consistency, sustained and thermal are percentages. Thermal uses the battery temperature, because Android doesn't share chip temperatures.",
+                "",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -191,11 +191,11 @@ private fun NormalCard(bench: com.phonefuturist.labs.bench.BenchResult?, model: 
             Text("Is my phone normal?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             val row = model?.getOrNull()
             when {
-                bench == null -> Text("Run PF Bench first, then come back to compare with other phones of the same model.",
+                bench == null -> Text("Run PF Bench first.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 model == null -> Text("Loading the leaderboard…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 model.isFailure -> Text("Couldn't load the leaderboard.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                row == null -> Text("No one else has posted this model yet. Post your PF Bench result to start its median.",
+                row == null -> Text("No other results for this model yet.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 else -> {
                     val parts = listOfNotNull(
@@ -225,12 +225,12 @@ private fun NormalCard(bench: com.phonefuturist.labs.bench.BenchResult?, model: 
                         }
                     }
                     Text(
-                        tr("Compared with the median of {0} results for this model.", row.runs) +
-                            if (row.runs < 3) " " + I18n.t("That's only a few results, so treat it as rough.") else "",
+                        tr("Median of {0} results.", row.runs) +
+                            if (row.runs < 3) " " + I18n.t("Few results so far.") else "",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     if (worst < -0.10) Text(
-                        "Common causes: heat, battery saver, a low battery, apps working in the background, or a run on the charger. Let it cool, close other apps and run PF Bench again.",
+                        "Usual causes: heat, battery saver, low battery, background apps or the charger.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
