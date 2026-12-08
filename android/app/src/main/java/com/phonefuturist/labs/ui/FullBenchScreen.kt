@@ -60,7 +60,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PageHeader("PF Bench Full")
                 Text(
-                    "Game physics, text and data, 12 MP photo editing. 3 to 5 minutes.",
+                    "Physics, text, Wikipedia search, documents, 12 MP photos on CPU and GPU. 4 to 6 minutes.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -70,7 +70,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Test data not installed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The photo test needs the Play Store version.",
+                        "The photo, GPU and Wikipedia tests need the Play Store version.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
