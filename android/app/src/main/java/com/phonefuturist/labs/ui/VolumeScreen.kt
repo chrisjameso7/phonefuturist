@@ -198,7 +198,7 @@ fun VolumeScreen() {
             }
             return@LazyColumn
         }
-        item { VolumeHero(hero, Modifier.fillMaxWidth().aspectRatio(1.32f)) { MonoCaps("Ray-marched fractal · OpenGL ES 3", color = Color(0xFFC4CED5)) } }
+        item { VolumeHero(hero, Modifier.fillMaxWidth().aspectRatio(1.32f)) { MonoCaps("Ray-marched fractal · GLES 3", color = Color(0xFFC4CED5)) } }
         item { Segmented(listOf("Quick · 60 s", "Stress · 20 min"), if (stress) 1 else 0, { stress = it == 1 }) }
         if (stress) LEVELS.forEachIndexed { i, l ->
             item { OptionRow(l.name, l.spec, selected = i == levelIndex, onClick = { levelIndex = i }) }

@@ -65,7 +65,14 @@ fun PageHeader(title: String, modifier: Modifier = Modifier, tag: String? = null
     val back = LocalBack.current
     Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (back != null) CircleButton(Icons.AutoMirrored.Rounded.ArrowBackIos, I18n.t("Back"), onClick = back, iconSize = 18.dp, iconOffset = 3.dp)
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Long titles step down a size so they stay on one line next to the back button.
+        val shown = I18n.t(title)
+        val style = when {
+            shown.length <= 13 -> MaterialTheme.typography.headlineLarge
+            shown.length <= 18 -> MaterialTheme.typography.headlineMedium
+            else -> MaterialTheme.typography.headlineSmall
+        }
+        Text(title, Modifier.weight(1f), style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (tag != null) Tag(tag)
         if (step != null) MonoCaps(step, color = MaterialTheme.colorScheme.secondary)
     }
