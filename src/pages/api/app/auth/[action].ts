@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { settings } from '../../../../lib/supabase';
 import { json, smallJson } from '../../../../lib/labs/http';
 import { bearer, credentials, sessionJson, validChallenge, validVerifier } from '../../../../lib/app-auth';
+import { validPassword } from '../../../../lib/security';
 
 export const prerender = false;
 
@@ -81,9 +82,30 @@ export const POST: APIRoute = async ({ params, request }) => {
     if (!c) return json({ error: 'Account services unavailable.' }, 503);
     const email = typeof body.email === 'string' ? body.email.trim() : '';
     if (!email || email.length > 254 || !email.includes('@')) return json({ error: 'Enter a valid email address.' }, 400);
-    await c.supabase.auth.resetPasswordForEmail(email, { redirectTo: `${c.config.origin}/auth/callback?next=/account/password` });
+    await c.supabase.auth.resetPasswordForEmail(email, { redirectTo: `${c.config.origin}/auth/reset` });
     // Same answer whether or not the account exists.
     return json({ ok: true });
+  }
+
+  // New password from the reset page (/auth/reset), using the token from the email link.
+  if (action === 'password') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const token = body.accessToken, password = body.password;
+    if (typeof token !== 'string' || token.length < 20 || token.length > 4096) return json({ error: 'This reset link is invalid. Request a new one from the app.' }, 400);
+    if (typeof password !== 'string' || !validPassword(password)) return json({ error: 'Use a password with 8 to 128 characters.' }, 400);
+    const res = await fetch(new URL('/auth/v1/user', c.config.url), {
+      method: 'PUT',
+      headers: { apikey: c.config.key, authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    if (res.ok) return json({ ok: true });
+    const err = await res.json().catch(() => ({})) as { error_code?: string; code?: string };
+    const code = err.error_code ?? err.code;
+    if (res.status === 401 || res.status === 403 || code === 'bad_jwt' || code === 'session_not_found') return json({ error: 'This reset link has expired. Request a new one from the app.' }, 400);
+    if (code === 'same_password') return json({ error: 'Choose a password different from your old one.' }, 400);
+    if (code === 'weak_password') return json({ error: 'Choose a stronger password.' }, 400);
+    return json({ error: 'Could not change the password. Try again.' }, 400);
   }
 
   if (action === 'exchange') {
