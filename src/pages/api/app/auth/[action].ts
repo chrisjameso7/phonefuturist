@@ -30,9 +30,14 @@ const MESSAGES: Record<string, string> = {
 };
 const authError = (e: { code?: string } | null, fallback: string) => json({ error: (e?.code && MESSAGES[e.code]) || fallback }, 400);
 
-/** Google OAuth web client ID (public). Set GOOGLE_WEB_CLIENT_ID on the Worker to turn on in-app Google sign-in. */
+/**
+ * Google OAuth web client of the PhoneFuturist Google Cloud project (public: Google shows it at
+ * every sign-in). It's also the client set on Supabase's Google provider. GOOGLE_WEB_CLIENT_ID
+ * on the Worker overrides it.
+ */
+const GOOGLE_WEB_CLIENT_ID = '1068958245853-3plr4islsoh5h119oallrreeqr3e808k.apps.googleusercontent.com';
 function googleClientId(): string | null {
-  const v = (env as Record<string, unknown>).GOOGLE_WEB_CLIENT_ID;
+  const v = (env as Record<string, unknown>).GOOGLE_WEB_CLIENT_ID ?? GOOGLE_WEB_CLIENT_ID;
   return typeof v === 'string' && /^[0-9a-z-]+\.apps\.googleusercontent\.com$/.test(v) ? v : null;
 }
 
