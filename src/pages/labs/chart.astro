@@ -1,0 +1,47 @@
+---
+// PF Labs camera chart: a black square tilted 5° on white, for the app's slanted-edge sharpness
+// test (Camera Lab → Sharpness and noise). Standalone page with no site chrome, so it can fill a
+// laptop screen or print on one sheet.
+export const prerender = true;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light only" />
+    <title>PF Labs camera chart</title>
+    <style>
+      @page { size: A4 landscape; margin: 0; }
+      html, body { margin: 0; height: 100%; background: #fff; color: #222; font: 14px/1.4 system-ui, sans-serif; }
+      main { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; }
+      svg { width: 100vw; height: 100vh; display: block; }
+      .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 16px; justify-content: center; align-items: center; padding: 10px; background: rgba(255,255,255,.92); }
+      .bar button { font: inherit; padding: 8px 16px; border-radius: 999px; border: 1px solid #222; background: #fff; cursor: pointer; }
+      .bar span { color: #666; }
+      :fullscreen .bar { display: none; }
+      @media print { .bar { display: none; } svg { width: 297mm; height: 210mm; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Black square tilted five degrees on white">
+        <rect width="1600" height="1000" fill="#fff" />
+        <rect x="590" y="290" width="420" height="420" fill="#111" transform="rotate(5 800 500)" />
+        <!-- Corner marks, to frame the chart straight on. -->
+        <g stroke="#111" stroke-width="6" fill="none">
+          <path d="M80 140 V80 H140" /><path d="M1460 80 H1520 V140" />
+          <path d="M80 860 V920 H140" /><path d="M1460 920 H1520 V860" />
+        </g>
+      </svg>
+    </main>
+    <div class="bar">
+      <button id="fs" type="button">Full screen</button>
+      <span>Full brightness, phone level and square on. Or print at 100% on A4.</span>
+    </div>
+    <script>
+      document.getElementById('fs')?.addEventListener('click', () => document.documentElement.requestFullscreen?.());
+    </script>
+  </body>
+</html>
