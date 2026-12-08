@@ -202,8 +202,9 @@ fun InfoRow(label: String, value: String, divider: Boolean = true, valueColor: C
     Column {
         if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = valueColor, textAlign = TextAlign.End)
+            Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The value can wrap but never squeezes the label below its own width.
+            Text(value, Modifier.weight(1.3f, fill = false), style = MaterialTheme.typography.bodyLarge, color = valueColor, textAlign = TextAlign.End)
         }
     }
 }

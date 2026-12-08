@@ -178,8 +178,11 @@ private suspend fun awaitStreaming(view: PreviewView, timeoutMs: Long = 8000): B
     return false
 }
 
-/** Takes one photo; returns (tap → exposure start or null, tap → image ready) in ms. */
+/** Takes one photo; returns (tap → exposure start or null, tap → image ready) in ms, or -1 if it failed or took over 15 s. */
 private suspend fun timedShot(capture: ImageCapture, context: android.content.Context, keep: ((ImageProxy) -> Unit)? = null): Pair<Double?, Double> =
+    kotlinx.coroutines.withTimeoutOrNull(15_000) { shot(capture, context, keep) } ?: (null to -1.0)
+
+private suspend fun shot(capture: ImageCapture, context: android.content.Context, keep: ((ImageProxy) -> Unit)?): Pair<Double?, Double> =
     suspendCancellableCoroutine { c ->
         val t0 = SystemClock.elapsedRealtimeNanos()
         var started: Double? = null
@@ -376,7 +379,7 @@ fun CameraVideoScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Video test") }
         item {
-            PreviewCard(view, 9f / 16f) {
+            PreviewCard(view) {
                 seconds?.let { s ->
                     MonoCaps(tr("Recording · {0} s", s), Modifier.align(Alignment.TopStart).padding(14.dp), color = Color(0xFFFF6B6B))
                 }
