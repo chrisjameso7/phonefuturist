@@ -86,9 +86,9 @@ fun VolumeScreen() {
         }
         result?.let { r ->
             item {
-                ShareButton { device, chip ->
+                ShareButton { info ->
                     ShareSpec(
-                        test = "PF Volume", device = device, chip = chip,
+                        test = "PF Volume", device = info.displayName, chip = info.chip, system = "${info.modelId} · ${info.summary()}",
                         hero = ShareScore("PF Volume score", r.score()),
                         scores = listOf(
                             ShareScore("Stability %", Math.round(r.stability() * 100)),

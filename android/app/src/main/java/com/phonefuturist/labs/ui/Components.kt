@@ -1,5 +1,8 @@
 package com.phonefuturist.labs.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Download
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -8,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
@@ -120,16 +124,44 @@ fun Tag(text: String) {
     )
 }
 
-/** Opens the share sheet with a result card (see share/ShareCard.kt). */
+/** Share and Save buttons for a result card (see share/ShareCard.kt). */
 @Composable
-fun ShareButton(spec: (device: String, chip: String?) -> com.phonefuturist.labs.share.ShareSpec) {
+fun ShareButton(spec: (com.phonefuturist.labs.device.SystemInfo) -> com.phonefuturist.labs.share.ShareSpec) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val profile = remember { com.phonefuturist.labs.device.DeviceReader(context).profile() }
-    androidx.compose.material3.FilledTonalButton(
-        onClick = { com.phonefuturist.labs.share.ShareCard.share(context, spec("${profile.maker} ${profile.model}", (profile.chip as? Reading.Available)?.value)) },
-        modifier = Modifier.fillMaxWidth().height(52.dp),
-    ) {
-        Icon(androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-        Text("Share result", Modifier.padding(start = 10.dp), fontWeight = FontWeight.SemiBold)
+    val info = rememberSystemInfo()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    val save: () -> Unit = {
+        scope.launch {
+            saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.phonefuturist.labs.share.ShareCard.save(context, spec(info)) }
+        }
+    }
+    // Android 8 and 9 need the storage permission to save into the gallery.
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) save() else saved = false }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { com.phonefuturist.labs.share.ShareCard.share(context, spec(info)) },
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text("Share result", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    if (android.os.Build.VERSION.SDK_INT < 29) permission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) else save()
+                },
+                modifier = Modifier.weight(1f).height(52.dp),
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text("Save image", Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        saved?.let {
+            Text(if (it) "Saved to your gallery in Pictures/PF Labs." else "Couldn't save the image.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
