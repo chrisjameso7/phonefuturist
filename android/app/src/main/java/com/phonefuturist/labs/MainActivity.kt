@@ -37,6 +37,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Language changes (from the app or Android settings) no longer restart the activity: redraw in place. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.phonefuturist.labs.i18n.I18n.init(this)
+    }
+
     override fun onResume() {
         super.onResume()
         AppUpdates.check()
