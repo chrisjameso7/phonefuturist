@@ -75,14 +75,35 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
                 dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
             )
         } else {
+            val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+            val sent = ui.checkEmail
+            if (sent != null) {
+                // After creating an account: one clear next step instead of a message under the form.
+                Panel {
+                    Text("Check your email", style = MaterialTheme.typography.titleLarge)
+                    Text(com.phonefuturist.labs.i18n.tr("We sent a link to {0}. Open it on this phone and PF Labs signs you in.", sent),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    PillButton("Open email app", Modifier.fillMaxWidth()) {
+                        runCatching {
+                            context.startActivity(android.content.Intent.makeMainSelectorActivity(android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_EMAIL)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                    PillButton("Use a different email", Modifier.fillMaxWidth(), primary = false) { vm.clearMessage() }
+                    Text("No email after a few minutes? Check spam, or sign in if you already confirmed.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
             var mode by rememberSaveable { mutableStateOf(0) }
             var email by rememberSaveable { mutableStateOf("") }
             var password by rememberSaveable { mutableStateOf("") }
             Text("Optional. Keeps your posted results and, later, Pro.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            PillButton("Continue with Google", Modifier.fillMaxWidth(), primary = false, enabled = !ui.busy) {
+            PillButton(if (ui.busy && ui.source == "google") "Signing in…" else "Continue with Google", Modifier.fillMaxWidth(), primary = false, enabled = !ui.busy) {
+                keyboard?.hide()
                 (context as? android.app.Activity)?.let { vm.google(it) }
             }
+            if (ui.source == "google") ui.message?.let { AccountMessage(it, ui.error) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
                 Text("or with email", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -95,14 +116,15 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 supportingText = { if (mode == 1) Text("8 to 128 characters") })
             Button(
-                onClick = { if (mode == 0) vm.signIn(email, password) else vm.signUp(email, password) },
+                onClick = { keyboard?.hide(); if (mode == 0) vm.signIn(email, password) else vm.signUp(email, password) },
                 enabled = !ui.busy, modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(if (ui.busy) "Please wait…" else if (mode == 0) "Sign in" else "Create account", fontWeight = FontWeight.SemiBold) }
-            if (mode == 0) TextButton(onClick = { vm.recover(email) }) { Text("Forgot password?") }
+            if (ui.source == "email") ui.message?.let { AccountMessage(it, ui.error) }
+            if (mode == 0) TextButton(onClick = { keyboard?.hide(); vm.recover(email) }) { Text("Forgot password?") }
+            }
         }
-        ui.message?.let {
-            Text(it, color = if (ui.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium)
-        }
+        // Messages for a signed-in account (sign-out, delete) show here.
+        if (s != null) ui.message?.let { AccountMessage(it, ui.error) }
         TextButton(onClick = { open(Screen.Licences) }) { Text("Licences") }
         // Testers quote this in bug reports.
         Text(
@@ -110,4 +132,9 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )
     }
+}
+
+@Composable
+private fun AccountMessage(text: String, error: Boolean) {
+    Text(text, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium)
 }

@@ -131,7 +131,7 @@ class AccountRepository private constructor(private val context: Context) {
     sealed interface GoogleStart {
         data class Done(val result: Result) : GoogleStart
         /** No Google account on the phone or the picker isn't available: use the browser. */
-        data object UseBrowser : GoogleStart
+        data class UseBrowser(val reason: String) : GoogleStart
         data object Cancelled : GoogleStart
     }
 
@@ -140,7 +140,7 @@ class AccountRepository private constructor(private val context: Context) {
      * returns an ID token for a fresh nonce; the website trades it for a PhoneFuturist session.
      */
     suspend fun googleInApp(activity: android.app.Activity): GoogleStart {
-        val clientId = googleClientId() ?: return GoogleStart.UseBrowser
+        val clientId = googleClientId() ?: return GoogleStart.UseBrowser("no client id")
         val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val hashed = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
         val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).setNonce(hashed).build()
@@ -150,11 +150,11 @@ class AccountRepository private constructor(private val context: Context) {
         } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
             return GoogleStart.Cancelled
         } catch (e: androidx.credentials.exceptions.GetCredentialException) {
-            return GoogleStart.UseBrowser
+            return GoogleStart.UseBrowser(e.type + ": " + (e.errorMessage ?: ""))
         }
         val token = runCatching {
             com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
-        }.getOrNull() ?: return GoogleStart.UseBrowser
+        }.getOrNull() ?: return GoogleStart.UseBrowser("not a Google ID token")
         val (code, o) = call("idtoken", JSONObject().put("idToken", token).put("nonce", raw))
         return GoogleStart.Done(parse(o)?.takeIf { code in 200..299 }?.let { save(it); Result.Ok } ?: error(o))
     }
