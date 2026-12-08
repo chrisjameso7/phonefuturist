@@ -1,5 +1,11 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.bench.RECOVERY_REST_SEC
+
+import androidx.compose.ui.Alignment
+
+import androidx.compose.runtime.mutableStateOf
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,13 +55,15 @@ fun ThrottleScreen() {
     val vm: ThrottleViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val view = LocalView.current
-    DisposableEffect(state is ThrottleState.Running) {
-        view.keepScreenOn = state is ThrottleState.Running
+    val busy = state is ThrottleState.Running || state is ThrottleState.Recovering
+    DisposableEffect(busy) {
+        view.keepScreenOn = busy
         onDispose { view.keepScreenOn = false }
     }
     val context = LocalContext.current
     val warnings = remember { BenchRunner(context).warnings() }
     var pick by rememberSaveable { mutableIntStateOf(1) }
+    var recovery by rememberSaveable { mutableStateOf(true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -81,7 +89,15 @@ fun ThrottleScreen() {
                                 else "Your phone will get hot. Keep PF Labs open; the screen stays on.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                             )
-                            Button(onClick = { vm.start(DURATIONS[pick]) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start ${DURATIONS[pick]}-minute test", fontWeight = FontWeight.SemiBold) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Measure recovery", fontWeight = FontWeight.SemiBold)
+                                    Text("Rests 2 minutes afterwards, then checks how much speed comes back.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                }
+                                androidx.compose.material3.Switch(checked = recovery, onCheckedChange = { recovery = it })
+                            }
+                            Button(onClick = { vm.start(DURATIONS[pick], recovery) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start ${DURATIONS[pick]}-minute test", fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
@@ -96,6 +112,21 @@ fun ThrottleScreen() {
                             LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
                             summarize(s.samples)?.let { Text("Now at ${pct(it.finalShare)} of its best", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                             OutlinedButton(onClick = vm::stop, modifier = Modifier.fillMaxWidth()) { Text("Stop") }
+                        }
+                    }
+                }
+                charts(s.samples)
+            }
+            is ThrottleState.Recovering -> {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Cooling down", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("${s.secondsLeft / 60}:${"%02d".format(s.secondsLeft % 60)}", style = Mono.copy(fontSize = 22.sp))
+                            LinearProgressIndicator(progress = { 1f - s.secondsLeft / RECOVERY_REST_SEC.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
+                            Text("Leave the phone alone. After the rest, a 10-second burst checks how much speed comes back.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick = vm::stop, modifier = Modifier.fillMaxWidth()) { Text("Skip") }
                         }
                     }
                 }
@@ -128,6 +159,10 @@ fun ThrottleScreen() {
                             ReadingRow("Battery temperature", Reading.Available("${s.samples.first().batteryC?.let { "%.0f".format(it) } ?: "?"} → ${s.samples.last().batteryC?.let { "%.0f".format(it) } ?: "?"} °C"))
                             ReadingRow("Thermal status at the end", Reading.Available(s.samples.last().thermal ?: "Not reported"))
                             ReadingRow("Length", Reading.Available("${s.samples.size * 10 / 60} min ${s.samples.size * 10 % 60} s"))
+                            s.recovery?.let { r ->
+                                ReadingRow("Speed after a 2-minute rest", Reading.Available(r.share), { pct(it) })
+                                r.tempDropC?.let { ReadingRow("Battery cooled by", Reading.Available(it), { v -> String.format(java.util.Locale.US, "%.1f °C", v) }) }
+                            }
                         }
                     }
                 }
