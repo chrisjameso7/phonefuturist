@@ -14,6 +14,8 @@ object AuthLinks {
     val code = MutableStateFlow<String?>(null)
     /** Ask the UI to show the account screen. */
     val openAccount = MutableStateFlow(false)
+    /** Debug builds only: open a screen by name (adb shell am start ... -e pf.screen Volume), for screenshots. */
+    val openScreen = MutableStateFlow<String?>(null)
 }
 
 data class AccountUi(val busy: Boolean = false, val message: String? = null, val error: Boolean = false)

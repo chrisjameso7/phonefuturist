@@ -48,21 +48,21 @@ tap_text() {
   echo "not found: $name"; return 1
 }
 adb shell cmd locale set-app-locales $PKG --locales en
-adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6
-shot 01-home
-adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
-adb shell input swipe 540 600 540 1800 300; sleep 1
-tap_text "Labs"; sleep 2
-for i in 1 2 3; do tap_text "PF Volume" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
-sleep 2; shot 03-volume
-tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
-tap_text "Start stress test"; sleep 12; shot 05-volume-running
+adb shell cmd uimode night yes; sleep 2
 relaunch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5; }
-relaunch; tap_text "Labs"; sleep 2; shot 06-labs
-for i in 1 2 3; do tap_text "Camera X-ray" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
-sleep 2; shot 07-camera
+open_screen() { adb shell am start -n $PKG/.MainActivity -e pf.screen "$1" >/dev/null; sleep 3; }
+relaunch; shot 01-home
+adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
+open_screen Volume; shot 03-volume
+tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
+tap_text "Start stress test"; sleep 14; shot 05-volume-running
+relaunch; open_screen Camera; shot 06-camera
+relaunch; tap_text "Labs"; sleep 2; shot 07-labs
 relaunch; tap_text "Bench"; sleep 2; shot 08-bench
 relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+relaunch; open_screen Fingerprint; shot 10-fingerprint
+relaunch; open_screen Thermal; shot 11-thermal
+relaunch; open_screen Inspector; shot 12-inspector
 # Small JPEGs in the log, for review where artifacts can't be downloaded.
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)

@@ -106,6 +106,8 @@ fun PfApp(windowSize: WindowSizeClass) {
     val openAccount by AuthLinks.openAccount.collectAsState()
     val crashContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
+    val openScreen by AuthLinks.openScreen.collectAsState()
+    LaunchedEffect(openScreen) { openScreen?.let { n -> Screen.entries.firstOrNull { it.name == n }?.let { screen = it }; AuthLinks.openScreen.value = null } }
     LaunchedEffect(openAccount) { if (openAccount) { screen = Screen.Account; AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
