@@ -9,7 +9,9 @@ import android.os.SystemClock
 
 /**
  * GPU test: an OpenGL ES 3.1 compute shader of chained FP32 multiply-adds whose output is checked
- * against the CPU. Batches double until one takes long enough to time, then the best
+ * against the CPU. Each dispatch adds its result into the buffer, with a barrier in between, so
+ * every dispatch depends on the one before and a driver can't drop repeats: the readback must
+ * equal the number of dispatches times the expected value. Batches double until one takes long enough to time, then the best
  * sustained GFLOPS is reported. A Vulkan version replaces this as the main GPU test later.
  */
 object GpuBench {
@@ -40,7 +42,7 @@ object GpuBench {
             for (int i = 0; i < $ITERATIONS; i++) {
                 a = c - a * a; b = c - b * b; e = c - e * e; d = c - d * d;
             }
-            data[gl_GlobalInvocationID.x] = a + b + e + d;
+            data[gl_GlobalInvocationID.x] += a + b + e + d;
         }
     """.trimIndent()
 
@@ -104,20 +106,33 @@ object GpuBench {
         GLES31.glBufferData(GLES31.GL_SHADER_STORAGE_BUFFER, WORKGROUP * GROUPS * 16, null, GLES31.GL_DYNAMIC_COPY)
         GLES31.glBindBufferBase(GLES31.GL_SHADER_STORAGE_BUFFER, 0, buffer)
 
+        val zeros = java.nio.ByteBuffer.allocateDirect(WORKGROUP * GROUPS * 16).order(java.nio.ByteOrder.nativeOrder())
+        var lastBatch = 0
         fun batch(dispatches: Int): Double {
-            val t0 = SystemClock.elapsedRealtimeNanos()
-            repeat(dispatches) { GLES31.glDispatchCompute(GROUPS, 1, 1) }
+            // Clear outside the timing, so the readback holds exactly this batch.
+            GLES31.glBufferSubData(GLES31.GL_SHADER_STORAGE_BUFFER, 0, WORKGROUP * GROUPS * 16, zeros)
             GLES31.glFinish()
+            val t0 = SystemClock.elapsedRealtimeNanos()
+            repeat(dispatches) {
+                GLES31.glDispatchCompute(GROUPS, 1, 1)
+                GLES31.glMemoryBarrier(GLES31.GL_SHADER_STORAGE_BARRIER_BIT)
+            }
+            GLES31.glFinish()
+            lastBatch = dispatches
             return (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
         }
 
-        batch(2) // warm up and compile
+        // Warm up for 1.5 s so the GPU's clock governor has ramped up; GPUs differ a lot in how fast
+        // they ramp, and timing a cold GPU made some (Adreno especially) read far too low.
         var n = 1
+        val warmUntil = SystemClock.elapsedRealtime() + 1_500
+        while (SystemClock.elapsedRealtime() < warmUntil) { if (batch(n) < 100 && n < 4096) n *= 2 }
         var best = 0.0
         val deadline = SystemClock.elapsedRealtime() + budgetMs
         while (SystemClock.elapsedRealtime() < deadline) {
             val ms = batch(n)
-            if (ms < 40 && n < 4096) { n *= 2; continue }
+            // Batches of at least 100 ms, so timer and submission overhead don't count.
+            if (ms < 100 && n < 4096) { n *= 2; continue }
             val gflops = n * GROUPS * WORKGROUP * FLOPS_PER_INVOCATION / (ms / 1000) / 1e9
             if (gflops > best) best = gflops
         }
@@ -130,7 +145,7 @@ object GpuBench {
             val ok = (0 until 64).all { i ->
                 val id = (i.toLong() * (WORKGROUP * GROUPS - 1) / 63).toInt()
                 val want = expected(id)
-                (0 until 4).all { k -> kotlin.math.abs(floats.get(id * 4 + k) - want[k]) <= 1e-3f }
+                (0 until 4).all { k -> kotlin.math.abs(floats.get(id * 4 + k) - want[k] * lastBatch) <= 2e-3f * lastBatch }
             }
             GLES31.glUnmapBuffer(GLES31.GL_SHADER_STORAGE_BUFFER)
             ok

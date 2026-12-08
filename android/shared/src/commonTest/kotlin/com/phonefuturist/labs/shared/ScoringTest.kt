@@ -43,7 +43,7 @@ class AppPostTest {
     @Test fun canonicalMatchesTheWebsite() {
         // Same literal as tests/labs-app-results.test.ts on the website.
         assertEquals(
-            "pf-bench-native-2|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000",
+            "pf-bench-native-3|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000",
             AppPost.canonical("00000000-0000-4000-8000-000000000000", 1765000000000L, 1587, 1000, 4000, null, 1000, 1000),
         )
     }

@@ -5,7 +5,7 @@ const now = 1_765_000_000_000;
 const installId = '00000000-0000-4000-8000-000000000000';
 const scores = { singleCore: 1000, multiCore: 4000, gpu: null, memory: 1000, storage: 1000, overall: 1587 };
 const body = {
-  version: 'pf-bench-native-2', installId, timestamp: now, device: 'Samsung SM-A065F', modelCode: 'SM-A065F', chip: 'Mediatek MT6769',
+  version: 'pf-bench-native-3', installId, timestamp: now, device: 'Samsung SM-A065F', modelCode: 'SM-A065F', chip: 'Mediatek MT6769',
   formFactor: 'phone', scores, coverage: 0.6, charging: false, startTempC: 29.5, integrityToken: null,
 };
 
@@ -31,8 +31,8 @@ describe('PF Labs app results', () => {
     const s = parseSubmission(body, now);
     if (typeof s === 'string') throw new Error(s);
     // Must match IntegrityNonce in the Android app and AppPostTest in the shared module.
-    expect(canonicalPayload(s)).toBe('pf-bench-native-2|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000');
-    expect(await expectedNonce(s)).toBe('90JryDZCIsK-MYy272K4g47YXaVZvRBM46GzUgVGqpo');
+    expect(canonicalPayload(s)).toBe('pf-bench-native-3|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000');
+    expect(await expectedNonce(s)).toBe('UFzXzm9nxkhpCkAe6m8J8IoJxyOX-46ePMKbiPneJr4');
   });
 
   it('only verifies a recognised app on a real device for this exact result', () => {

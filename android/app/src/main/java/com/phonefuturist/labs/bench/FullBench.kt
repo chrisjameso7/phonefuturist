@@ -151,7 +151,7 @@ class FullBenchRunner(private val context: Context) {
     fun run(warnings: List<String>, onStage: (String, Float) -> Unit, cancelled: () -> Boolean): FullResult {
         fun check() { if (cancelled()) throw InterruptedException() }
         val t0 = System.currentTimeMillis()
-        val cores = Runtime.getRuntime().availableProcessors()
+        val cores = com.phonefuturist.labs.bench.CpuTopology.count()
         val photos = photoSet()
         val tests = mutableListOf<FullTestScore>()
 

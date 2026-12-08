@@ -64,7 +64,7 @@ data class SystemInfo(
 
     companion object {
         fun read(context: Context, chip: String?): SystemInfo {
-            val cores = Runtime.getRuntime().availableProcessors()
+            val cores = com.phonefuturist.labs.bench.CpuTopology.count()
             val maxMhz = (0 until cores).map { cpu ->
                 runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim().toInt() / 1000 }.getOrNull()
             }
