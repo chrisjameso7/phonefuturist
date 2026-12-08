@@ -35,7 +35,7 @@ object FullScoring {
     const val VERSION = "pf-bench-full-2"
     // Wikipedia: timed in CI and scaled to the reference machine by the physics test (37 ms).
     // Documents run in Android's text stack, so their reference is provisional until calibrated on phones.
-    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0)
+    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0, "gpu" to 300.0)
     fun score(test: String, msPerUnit: Double): Int = (2000.0 * referenceMs.getValue(test) / msPerUnit).roundToInt()
     fun geomean(xs: List<Int>): Int = if (xs.isEmpty()) 0 else exp(xs.sumOf { ln(it.toDouble()) } / xs.size).roundToInt()
 }
@@ -56,6 +56,9 @@ data class FullResult(
     val photoSetId: String?,
     val photosMissing: Boolean,
     val wikiMissing: Boolean = false,
+    /** GPU photo score, kept out of the CPU single and multi-core scores. Null when skipped. */
+    val gpu: Int? = null,
+    val gpuRenderer: String? = null,
     val durationS: Int,
     val warnings: List<String>,
     val timestamp: Long = System.currentTimeMillis(),
@@ -242,17 +245,52 @@ class FullBenchRunner(private val context: Context) {
             tests += FullTestScore("photo", "Photo editing", single, multi,
                 "${"%.0f".format(singleMs / singleSet.size)} ms per 12 MP photo · ${files.size} photos in ${"%.1f".format(wallMs / 1000)} s")
         }
+
+        // GPU photo editing: the same photos through a shader pipeline. Decoding stays outside the timing.
+        var gpu: Int? = null
+        var gpuRenderer: String? = null
+        if (photos != null) {
+            onStage("GPU photo editing", 0.985f)
+            val gpuFiles = photos.credits.map { it.file }.take(8)
+            val result = runCatching {
+                GpuPhotoTest().use { g ->
+                    gpuRenderer = g.renderer
+                    val decode = { f: String -> readPhoto(f).let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: error("A photo couldn't be decoded.") }
+                    val first = decode(gpuFiles.first())
+                    if (maxOf(first.width, first.height) > g.maxTexture()) { first.recycle(); return@use null }
+                    g.run(first).also { first.recycle() }  // warm-up: shader compile and allocation
+                    var total = 0.0
+                    gpuFiles.forEachIndexed { i, f ->
+                        onStage("GPU photo editing (${i + 1}/${gpuFiles.size})", 0.985f + 0.014f * i / gpuFiles.size)
+                        val bmp = decode(f)
+                        val ms = g.run(bmp)
+                        bmp.recycle()
+                        if (ms < 0) error("The GPU photo result looked wrong, so the GPU score can't be trusted.")
+                        total += ms
+                        check()
+                    }
+                    total / gpuFiles.size
+                }
+            }
+            result.exceptionOrNull()?.let { if (it is InterruptedException) throw it; if (it.message?.startsWith("The GPU") == true) throw it }
+            result.getOrNull()?.let { ms ->
+                gpu = FullScoring.score("gpu", ms)
+                tests += FullTestScore("gpu", "GPU photo editing", gpu!!, gpu!!, "${"%.0f".format(ms)} ms per 12 MP photo · ${gpuRenderer ?: "GPU"}")
+            }
+        }
         onStage("Done", 1f)
         return FullResult(
             version = FullScoring.VERSION,
-            singleCore = FullScoring.geomean(tests.map { it.single }),
-            multiCore = FullScoring.geomean(tests.map { it.multi }),
+            singleCore = FullScoring.geomean(tests.filter { it.id != "gpu" }.map { it.single }),
+            multiCore = FullScoring.geomean(tests.filter { it.id != "gpu" }.map { it.multi }),
             tests = tests,
             threads = cores,
             photoWorkers = workers,
             photoSetId = photos?.id,
             photosMissing = photos == null,
             wikiMissing = wiki == null || corpus == null,
+            gpu = gpu,
+            gpuRenderer = gpuRenderer,
             durationS = ((System.currentTimeMillis() - t0) / 1000).toInt(),
             warnings = warnings,
             charging = BenchRunner(context).charging(),
@@ -309,7 +347,7 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                 "full", FullScoring.VERSION, r.timestamp,
                 listOf(
                     "multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"),
-                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"),
+                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"), "gpu" to r.gpu,
                 ),
                 complete = !r.photosMissing && !r.wikiMissing, charging = r.charging,
             )

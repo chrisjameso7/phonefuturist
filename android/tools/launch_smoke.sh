@@ -63,6 +63,23 @@ relaunch; tap_text "Compare"; sleep 3; shot 09-compare
 relaunch; open_screen Fingerprint; shot 10-fingerprint
 relaunch; open_screen Thermal; shot 11-thermal
 relaunch; open_screen Inspector; shot 12-inspector
+# Run PF Bench Full once (debug build: no data pack, so the engine and document tests run).
+relaunch; open_screen Full
+adb shell input swipe 540 1600 540 700 300; sleep 1
+if tap_text "Run PF Bench Full"; then
+  adb logcat -c
+  for i in $(seq 1 40); do
+    sleep 15
+    if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::PF Bench Full crashed"; adb logcat -d -b crash; fail=1; break; fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    ui=$(adb shell cat /sdcard/ui.xml)
+    if echo "$ui" | grep -q 'text="Try again'; then
+      echo "::error::PF Bench Full failed:"; echo "$ui" | grep -o 'text="[^"]*"' | head -20; fail=1; break
+    fi
+    if echo "$ui" | grep -q 'Single-core\|SINGLE-CORE'; then echo "ok: PF Bench Full finished"; echo "$ui" | grep -o 'text="[^"]*"' | head -40; break; fi
+  done
+  shot 13-full-result
+fi
 # Small JPEGs in the log, for review where artifacts can't be downloaded.
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)
