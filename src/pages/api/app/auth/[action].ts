@@ -151,8 +151,12 @@ export const POST: APIRoute = async ({ params, request }) => {
       headers: { apikey: c.config.key, 'content-type': 'application/json' },
       body: JSON.stringify({ provider: 'google', id_token: idToken, nonce }),
     });
-    const session = res.ok ? sessionJson(await res.json()) : null;
-    return session ? json({ session }) : json({ error: 'Google sign-in did not finish. Try again.' }, 400);
+    const out = await res.json().catch(() => ({})) as Record<string, unknown>;
+    const session = res.ok ? sessionJson(out as never) : null;
+    if (session) return json({ session });
+    // Supabase's reason (for example an audience or nonce mismatch) helps fix setup problems.
+    const reason = String(out.msg ?? out.error_description ?? out.error ?? res.status).slice(0, 160);
+    return json({ error: `Google sign-in did not finish (${reason}). Try again.` }, 400);
   }
 
   if (action === 'exchange') {
