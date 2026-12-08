@@ -41,4 +41,13 @@ data class CameraInfo(
     val megapixels: Reading<Double>,
     val raw: Boolean,
     val manualControls: Boolean,
+    /** Main, Ultra-wide, Telephoto, Front, or Depth or macro; worked out from the lens, see DeviceReader. */
+    val role: String = facing,
+    /** Focal length in 35 mm terms, from the physical focal length and sensor size. */
+    val equivalentMm: Int? = null,
+    /** Optical format, such as 1/2.8". */
+    val sensorFormat: String? = null,
+    val ois: Boolean = false,
+    /** True when Android only reaches this lens through a combined (logical) camera. */
+    val viaLogical: Boolean = false,
 )
