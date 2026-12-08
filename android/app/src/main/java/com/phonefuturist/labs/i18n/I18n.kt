@@ -46,6 +46,8 @@ object I18n {
     private var exact: Map<String, String> = emptyMap()
     private var templates: List<Pair<Regex, String>> = emptyList()
     private val cache = LruCache<String, String>(1024)
+    // Android's regex engine (ICU) needs the closing brace escaped; desktop Java doesn't.
+    private val PLACEHOLDER = Regex("\\{\\d+\\}")
     private const val PREFS = "pf_prefs"
     private const val KEY = "language"
 
@@ -88,7 +90,7 @@ object I18n {
             json?.keys()?.forEach { k -> map[k] = json.getString(k) }
             exact = map
             templates = map.entries.filter { it.key.contains("{0}") }
-                .sortedByDescending { it.key.replace(Regex("\\{\\d}"), "").length }  // most specific first
+                .sortedByDescending { it.key.replace(PLACEHOLDER, "").length }  // most specific first
                 .mapNotNull { (k, v) -> runCatching { toRegex(k) to v }.getOrNull() }
         }
         cache.evictAll()
@@ -96,7 +98,7 @@ object I18n {
     }
 
     private fun toRegex(key: String): Regex {
-        val parts = key.split(Regex("\\{\\d}"))
+        val parts = key.split(PLACEHOLDER)
         return Regex(parts.joinToString("(.+?)") { Regex.escape(it) }, RegexOption.DOT_MATCHES_ALL)
     }
 
