@@ -11,7 +11,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const earlyAccessPage = path.startsWith('/interactive-leaks/api/');
   // Server-to-server webhook: verified by its own signature, never sent with a browser Origin.
   // The PF Labs app sends no browser Origin. Its endpoints use bearer tokens, never cookies, and check Play Integrity where it matters.
-  const signedWebhook = path === '/api/inbound-email' || path === '/api/labs/app-results' || path.startsWith('/api/app/');
+  const signedWebhook = path === '/api/inbound-email' || path === '/api/labs/app-results' || path === '/api/labs/app-tests' || path.startsWith('/api/app/');
   const authPage = protectedPage || earlyAccessPage || ['/login', '/join', '/forgot-password'].includes(path) || path.startsWith('/auth/');
   context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
   let response: Response;

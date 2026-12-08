@@ -202,8 +202,8 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
 
 private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onClose: () -> Unit) {
     item { ScoreHero(r) }
-    item { ShareButton { _, chip -> benchShareSpec(r, chip) } }
-    item { PostCard(r, post, onPost) }
+    item { ShareButton { info -> benchShareSpec(r, info) } }
+    item { PostResultCard(AppPost.boardReason(r.charging, r.coverage), post, onPost) }
     item {
         Card(Modifier.fillMaxWidth()) {
             Column {
@@ -221,6 +221,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             Button(onClick = onRunAgain, modifier = Modifier.weight(1f).height(48.dp)) { Text("Run again") }
         }
     }
+    item { SystemInfoSections(rememberSystemInfo()) }
     item {
         DetailGroup("CPU") {
             r.clusters.forEachIndexed { i, c ->
@@ -235,7 +236,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
                 c.multiAvgMhz?.let { ReadingRow("Cluster ${i + 1} clock during multi-core", Reading.Available(it), { mhz -> "$mhz MHz avg" + (c.maxMhz?.let { m -> " of $m" } ?: "") }) }
             }
             BenchScoring.workloads.forEachIndexed { i, w ->
-                r.workloadMs.getOrNull(i)?.let { ReadingRow("${w.label} · ${w.detail}", Reading.Available(it), { ms -> String.format(Locale.US, "%.0f ms", ms) }) }
+                r.workloadMs.getOrNull(i)?.let { ReadingRow("${w.label} · ${w.detail}", Reading.Available(it), { ms -> String.format(Locale.US, "%,d · %.0f ms", BenchScoring.workloadScore(i, ms), ms) }) }
             }
             ReadingRow("Multi-core threads", Reading.Available(r.threads))
         }
@@ -307,7 +308,7 @@ private fun ScoreHero(r: BenchResult) {
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(r.device, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 if (r.unsteady) Text("Unsteady run: something in the background slowed parts of it. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -317,8 +318,7 @@ private fun ScoreHero(r: BenchResult) {
 }
 
 @Composable
-private fun PostCard(r: BenchResult, post: PostState, onPost: () -> Unit) {
-    val reason = AppPost.boardReason(r.charging, r.coverage)
+fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Leaderboard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -353,10 +353,11 @@ private fun PostCard(r: BenchResult, post: PostState, onPost: () -> Unit) {
     }
 }
 
-private fun benchShareSpec(r: BenchResult, chip: String?) = ShareSpec(
+private fun benchShareSpec(r: BenchResult, info: com.phonefuturist.labs.device.SystemInfo) = ShareSpec(
     test = "PF Bench",
-    device = r.device,
-    chip = chip,
+    device = info.displayName,
+    chip = info.chip,
+    system = "${info.modelId} · ${info.summary()}",
     hero = ShareScore("Overall", r.overall),
     scores = listOfNotNull(
         ShareScore("Single-core", r.singleCore), ShareScore("Multi-core", r.multiCore),

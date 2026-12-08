@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,11 +46,16 @@ private val forms = listOf("phone" to "Phones", "foldable" to "Foldables", "tabl
 @Composable
 fun LeaderboardScreen() {
     var form by rememberSaveable { mutableIntStateOf(0) }
+    var test by rememberSaveable { mutableIntStateOf(0) }
     var reload by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<Result<List<BoardRow>>?>(null) }
+    var testRows by remember { mutableStateOf<Result<List<com.phonefuturist.labs.bench.TestBoardRow>>?>(null) }
     var open by remember { mutableStateOf<BoardRow?>(null) }
     open?.let { DevicePage(it, onClose = { open = null }) }
-    LaunchedEffect(form, reload) { rows = null; rows = fetchBoard(forms[form].first) }
+    LaunchedEffect(form, test, reload) {
+        if (test == 0) { rows = null; rows = fetchBoard(forms[form].first) }
+        else { testRows = null; testRows = com.phonefuturist.labs.bench.fetchTestBoard(tests[test].first, forms[form].first) }
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -64,8 +71,38 @@ fun LeaderboardScreen() {
             }
         }
         item {
-            Text("Median PF Bench score per model, from the PF Labs app. Runs on a charger don't count.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                tests.forEachIndexed { i, (_, label) ->
+                    SegmentedButton(selected = test == i, onClick = { test = i }, shape = SegmentedButtonDefaults.itemShape(i, tests.size)) {
+                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                when (test) {
+                    1 -> "Median PF Bench Full multi-core score per model. Runs need the photo test and can't be on a charger."
+                    2 -> "Median PF Volume score per model, from 1-minute runs. Runs on a charger don't count."
+                    else -> "Median PF Bench score per model, from the PF Labs app. Runs on a charger don't count."
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (test != 0) {
+            val t = testRows
+            when {
+                t == null -> item { Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() } }
+                t.isFailure -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Couldn't load the leaderboard.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { reload++ }) { Text("Try again") }
+                    }
+                }
+                t.getOrThrow().isEmpty() -> item { Text("No results yet. Run the test and post yours to start the board.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                else -> itemsIndexed(t.getOrThrow()) { i, row -> TestBoardItem(i + 1, row, volume = test == 2) }
+            }
+            return@LazyColumn
         }
         val r = rows
         when {
@@ -79,6 +116,31 @@ fun LeaderboardScreen() {
             r.getOrThrow().isEmpty() -> item { Text("No results yet. Run PF Bench and post yours to start the board.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else -> itemsIndexed(r.getOrThrow()) { i, row -> BoardItem(i + 1, row, onClick = { open = row }) }
         }
+    }
+}
+
+private val tests = listOf("bench" to "PF Bench", "full" to "Full", "volume" to "Volume")
+
+@Composable
+private fun TestBoardItem(rank: Int, row: com.phonefuturist.labs.bench.TestBoardRow, volume: Boolean) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("$rank", Modifier.width(24.dp), style = Mono.copy(fontSize = 14.sp), color = if (rank <= 3) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(row.device, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(
+                    row.chip,
+                    if (volume) tr("Stability {0}%", row.b) else tr("Single-core {0}", "%,d".format(row.b)),
+                    tr("{0} runs", row.runs),
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text("%,d".format(row.a), style = Mono.copy(fontSize = 16.sp))
     }
 }
 
