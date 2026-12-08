@@ -4,7 +4,7 @@ keyed by the English text, with {0}, {1}... standing for values. Run: python3 to
 """
 import re, sys, json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-files = [f for f in (root/'app/src/main/java').rglob('*.kt') if f.name != 'I18n.kt'] + [root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/Capability.kt', root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/BenchScoring.kt']
+files = [f for f in (root/'app/src/main/java').rglob('*.kt') if f.name not in ('I18n.kt', 'CrashReports.kt')] + [root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/Capability.kt', root/'shared/src/commonMain/kotlin/com/phonefuturist/labs/shared/BenchScoring.kt']
 lit = re.compile(r'"((?:[^"\\$]|\\.|\$\{(?:[^{}]|\{[^{}]*\})*\}|\$[A-Za-z_][A-Za-z0-9_.]*(?:\(\))?|\$)*)"')
 keys = {}
 skip_line = re.compile(r'^\s*(import|package)\b|label = "|Log\.|getString\(|optString\(|JSONObject|put\("|System\.getenv|loadLibrary|registerReceiver|"/sys/|Regex\(|SITE|contentType|header|Intent\.ACTION|"application/|startsWith\(|endsWith\(|split\(|getSystemService')
