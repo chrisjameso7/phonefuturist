@@ -15,7 +15,15 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import android.content.ContentValues
+import android.graphics.Path
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import com.phonefuturist.labs.R
 import com.phonefuturist.labs.i18n.I18n
 import java.io.File
 import java.text.DateFormat
@@ -33,6 +41,7 @@ data class ShareSpec(
     val test: String,            // "PF Bench", "PF Bench Full", "PF Volume"
     val device: String,
     val chip: String?,
+    val system: String? = null,  // "SM-A065F · Android 14 · 8 cores · 4 GB RAM"
     val hero: ShareScore,
     val scores: List<ShareScore>,
     val footnote: String,        // version and conditions
@@ -50,7 +59,7 @@ object ShareCard {
     private val muted = 0xFF8C9AA4.toInt()
     private val panel = 0x14FFFFFF
 
-    fun render(spec: ShareSpec): Bitmap {
+    fun render(context: Context, spec: ShareSpec): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(bg)
@@ -62,13 +71,14 @@ object ShareCard {
         val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         val nf = NumberFormat.getIntegerInstance()
 
-        // Header: mark + wordmark, test name on the right.
-        val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 9f; strokeCap = Paint.Cap.ROUND
-            shader = LinearGradient(PAD, 90f, PAD + 64f, 150f, blue, cyan, Shader.TileMode.CLAMP)
+        // Header: the app icon + wordmark, test name on the right.
+        ContextCompat.getDrawable(context, R.mipmap.ic_launcher)?.let { icon ->
+            val clip = Path().apply { addRoundRect(RectF(PAD, 84f, PAD + 72f, 156f), 20f, 20f, Path.Direction.CW) }
+            c.save(); c.clipPath(clip)
+            icon.setBounds(PAD.toInt(), 84, PAD.toInt() + 72, 156)
+            icon.draw(c)
+            c.restore()
         }
-        c.drawRoundRect(RectF(PAD, 88f, PAD + 64f, 152f), 22f, 22f, mark)
-        c.drawCircle(PAD + 32f, 120f, 11f, mark)
         val brand = paint(46f, text, bold)
         c.drawText("PF Labs", PAD + 92f, 136f, brand)
         val testPaint = paint(34f, cyan, bold).apply { textAlign = Paint.Align.RIGHT }
@@ -77,10 +87,11 @@ object ShareCard {
         // Device and chip.
         var y = 270f
         y = block(c, spec.device, paint(76f, text, bold), y, maxLines = 2) + 14f
-        spec.chip?.let { y = block(c, it, paint(38f, muted, Typeface.DEFAULT), y, maxLines = 1) }
+        spec.chip?.let { y = block(c, it, paint(38f, muted, Typeface.DEFAULT), y, maxLines = 1) + 6f }
+        spec.system?.let { y = block(c, it, paint(28f, muted, Typeface.DEFAULT), y, maxLines = 1) }
 
         // Hero score.
-        y += 70f
+        y += 60f
         c.drawText(I18n.t(spec.hero.label).uppercase(), PAD, y, paint(30f, muted, bold).apply { letterSpacing = 0.12f })
         y += 170f
         val heroPaint = paint(190f, text, mono).apply {
@@ -118,7 +129,7 @@ object ShareCard {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }  // keep only the latest card
         val file = File(dir, "pf-labs-${spec.timestamp}.png")
-        val bmp = render(spec)
+        val bmp = render(context, spec)
         file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bmp.recycle()
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -132,6 +143,34 @@ object ShareCard {
         }
         context.startActivity(Intent.createChooser(send, I18n.t("Share result")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+
+    /** Saves the card to the gallery (Pictures/PF Labs). Returns false if the phone refused. */
+    fun save(context: Context, spec: ShareSpec): Boolean = runCatching {
+        val bmp = render(context, spec)
+        val name = "PF Labs ${spec.test} ${spec.timestamp}.png"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PF Labs")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            resolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: return false
+            values.clear(); values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } else {
+            // Android 8 and 9: needs the storage permission, asked for by the Save button.
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "PF Labs").apply { mkdirs() }
+            val file = File(dir, name)
+            file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
+        }
+        bmp.recycle()
+        true
+    }.getOrDefault(false)
 
     private fun paint(size: Float, color: Int, face: Typeface) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size; this.color = color; typeface = face

@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Camera X-ray: photos are analysed on the phone and never uploaded. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Saving share cards to the gallery on Android 8 and 9 only; 10+ needs no permission. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <!-- Hardware the app can test, never required to install. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
