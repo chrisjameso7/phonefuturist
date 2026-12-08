@@ -72,7 +72,7 @@ fun FlightScreen() {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Flight Recorder", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("Flight Recorder")
                 Text(
                     "Every run, second by second.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,

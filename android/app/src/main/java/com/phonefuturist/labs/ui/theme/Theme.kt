@@ -11,6 +11,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.phonefuturist.labs.R
 
 // Palette from the PF Labs design canvas.
 private val Blue = Color(0xFF1E7BFF)
@@ -61,7 +68,47 @@ private val PfShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
+/** Inter for the interface, IBM Plex Mono for numbers and labels (both SIL OFL, see Licences). */
+val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.inter_bold, FontWeight.ExtraBold),
+)
+val PlexMono = FontFamily(
+    Font(R.font.plex_mono_regular, FontWeight.Normal),
+    Font(R.font.plex_mono_medium, FontWeight.Medium),
+    Font(R.font.plex_mono_medium, FontWeight.SemiBold),
+)
+
+private val PfType = Typography().let { base ->
+    fun TextStyle.inter(size: Int? = null, weight: FontWeight? = null, tracking: Double? = null) = copy(
+        fontFamily = InterFamily,
+        fontSize = size?.sp ?: fontSize,
+        fontWeight = weight ?: fontWeight,
+        letterSpacing = tracking?.sp ?: letterSpacing,
+    )
+    Typography(
+        displayLarge = base.displayLarge.inter(weight = FontWeight.Bold, tracking = -1.0),
+        displayMedium = base.displayMedium.inter(weight = FontWeight.Bold, tracking = -0.8),
+        displaySmall = base.displaySmall.inter(weight = FontWeight.Bold, tracking = -0.5),
+        headlineLarge = base.headlineLarge.inter(30, FontWeight.Bold, -0.6),
+        headlineMedium = base.headlineMedium.inter(26, FontWeight.Bold, -0.4),
+        headlineSmall = base.headlineSmall.inter(22, FontWeight.Bold, -0.3),
+        titleLarge = base.titleLarge.inter(20, FontWeight.SemiBold, -0.2),
+        titleMedium = base.titleMedium.inter(17, FontWeight.SemiBold, -0.1),
+        titleSmall = base.titleSmall.inter(15, FontWeight.SemiBold, 0.0),
+        bodyLarge = base.bodyLarge.inter(17, tracking = -0.1),
+        bodyMedium = base.bodyMedium.inter(15, tracking = 0.0),
+        bodySmall = base.bodySmall.inter(13, tracking = 0.0),
+        labelLarge = base.labelLarge.inter(15, FontWeight.SemiBold, 0.0),
+        labelMedium = base.labelMedium.inter(13, FontWeight.Medium, 0.0),
+        labelSmall = base.labelSmall.inter(12, FontWeight.Medium, 0.0),
+    )
+}
+
 @Composable
 fun PfTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, shapes = PfShapes, content = content)
+    MaterialTheme(colorScheme = if (dark) Dark else Light, shapes = PfShapes, typography = PfType, content = content)
 }

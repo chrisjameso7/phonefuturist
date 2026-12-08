@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -26,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -79,7 +79,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
 
     val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
     val main: LazyListScope.() -> Unit = {
-        item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("PF Bench") }
         when (val s = state) {
             is BenchState.Running -> item { RunningCard(s, onCancel = vm::cancel) }
             is BenchState.Failed -> item { FailedCard(s.message, onRetry = vm::start) }
@@ -103,7 +103,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done != null) {
-                item { Text("PF Bench", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+                item { PageHeader("PF Bench") }
                 resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
             } else main()
         }
@@ -138,7 +138,7 @@ private fun StagesCard(running: BenchState.Running?) {
                     when {
                         st == now -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
                         doneStage -> Icon(Icons.Rounded.CheckCircle, contentDescription = "Done", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
-                        else -> Icon(Icons.Rounded.RadioButtonUnchecked, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                        else -> androidx.compose.material3.Text("%02d".format(st.ordinal + 1), Modifier.width(20.dp), style = Mono.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(st.label, fontWeight = if (st == now) FontWeight.SemiBold else FontWeight.Medium, style = MaterialTheme.typography.bodyLarge)

@@ -54,7 +54,7 @@ fun LanguageScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Text("Language", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Language") }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column {

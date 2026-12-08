@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.phonefuturist.labs.bench.FullBenchRunner
 
 /** Licences: the CC BY and CC BY-SA test photos require their authors to be credited. */
@@ -30,7 +33,19 @@ fun LicencesScreen() {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { Text("Licences", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold) }
+        item { PageHeader("Licences") }
+        item { SectionLabel("Fonts", Modifier.padding(start = 4.dp)) }
+        items(listOf("Inter" to "inter-ofl.txt", "IBM Plex Mono" to "ibm-plex-mono-ofl.txt")) { (name, file) ->
+            var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp)) {
+                androidx.compose.material3.Text(name, style = MaterialTheme.typography.bodyMedium)
+                Text("SIL Open Font License 1.1", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (open) androidx.compose.material3.Text(
+                    androidx.compose.runtime.remember { runCatching { context.assets.open("licences/$file").bufferedReader().use { it.readText() } }.getOrDefault("") },
+                    style = Mono.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
         item { SectionLabel("PF Bench Full photos", Modifier.padding(start = 4.dp)) }
         if (photos == null) item { Text("Not installed.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else items(photos.credits) { c ->

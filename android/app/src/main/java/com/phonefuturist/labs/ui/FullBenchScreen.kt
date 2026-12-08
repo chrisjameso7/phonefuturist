@@ -58,7 +58,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("PF Bench Full", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                PageHeader("PF Bench Full")
                 Text(
                     "Game physics, text and data, 12 MP photo editing. 3 to 5 minutes.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,

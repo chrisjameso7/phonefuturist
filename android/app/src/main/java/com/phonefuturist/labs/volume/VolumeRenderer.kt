@@ -9,8 +9,14 @@ import javax.microedition.khronos.opengles.GL10
  * PF Volume: a ray-marched Mandelbulb, drawn [passes] times per frame at a fixed internal resolution,
  * so every phone does the same work per pass. Throughput = frames per second × passes.
  */
-class VolumeRenderer(private val onFrame: (nanos: Long) -> Unit) : GLSurfaceView.Renderer {
+class VolumeRenderer(
+    /** Ray-march steps per pixel. 56 is the PF Volume benchmark; stress levels go higher. */
+    private val steps: Int = BENCHMARK_STEPS,
+    private val onFrame: (nanos: Long) -> Unit,
+) : GLSurfaceView.Renderer {
     @Volatile var passes = 1
+    /** Set to receive the next frame as a bitmap (read back on the GL thread). */
+    @Volatile var capture: ((android.graphics.Bitmap) -> Unit)? = null
     private var program = 0
     private var uRes = 0
     private var uTime = 0
@@ -19,7 +25,7 @@ class VolumeRenderer(private val onFrame: (nanos: Long) -> Unit) : GLSurfaceView
     private val start = System.nanoTime()
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        program = link(VERTEX, FRAGMENT)
+        program = link(VERTEX, FRAGMENT.replace("56", steps.toString()))
         uRes = GLES30.glGetUniformLocation(program, "uRes")
         uTime = GLES30.glGetUniformLocation(program, "uTime")
         val vao = IntArray(1)
@@ -37,6 +43,18 @@ class VolumeRenderer(private val onFrame: (nanos: Long) -> Unit) : GLSurfaceView
         GLES30.glUniform2f(uRes, width.toFloat(), height.toFloat())
         GLES30.glUniform1f(uTime, (System.nanoTime() - start) / 1e9f)
         repeat(passes) { GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3) }
+        capture?.let { cb ->
+            capture = null
+            runCatching {
+                val buf = java.nio.ByteBuffer.allocateDirect(width * height * 4).order(java.nio.ByteOrder.nativeOrder())
+                GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buf)
+                val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                bmp.copyPixelsFromBuffer(buf)
+                // GL rows run bottom-up.
+                val flipped = android.graphics.Bitmap.createBitmap(bmp, 0, 0, width, height, android.graphics.Matrix().apply { preScale(1f, -1f) }, false)
+                cb(flipped)
+            }
+        }
         onFrame(System.nanoTime())
     }
 
@@ -58,6 +76,7 @@ class VolumeRenderer(private val onFrame: (nanos: Long) -> Unit) : GLSurfaceView
     companion object {
         /** Long side of the fixed internal resolution; the image is scaled up to the screen. */
         const val INTERNAL_LONG_SIDE = 720
+        const val BENCHMARK_STEPS = 56
 
         private const val VERTEX = """#version 300 es
 void main() {

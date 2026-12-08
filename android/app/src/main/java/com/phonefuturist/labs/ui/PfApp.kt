@@ -106,6 +106,8 @@ fun PfApp(windowSize: WindowSizeClass) {
     val openAccount by AuthLinks.openAccount.collectAsState()
     val crashContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
+    val openScreen by AuthLinks.openScreen.collectAsState()
+    LaunchedEffect(openScreen) { openScreen?.let { n -> Screen.entries.firstOrNull { it.name == n }?.let { screen = it }; AuthLinks.openScreen.value = null } }
     LaunchedEffect(openAccount) { if (openAccount) { screen = Screen.Account; AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
@@ -141,14 +143,14 @@ fun PfApp(windowSize: WindowSizeClass) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = true) }
+                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, { screen = null }, bench, runBench, large = true) }
             }
         } else {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
             // whatever scrolls underneath. Hidden during tests.
             val hazeState = remember { HazeState() }
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().haze(hazeState).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, bench, runBench, large = false) }
+                Box(Modifier.fillMaxSize().haze(hazeState).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, { screen = null }, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -170,7 +172,7 @@ fun PfApp(windowSize: WindowSizeClass) {
 }
 
 @Composable
-private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
+private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
     AnimatedContent(
         targetState = screen to tab,
         transitionSpec = {
@@ -188,6 +190,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
         },
         label = "screen",
     ) { (s, t) ->
+      androidx.compose.runtime.CompositionLocalProvider(LocalBack provides (if (s != null) back else null)) {
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)
             s == Screen.Account -> AccountScreen(open)
@@ -209,6 +212,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, bench: Be
             t == Tab.Compare -> LeaderboardScreen()
             else -> LabsScreen(open = open)
         }
+      }
     }
 }
 
