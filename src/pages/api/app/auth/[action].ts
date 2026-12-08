@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
 import { createClient } from '@supabase/supabase-js';
 import { settings } from '../../../../lib/supabase';
 import { json, smallJson } from '../../../../lib/labs/http';
@@ -29,8 +30,17 @@ const MESSAGES: Record<string, string> = {
 };
 const authError = (e: { code?: string } | null, fallback: string) => json({ error: (e?.code && MESSAGES[e.code]) || fallback }, 400);
 
-// Google sign-in: the app opens this in a browser tab with its PKCE challenge.
+/** Google OAuth web client ID (public). Set GOOGLE_WEB_CLIENT_ID on the Worker to turn on in-app Google sign-in. */
+function googleClientId(): string | null {
+  const v = (env as Record<string, unknown>).GOOGLE_WEB_CLIENT_ID;
+  return typeof v === 'string' && /^[0-9a-z-]+\.apps\.googleusercontent\.com$/.test(v) ? v : null;
+}
+
+// GET config: what the app needs before signing in. GET google: Google in a browser tab with the app's PKCE challenge.
 export const GET: APIRoute = async ({ params, url }) => {
+  if (params.action === 'config') {
+    return new Response(JSON.stringify({ googleClientId: googleClientId() }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
+  }
   if (params.action !== 'google') return json({ error: 'Not found.' }, 404);
   const c = client();
   if (!c) return json({ error: 'Account services unavailable.' }, 503);
@@ -60,6 +70,21 @@ export const POST: APIRoute = async ({ params, request }) => {
       const { data, error } = await c.supabase.auth.signInWithPassword(creds);
       const session = data.session && sessionJson(data.session);
       return session ? json({ session }) : authError(error, 'Email or password is wrong.');
+    }
+    // With the app's PKCE challenge, the confirmation email comes back to the app (see /auth/callback?app=1).
+    const challenge = typeof body.challenge === 'string' ? body.challenge : null;
+    if (validChallenge(challenge)) {
+      const signup = new URL('/auth/v1/signup', c.config.url);
+      signup.searchParams.set('redirect_to', `${c.config.origin}/auth/callback?app=1`);
+      const res = await fetch(signup, {
+        method: 'POST',
+        headers: { apikey: c.config.key, 'content-type': 'application/json' },
+        body: JSON.stringify({ ...creds, code_challenge: challenge, code_challenge_method: 's256' }),
+      });
+      const out = await res.json().catch(() => ({})) as Record<string, unknown>;
+      if (!res.ok) return authError({ code: (out.error_code ?? out.code) as string | undefined }, 'Could not create the account. Try again later.');
+      const session = typeof out.access_token === 'string' ? sessionJson(out as never) : null;
+      return json(session ? { session } : { confirmEmail: true }, 201);
     }
     const { data, error } = await c.supabase.auth.signUp({ ...creds, options: { emailRedirectTo: `${c.config.origin}/auth/callback` } });
     if (error) return authError(error, 'Could not create the account. Try again later.');
@@ -106,6 +131,23 @@ export const POST: APIRoute = async ({ params, request }) => {
     if (code === 'same_password') return json({ error: 'Choose a password different from your old one.' }, 400);
     if (code === 'weak_password') return json({ error: 'Choose a stronger password.' }, 400);
     return json({ error: 'Could not change the password. Try again.' }, 400);
+  }
+
+  // Google inside the app: an ID token from Android's account picker, with the nonce the app made.
+  if (action === 'idtoken') {
+    const c = client();
+    if (!c) return json({ error: 'Account services unavailable.' }, 503);
+    const idToken = body.idToken, nonce = body.nonce;
+    if (typeof idToken !== 'string' || idToken.length < 100 || idToken.length > 4096 || typeof nonce !== 'string' || !/^[0-9a-f]{64}$/.test(nonce)) {
+      return json({ error: 'Invalid request.' }, 400);
+    }
+    const res = await fetch(new URL('/auth/v1/token?grant_type=id_token', c.config.url), {
+      method: 'POST',
+      headers: { apikey: c.config.key, 'content-type': 'application/json' },
+      body: JSON.stringify({ provider: 'google', id_token: idToken, nonce }),
+    });
+    const session = res.ok ? sessionJson(await res.json()) : null;
+    return session ? json({ session }) : json({ error: 'Google sign-in did not finish. Try again.' }, 400);
   }
 
   if (action === 'exchange') {

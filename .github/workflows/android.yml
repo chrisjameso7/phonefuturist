@@ -1,7 +1,7 @@
 name: Android app
 # Builds the native PF Labs Android app in android/ (Kotlin, Jetpack Compose, shared KMP module).
-# With the four ANDROID_* signing secrets set, it produces a release .aab for Google Play
-# and a signed .apk you can install directly. Without them it produces a debug .apk only.
+# With the four ANDROID_* signing secrets set, it uploads one file: the release .aab for Google
+# Play. Without them it only checks that the app builds.
 on:
   push:
     branches: [main]
@@ -104,28 +104,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           gradle --no-daemon :app:bundleRelease
-          # One installable APK for testers outside Play, with the test data pack included.
-          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
-          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal \
-            --bundle=app/build/outputs/bundle/release/app-release.aab --output="$RUNNER_TEMP/universal.apks" \
-            --ks="$ANDROID_KEYSTORE_PATH" --ks-pass="pass:$ANDROID_KEYSTORE_PASSWORD" \
-            --ks-key-alias="$ANDROID_KEY_ALIAS" --key-pass="pass:$ANDROID_KEY_PASSWORD"
-          mkdir -p app/build/outputs/apk/release
-          unzip -p "$RUNNER_TEMP/universal.apks" universal.apk > "app/build/outputs/apk/release/pf-labs-$ANDROID_VERSION_NAME.apk"
-          ls -lh app/build/outputs/bundle/release app/build/outputs/apk/release
+          ls -lh app/build/outputs/bundle/release
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
       - uses: actions/upload-artifact@v4
-        with:
-          name: pf-labs-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.enabled == 'true'
         with:
-          name: pf-labs-release-${{ env.ANDROID_VERSION_NAME }}
-          path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/release/*.apk
+          name: pf-labs-play-${{ env.ANDROID_VERSION_NAME }}
+          path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
