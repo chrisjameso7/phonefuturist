@@ -89,6 +89,39 @@ export const ATLAS_SPECS: Record<string, ChipSpecs> = {
     memory: { value: '12 GB LPDDR5X', status: 'rumoured', source: 'https://gori.me/tag/a19pro' },
     announced: { value: 'September 2025', status: 'confirmed', source: APPLE_A19 },
   },
+  'Helio G99': {
+    maker: 'MediaTek',
+    process: { value: '6 nm, TSMC N6', status: 'confirmed', source: 'https://www.mediatek.com/products/tablets/mediatek-helio-g99' },
+    cpu: { value: '8 cores: 2× Cortex-A76 2.2 GHz + 6× Cortex-A55 2.0 GHz', status: 'confirmed', source: 'https://www.mediatek.com/products/tablets/mediatek-helio-g99' },
+    gpu: { value: 'Arm Mali-G57 MC2', status: 'confirmed', source: 'https://www.mediatek.com/products/smartphones/mediatek-helio-g99' },
+    memory: { value: 'LPDDR4X up to 4266 Mbps, UFS 2.2', status: 'confirmed', source: 'https://www.mediatek.com/products/tablets/mediatek-helio-g99' },
+    aliases: ['MT6789', 'MT6789V/CD'],
+  },
+  'Dimensity 6300': {
+    maker: 'MediaTek',
+    process: { value: '6 nm, TSMC', status: 'confirmed', source: 'https://www.mediatek.com/products/tablets/mediatek-dimensity-6300' },
+    cpu: { value: '8 cores: 2× Cortex-A76 2.4 GHz + 6× Cortex-A55 2.0 GHz', status: 'confirmed', source: 'https://www.mediatek.com/products/smartphones/mediatek-dimensity-6300' },
+    gpu: { value: 'Arm Mali-G57 MC2', status: 'confirmed', source: 'https://www.gsmarena.com/mediatek_dimensity_6300_chipset_announced-news-62516.php' },
+    memory: { value: 'LPDDR4X, UFS 2.2', status: 'confirmed', source: 'https://www.mediatek.com/products/smartphones/mediatek-dimensity-6300' },
+    announced: { value: 'April 2024', status: 'confirmed', source: 'https://www.gsmarena.com/mediatek_dimensity_6300_chipset_announced-news-62516.php' },
+    aliases: ['MT6835', 'MT6835T'],
+  },
+  'Unisoc T606': {
+    maker: 'Unisoc',
+    process: { value: '12 nm, TSMC', status: 'rumoured', source: 'https://www.notebookcheck.net/UNISOC-Tiger-T606-Processor-Benchmarks-and-Specs.582689.0.html' },
+    cpu: { value: '8 cores: 2× Cortex-A75 1.6 GHz + 6× Cortex-A55 1.6 GHz', status: 'rumoured', source: 'https://www.notebookcheck.net/Unisoc-Tiger-T7200-T606-Processor-Benchmarks-and-Specs.582689.0.html' },
+    gpu: { value: 'Arm Mali-G57 MC1', status: 'rumoured', source: 'https://androidauthority.com/unisoc-processors-guide-848691' },
+    memory: { value: 'LPDDR4X', status: 'rumoured', source: 'https://androidauthority.com/unisoc-processors-guide-848691' },
+    aliases: ['T606', 'T7200', 'ums9230'],
+  },
+  'Snapdragon 7s Gen 3': {
+    maker: 'Qualcomm',
+    process: { value: '4 nm, TSMC', status: 'confirmed', source: 'https://www.qualcomm.com/smartphones/products/7-series/snapdragon-7s-gen-3-mobile-platform' },
+    cpu: { value: '8 cores: 1× Cortex-A720 2.5 GHz + 3× Cortex-A720 2.4 GHz + 4× Cortex-A520 1.8 GHz', status: 'confirmed', source: 'https://www.notebookcheck.net/Qualcomm-Snapdragon-7s-Gen-3-Processor-Benchmarks-and-Specs.961224.0.html' },
+    gpu: { value: 'Adreno 810', status: 'confirmed', source: 'https://www.notebookcheck.net/Qualcomm-Snapdragon-7s-Gen-3-Processor-Benchmarks-and-Specs.961224.0.html' },
+    announced: { value: 'August 2024', status: 'confirmed', source: 'https://www.gsmarena.com/qualcomm_makes_the_snapdragon_7s_gen_3_official-news-64207.php' },
+    aliases: ['SM7635'],
+  },
 };
 
 export type AtlasChip = {
