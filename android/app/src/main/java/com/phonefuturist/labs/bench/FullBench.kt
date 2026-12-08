@@ -32,10 +32,10 @@ import kotlin.math.roundToInt
  * reference phones; not comparable with PF Bench (native-2) scores.
  */
 object FullScoring {
-    const val VERSION = "pf-bench-full-2"
+    const val VERSION = "pf-bench-full-3"
     // Wikipedia: timed in CI and scaled to the reference machine by the physics test (37 ms).
     // Documents run in Android's text stack, so their reference is provisional until calibrated on phones.
-    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0, "gpu" to 300.0)
+    private val referenceMs = mapOf("physics" to 367.0, "text" to 212.0, "photo" to 820.0, "wiki" to 37.0, "document" to 450.0, "gpu" to 300.0, "map" to 400.0)
     fun score(test: String, msPerUnit: Double): Int = (2000.0 * referenceMs.getValue(test) / msPerUnit).roundToInt()
     fun geomean(xs: List<Int>): Int = if (xs.isEmpty()) 0 else exp(xs.sumOf { ln(it.toDouble()) } / xs.size).roundToInt()
 }
@@ -56,6 +56,7 @@ data class FullResult(
     val photoSetId: String?,
     val photosMissing: Boolean,
     val wikiMissing: Boolean = false,
+    val mapMissing: Boolean = false,
     /** GPU photo score, kept out of the CPU single and multi-core scores. Null when skipped. */
     val gpu: Int? = null,
     val gpuRenderer: String? = null,
@@ -97,6 +98,14 @@ class FullBenchRunner(private val context: Context) {
             val o = arr.getJSONObject(i)
             WikiArticle(o.getString("title"), o.getLong("revision"), o.getString("url"), o.getString("licence"), o.getString("licenceUrl"))
         })
+    }.getOrNull()
+
+    data class MapSet(val nodes: Int, val edges: Int, val checksum: Int, val attribution: String, val licence: String, val licenceUrl: String, val copyrightUrl: String)
+
+    /** The Toronto road graph from the data pack, or null without it (debug builds). */
+    fun mapSet(): MapSet? = runCatching {
+        val o = JSONObject(context.assets.open("pfbench/map/credits.json").bufferedReader().readText())
+        MapSet(o.getInt("nodes"), o.getInt("edges"), o.getLong("checksum").toInt(), o.getString("attribution"), o.getString("licence"), o.getString("licenceUrl"), o.getString("copyrightUrl"))
     }.getOrNull()
 
     private fun readCorpus(): ByteArray? = runCatching { context.assets.open("pfbench/wiki/corpus.txt").use { it.readBytes() } }.getOrNull()
@@ -182,6 +191,22 @@ class FullBenchRunner(private val context: Context) {
                 "${wiki.articles.size} articles, ${"%.1f".format(corpus.size / 1e6)} MB · ${"%.0f".format(runs.average())} ms one core")
         }
 
+        // Navigation: routes across Toronto's road network, in the C++ engine.
+        val map = mapSet()
+        val graph = if (map != null) runCatching { context.assets.open("pfbench/map/toronto.graph").use { it.readBytes() } }.getOrNull() else null
+        if (map != null && graph != null) {
+            val buf = java.nio.ByteBuffer.allocateDirect(graph.size).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(graph).also { it.flip() }
+            onStage("Navigation · one core", 0.445f)
+            val runs = (1..2).map { NativeEngine.mapSingle(buf, graph.size, map.checksum).also { check() } }
+            if (runs.any { it < 0 }) error("The navigation test failed its checksum, so this run can't be trusted.")
+            onStage("Navigation · all $cores cores", 0.47f)
+            val wall = NativeEngine.mapParallel(buf, graph.size, map.checksum, cores)
+            check()
+            if (wall < 0) error("The navigation test failed its checksum on several cores.")
+            tests += FullTestScore("map", "Navigation", FullScoring.score("map", runs.average()), FullScoring.score("map", wall / cores),
+                "Toronto, ${"%,d".format(map.nodes)} junctions · ${"%.0f".format(runs.average())} ms one core")
+        }
+
         // Documents: layout, hyphenation, page drawing and PDF export, in Android's own text stack.
         run {
             val regular = androidx.core.content.res.ResourcesCompat.getFont(context, com.phonefuturist.labs.R.font.inter_regular) ?: android.graphics.Typeface.DEFAULT
@@ -189,13 +214,13 @@ class FullBenchRunner(private val context: Context) {
             val docs = documents(corpus, maxOf(cores, 3))
             var singleMs = 0.0
             docs.take(3).forEachIndexed { i, (title, body) ->
-                onStage("Documents · one core (${i + 1}/3)", 0.46f + 0.03f * i)
+                onStage("Documents · one core (${i + 1}/3)", 0.5f + 0.02f * i)
                 val ms = DocumentTest.run(title, body, regular, bold)
                 if (ms < 0) error("A document page came out blank.")
                 singleMs += ms
                 check()
             }
-            onStage("Documents · $cores at once", 0.55f)
+            onStage("Documents · $cores at once", 0.56f)
             val pool = Executors.newFixedThreadPool(cores)
             val bad = AtomicBoolean(false)
             val start = System.nanoTime()
@@ -289,6 +314,7 @@ class FullBenchRunner(private val context: Context) {
             photoSetId = photos?.id,
             photosMissing = photos == null,
             wikiMissing = wiki == null || corpus == null,
+            mapMissing = map == null || graph == null,
             gpu = gpu,
             gpuRenderer = gpuRenderer,
             durationS = ((System.currentTimeMillis() - t0) / 1000).toInt(),
@@ -347,9 +373,9 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                 "full", FullScoring.VERSION, r.timestamp,
                 listOf(
                     "multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"),
-                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"), "gpu" to r.gpu,
+                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"), "map" to r.single("map"), "gpu" to r.gpu,
                 ),
-                complete = !r.photosMissing && !r.wikiMissing, charging = r.charging,
+                complete = !r.photosMissing && !r.wikiMissing && !r.mapMissing, charging = r.charging,
             )
             _post.value = PostState.Done(outcome)
         }

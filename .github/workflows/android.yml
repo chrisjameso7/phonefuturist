@@ -75,7 +75,7 @@ jobs:
       - name: PF Bench Full test data
         if: steps.signing.outputs.enabled == 'true'
         run: |
-          pip install --quiet pillow
+          pip install --quiet pillow osmium
           python3 tools/fetch_bench_assets.py benchassets/src/main/assets/pfbench
           python3 tools/fetch_wiki_text.py benchassets/src/main/assets/pfbench
           # The Wikipedia test checks its result against a checksum stamped here, on two compilers.
@@ -87,6 +87,16 @@ jobs:
           echo "wiki: gcc $a / clang $b"
           [ "${a%% *}" = "${b%% *}" ] || { echo "Wikipedia checksum differs between compilers"; exit 1; }
           python3 -c "import json,sys; p='benchassets/src/main/assets/pfbench/wiki/credits.json'; d=json.load(open(p)); d['checksum']=int(sys.argv[1]); json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)" "${a%% *}"
+          # Toronto road graph from OpenStreetMap, with its checksum stamped the same way.
+          python3 tools/fetch_map.py benchassets/src/main/assets/pfbench
+          for cxx in g++ clang++; do
+            $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_map.cpp engine/map_checksum.cpp -o /tmp/map-$cxx -pthread
+          done
+          a=$(/tmp/map-g++ benchassets/src/main/assets/pfbench/map/toronto.graph)
+          b=$(/tmp/map-clang++ benchassets/src/main/assets/pfbench/map/toronto.graph)
+          echo "map: gcc $a / clang $b"
+          [ "${a%% *}" = "${b%% *}" ] || { echo "Navigation checksum differs between compilers"; exit 1; }
+          python3 -c "import json,sys; p='benchassets/src/main/assets/pfbench/map/credits.json'; d=json.load(open(p)); d['checksum']=int(sys.argv[1]); json.dump(d,open(p,'w'),indent=1)" "${a%% *}"
           # Reference timing: the wiki run scaled by this runner's physics time against the reference machine (367 ms).
           /tmp/pf-full-selftest | grep physics || true
           du -sh benchassets/src/main/assets/pfbench
