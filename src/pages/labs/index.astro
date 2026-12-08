@@ -1,27 +1,64 @@
 ---
 import Page from '../../layouts/Page.astro';
-// PF Labs is an Android app now. This page explains it and points to the one lab that stays on the web.
-const features = [
-  ['PF Bench', 'CPU, GPU, memory and storage tests that run natively on your phone, with every result checked.'],
-  ['Throttling test', 'Up to 20 minutes under full load, with live charts of speed, clocks and temperature.'],
-  ['Battery and charging', 'Live charging watts, voltage and temperature, plus charging curves and drain tests.'],
-  ['Display tests', 'Full-screen patterns for dead pixels, uniformity, black crush, banding and motion.'],
-  ['Device inspector', 'Chip, live CPU clocks, cameras, sensors and exactly what your phone exposes.'],
-  ['Leaderboard', 'Median scores for every phone model, from runs checked by Google Play Integrity.'],
+// PF Labs is an Android app. This page lists what's in it and how to get it.
+const PLAY_TEST = 'https://play.google.com/apps/testing/com.phonefuturist.labs';
+const groups = [
+  {
+    title: 'Benchmarks',
+    items: [
+      ['PF Bench', 'CPU single and multi-core, GPU compute, memory and storage. About a minute, every result checked.'],
+      ['PF Bench Full', 'Real-world work: physics, text and data, and editing 20 full-size photos. Longer and heavier.'],
+      ['PF Volume', 'A ray-marched fractal on the GPU. A scored 60-second run, or a 20-minute stress test at four loads.'],
+    ],
+  },
+  {
+    title: 'Heat and power',
+    items: [
+      ['Throttling test', 'Up to 20 minutes under full load, then a recovery check: when it slows, how far, how fast it comes back.'],
+      ['Flight Recorder', 'Clocks, temperature and battery logged every second through each test, with a timeline to scrub.'],
+      ['Battery and charging', 'Live watts, voltage and temperature while charging or draining.'],
+    ],
+  },
+  {
+    title: 'Your phone',
+    items: [
+      ['Silicon Fingerprint', 'Your phone across eight dimensions, compared with others of the same model: is yours normal?'],
+      ['Camera X-ray', 'A clean shot with processing off against your camera app’s shot, to show what it sharpens, smooths and pushes.'],
+      ['Display Lab', 'Measured refresh rate, grayscale steps, colour ramps and a full-screen uniformity grid.'],
+      ['Device inspector', 'Chip, live CPU clocks, cameras, sensors and what your phone reports about itself.'],
+    ],
+  },
 ];
 ---
-<Page title="PF Labs app" description="PF Labs is PhoneFuturist's phone testing app for Android: native benchmarks, throttling, battery, display and network tests.">
+<Page title="PF Labs app" description="PF Labs is PhoneFuturist's phone testing app for Android: native benchmarks, GPU stress tests, throttling, camera processing and display tests.">
   <section class="pf-app-page">
     <header>
       <img src="/assets/phonefuturist-mark.svg" alt="" width="120" height="54" />
-      <p class="eyebrow">PF Labs</p>
-      <h1>Phone testing, now in an app.</h1>
-      <p>PF Labs moved from the website into a native Android app, so tests run on your phone’s hardware instead of in a browser. It’s free, works without an account, and an iPhone version is planned.</p>
-      <p class="pf-app-status">Closed testing on Google Play starts soon. Follow PhoneFuturist for the invite link.</p>
+      <p class="eyebrow">PF Labs · Android</p>
+      <h1>Test what your phone really does.</h1>
+      <p>Native benchmarks, stress tests and camera and display tools, running on your phone’s hardware. Free, no ads, no account needed. Results can be shared as an image or posted to the in-app leaderboard.</p>
+      <div class="pf-app-cta">
+        <a class="button" href={PLAY_TEST} rel="noopener">Join the beta on Google Play</a>
+      </div>
+      <p class="pf-app-status">Closed beta. The Play link works once you’re on the tester list; email <a href="mailto:contact@phonefuturist.com?subject=PF%20Labs%20beta">contact@phonefuturist.com</a> to join.</p>
     </header>
-    <div class="pf-app-grid">
-      {features.map(([name, text]) => <article><h2>{name}</h2><p>{text}</p></article>)}
+
+    {groups.map(g => (
+      <div class="pf-app-group">
+        <h2 class="pf-app-group-title">{g.title}</h2>
+        <div class="pf-app-grid">
+          {g.items.map(([name, text]) => <article><h3>{name}</h3><p>{text}</p></article>)}
+        </div>
+      </div>
+    ))}
+
+    <div class="pf-app-facts">
+      <div><strong>Checked results</strong><span>Leaderboard runs are verified with Google Play Integrity, and runs on a charger don’t count.</span></div>
+      <div><strong>9 languages</strong><span>English, Spanish, French, Portuguese, German, Arabic, Hindi, Chinese and Japanese.</span></div>
+      <div><strong>Share cards</strong><span>Every result exports as an image with your phone, chip and scores.</span></div>
+      <div><strong>iPhone</strong><span>Planned, with its own native design.</span></div>
     </div>
+
     <aside class="pf-app-web">
       <h2>Still on the web: Interactive Leaks</h2>
       <p>Build and compare upcoming devices in our simulator, right in your browser.</p>
@@ -36,10 +73,18 @@ const features = [
 .pf-app-page header img{width:96px;height:auto;margin-bottom:12px}
 .pf-app-page h1{margin:4px 0 14px;font-size:clamp(2.4rem,6vw,4.2rem);line-height:.95;letter-spacing:-.05em}
 .pf-app-page header p{color:var(--muted);line-height:1.6}
-.pf-app-status{display:inline-block;padding:8px 12px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);color:var(--pf-primary)}
+.pf-app-status{display:inline-block;margin:0;font-size:.9rem;padding:8px 12px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);color:var(--pf-primary)}
 .pf-app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .pf-app-grid article{padding:20px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);background:var(--pf-surface)}
-.pf-app-grid h2{margin:0 0 6px;font-size:1.05rem}
+.pf-app-grid h3{margin:0 0 6px;font-size:1.05rem}
+.pf-app-cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:20px 0 14px}
+.pf-app-link{color:var(--pf-primary);font-weight:600}
+.pf-app-status a{color:inherit;text-decoration:underline}
+.pf-app-group{display:grid;gap:12px}
+.pf-app-group-title{margin:0;font-family:var(--pf-font-mono,ui-monospace,monospace);font-size:.78rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pf-app-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:24px;border-top:1px solid var(--pf-border);border-bottom:1px solid var(--pf-border)}
+.pf-app-facts div{display:grid;gap:4px}
+.pf-app-facts span{color:var(--muted);font-size:.9rem;line-height:1.5}
 .pf-app-grid p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55}
 .pf-app-web{padding:24px;border:1px solid var(--pf-border);border-radius:var(--pf-radius-md);background:var(--pf-surface)}
 .pf-app-web h2{margin:0 0 6px}
