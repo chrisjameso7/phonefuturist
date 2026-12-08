@@ -78,6 +78,11 @@ fun VolumeScreen() {
     val context = LocalContext.current
 
     if (running) {
+        // Flight Recorder runs for the whole PF Volume session.
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(context, "PF Volume")
+            onDispose { flight.stop() }
+        }
         VolumeRunner(MODES[mode].seconds, onDone = { result = it; resultAt = System.currentTimeMillis(); com.phonefuturist.labs.fingerprint.LabStore.saveVolume(context, com.phonefuturist.labs.fingerprint.LabStore.Volume(it.score(), it.stability().toDouble(), it.seconds, resultAt)); post = com.phonefuturist.labs.bench.PostState.Idle; running = false }, onCancel = { running = false })
         return
     }
