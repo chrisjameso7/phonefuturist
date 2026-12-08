@@ -52,6 +52,7 @@ adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/
 shot 01-home
 adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
 adb shell input swipe 540 600 540 1800 300; sleep 1
+tap_text "Labs"; sleep 2
 for i in 1 2 3; do tap_text "PF Volume" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
 sleep 2; shot 03-volume
 tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
@@ -67,6 +68,6 @@ for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)
   out="$f"
   if command -v convert >/dev/null; then convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" && out="/tmp/shots/$n.jpg"; fi
-  echo "SHOT-BEGIN $n"; base64 -w 0 "$out"; echo; echo "SHOT-END $n"
+  echo "SHOT-BEGIN $n"; base64 -w 120 "$out"; echo "SHOT-END $n"
 done
 exit $fail
