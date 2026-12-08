@@ -1,0 +1,116 @@
+---
+import Page from '../../layouts/Page.astro';
+import { env } from 'cloudflare:workers';
+import { labClient } from '../../lib/labs/http';
+import { APP_BENCHMARK_VERSION, APP_FORM_FACTORS, type AppFormFactor } from '../../lib/labs/app-results';
+import { APP_TESTS } from '../../lib/labs/app-tests';
+
+export const prerender = false;
+
+// Public view of the PF Labs app leaderboards: the same medians the app shows.
+const TESTS = {
+  bench: { name: 'PF Bench', columns: [['overall', 'Overall'], ['single_core', 'Single-core'], ['multi_core', 'Multi-core'], ['gpu', 'GPU']] },
+  full: { name: 'PF Bench Full', columns: [['score_a', 'Multi-core'], ['score_b', 'Single-core']] },
+  volume: { name: 'PF Volume', columns: [['score_a', 'Score'], ['score_b', 'Stability %']] },
+} as const;
+type TestId = keyof typeof TESTS;
+const FORMS: Record<AppFormFactor, string> = { phone: 'Phones', foldable: 'Foldables', tablet: 'Tablets' };
+
+const q = Astro.url.searchParams;
+const test: TestId = (q.get('test') ?? 'bench') in TESTS ? (q.get('test') ?? 'bench') as TestId : 'bench';
+const form: AppFormFactor = APP_FORM_FACTORS.includes(q.get('form') as AppFormFactor) ? q.get('form') as AppFormFactor : 'phone';
+const includeUnverified = (env as Record<string, unknown>).PLAY_INTEGRITY_REQUIRED !== 'true';
+
+type Row = Record<string, string | number | null>;
+let rows: Row[] = [];
+let failed = false;
+const client = labClient(Astro);
+if (!client) failed = true;
+else {
+  const { data, error } = test === 'bench'
+    ? await client.rpc('app_benchmark_board', { p_version: APP_BENCHMARK_VERSION, p_form_factor: form, p_include_unverified: includeUnverified })
+    : await client.rpc('app_test_board', { p_test: test, p_version: APP_TESTS[test].version, p_form_factor: form, p_include_unverified: includeUnverified });
+  if (error) failed = true;
+  else rows = (data ?? []) as Row[];
+}
+const columns = TESTS[test].columns;
+const top = Math.max(1, ...rows.map(r => Number(r[columns[0][0]] ?? 0)));
+const fmt = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('en-US') : '–');
+const href = (t: TestId, f: AppFormFactor) => `/labs/leaderboard?test=${t}&form=${f}`;
+Astro.response.headers.set('cache-control', 'public, max-age=60');
+---
+<Page title={`${TESTS[test].name} leaderboard · ${FORMS[form]}`} description="Median PF Labs scores for every phone model, from runs posted in the PF Labs app.">
+  <section class="pf-board">
+    <header>
+      <p class="eyebrow"><a href="/labs">PF Labs</a> · Leaderboard</p>
+      <h1>{TESTS[test].name}</h1>
+      <p>Median score per model. Each phone counts once however many runs it posts; runs on a charger don’t count.</p>
+    </header>
+
+    <nav class="pf-board-tabs" aria-label="Test">
+      {(Object.keys(TESTS) as TestId[]).map(t => <a href={href(t, form)} aria-current={t === test ? 'page' : undefined}>{TESTS[t].name}</a>)}
+    </nav>
+    <nav class="pf-board-tabs pf-board-tabs-small" aria-label="Device type">
+      {APP_FORM_FACTORS.map(f => <a href={href(test, f)} aria-current={f === form ? 'page' : undefined}>{FORMS[f]}</a>)}
+    </nav>
+
+    {failed && <p class="pf-board-empty">The leaderboard is unavailable right now. Try again in a minute.</p>}
+    {!failed && rows.length === 0 && <p class="pf-board-empty">No {FORMS[form].toLowerCase()} yet. Run {TESTS[test].name} in the PF Labs app and post your result.</p>}
+    {!failed && rows.length > 0 && (
+      <ol class="pf-board-list">
+        {rows.map((r, i) => (
+          <li>
+            <span class="pf-board-rank">{i + 1}</span>
+            <div class="pf-board-device">
+              <strong>{r.device_label}</strong>
+              <span>{[r.chip, `${r.runs} ${Number(r.runs) === 1 ? 'run' : 'runs'}`].filter(Boolean).join(' · ')}</span>
+              <div class="pf-board-bar"><i style={`width:${Math.max(2, Math.round(Number(r[columns[0][0]] ?? 0) / top * 100))}%`}></i></div>
+            </div>
+            <dl>
+              {columns.map(([key, label], k) => (
+                <div class={k === 0 ? 'pf-board-main' : ''}><dt>{label}</dt><dd>{fmt(r[key])}</dd></div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    <aside class="pf-board-cta">
+      <p>Add your phone: run the test in the PF Labs app for Android and tap Post result.</p>
+      <a class="button" href="/labs">Get PF Labs</a>
+    </aside>
+  </section>
+</Page>
+
+<style>
+.pf-board{width:min(100%,960px);margin:0 auto;padding:48px 20px 96px;display:grid;gap:20px}
+.pf-board header p{color:var(--muted);line-height:1.6;max-width:640px}
+.pf-board .eyebrow a{color:inherit}
+.pf-board h1{margin:4px 0 10px;font-size:clamp(2.2rem,5vw,3.4rem);letter-spacing:-.04em;line-height:1}
+.pf-board-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border:1px solid var(--pf-border);border-radius:16px;background:var(--pf-surface);width:max-content;max-width:100%}
+.pf-board-tabs a{padding:10px 16px;border-radius:12px;color:var(--muted);font-weight:600;text-decoration:none}
+.pf-board-tabs a[aria-current]{background:var(--pf-surface-raised,rgba(127,127,127,.16));color:var(--text,inherit)}
+.pf-board-tabs-small a{padding:7px 12px;font-size:.9rem}
+.pf-board-empty{padding:24px;border:1px dashed var(--pf-border);border-radius:16px;color:var(--muted)}
+.pf-board-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pf-board-list li{display:grid;grid-template-columns:36px 1fr auto;gap:14px;align-items:center;padding:16px 18px;border:1px solid var(--pf-border);border-radius:18px;background:var(--pf-surface)}
+.pf-board-rank{font-family:var(--pf-font-mono,ui-monospace,monospace);color:var(--pf-primary)}
+.pf-board-device{display:grid;gap:3px;min-width:0}
+.pf-board-device strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-board-device span{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-board-bar{height:4px;border-radius:4px;background:rgba(127,127,127,.18);margin-top:6px;overflow:hidden}
+.pf-board-bar i{display:block;height:100%;background:var(--pf-primary)}
+.pf-board-list dl{display:flex;gap:18px;margin:0}
+.pf-board-list dl div{display:grid;justify-items:end}
+.pf-board-list dt{font-size:.75rem;color:var(--muted)}
+.pf-board-list dd{margin:0;font-family:var(--pf-font-mono,ui-monospace,monospace);font-size:1rem}
+.pf-board-list .pf-board-main dd{font-size:1.3rem}
+@media (max-width:640px){
+  .pf-board-list li{grid-template-columns:28px 1fr;}
+  .pf-board-list dl{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+  .pf-board-list dl div{justify-items:start}
+}
+.pf-board-cta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px;border:1px solid var(--pf-border);border-radius:18px;background:var(--pf-surface)}
+.pf-board-cta p{margin:0;color:var(--muted)}
+</style>
