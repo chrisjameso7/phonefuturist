@@ -1,0 +1,30 @@
+name: Pin PF Bench Full data
+# Builds the Wikipedia corpus and the Toronto road graph once and commits them to this
+# branch (android/benchdata/), so every release tests exactly the same data.
+on:
+  push:
+    branches: ['data/pin-request']
+permissions:
+  contents: write
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build data
+        run: |
+          pip install --quiet osmium
+          python3 tools/fetch_wiki_text.py benchdata
+          python3 tools/fetch_map.py benchdata
+          ls -la benchdata/wiki benchdata/map
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add benchdata
+          git commit -m "Pin PF Bench Full Wikipedia corpus and Toronto road graph"
+          git push

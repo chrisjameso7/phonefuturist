@@ -9,18 +9,18 @@ const base = {
 
 describe('PF Bench Full and PF Volume submissions', () => {
   it('accepts a full run and builds the nonce string the app hashes', () => {
-    const s = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-2',
-      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: 430, wiki: 410, document: 390, gpu: 520 } }, now);
+    const s = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-3',
+      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: 430, wiki: 410, document: 390, map: 405, gpu: 520 } }, now);
     if (typeof s === 'string') throw new Error(s);
-    expect(testCanonical(s)).toBe(`full|pf-bench-full-2|${base.installId}|${base.timestamp}|1400|420|380|450|430|410|390|520`);
+    expect(testCanonical(s)).toBe(`full|pf-bench-full-3|${base.installId}|${base.timestamp}|1400|420|380|450|430|410|390|405|520`);
   });
 
   it('allows a missing photo score but not a missing CPU score', () => {
-    const ok = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-2', complete: false,
-      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: null, wiki: null, document: 390, gpu: null } }, now);
+    const ok = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-3', complete: false,
+      scores: { multiCore: 1400, singleCore: 420, physics: 380, text: 450, photo: null, wiki: null, document: 390, map: null, gpu: null } }, now);
     expect(typeof ok).not.toBe('string');
-    const bad = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-2',
-      scores: { multiCore: null, singleCore: 420, physics: 380, text: 450, photo: 430, wiki: 410, document: 390, gpu: 520 } }, now);
+    const bad = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-3',
+      scores: { multiCore: null, singleCore: 420, physics: 380, text: 450, photo: 430, wiki: 410, document: 390, map: 405, gpu: 520 } }, now);
     expect(bad).toBe('These scores look invalid.');
   });
 
@@ -32,7 +32,7 @@ describe('PF Bench Full and PF Volume submissions', () => {
   });
 
   it('rejects old app versions and unknown tests', () => {
-    expect(parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-1', scores: {} }, now)).toBe('Update PF Labs to post results.');
+    expect(parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-2', scores: {} }, now)).toBe('Update PF Labs to post results.');
     expect(parseTestSubmission({ ...base, test: 'storage', version: 'x', scores: {} }, now)).toBe('Unknown test.');
   });
 });

@@ -3,6 +3,7 @@
 #include <android/bitmap.h>
 #include "pf_full.h"
 #include "pf_wiki.h"
+#include "pf_map.h"
 
 #define FN(name) Java_com_phonefuturist_labs_bench_NativeEngine_##name
 
@@ -41,6 +42,19 @@ JNIEXPORT jdouble JNICALL FN(wikiParallel)(JNIEnv *env, jobject, jobject buf, ji
   auto *p = (const char *)env->GetDirectBufferAddress(buf);
   if (!p || len <= 0) return -2.0;
   return pfwiki::run_parallel(p, (size_t)len, (uint32_t)expected, threads);
+}
+
+// Navigation test on a direct ByteBuffer holding the road graph. ms; negative on a wrong checksum.
+JNIEXPORT jdouble JNICALL FN(mapSingle)(JNIEnv *env, jobject, jobject buf, jint len, jint expected) {
+  auto *p = (const uint8_t *)env->GetDirectBufferAddress(buf);
+  if (!p || len <= 0) return -2.0;
+  return pfmap::run_single(p, (size_t)len, (uint32_t)expected);
+}
+
+JNIEXPORT jdouble JNICALL FN(mapParallel)(JNIEnv *env, jobject, jobject buf, jint len, jint expected, jint threads) {
+  auto *p = (const uint8_t *)env->GetDirectBufferAddress(buf);
+  if (!p || len <= 0) return -2.0;
+  return pfmap::run_parallel(p, (size_t)len, (uint32_t)expected, threads);
 }
 
 }  // extern "C"

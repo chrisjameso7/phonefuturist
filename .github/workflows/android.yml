@@ -77,18 +77,19 @@ jobs:
         run: |
           pip install --quiet pillow
           python3 tools/fetch_bench_assets.py benchassets/src/main/assets/pfbench
-          python3 tools/fetch_wiki_text.py benchassets/src/main/assets/pfbench
-          # The Wikipedia test checks its result against a checksum stamped here, on two compilers.
-          for cxx in g++ clang++; do
-            $cxx -O2 -std=c++17 -ffp-contract=off -I engine engine/pf_wiki.cpp engine/wiki_checksum.cpp -o /tmp/wiki-$cxx -pthread
+          # Wikipedia text and the Toronto road graph are pinned in android/benchdata (see
+          # pin-bench-data.yml). The stamped checksums are re-checked on GCC and Clang.
+          cp -r benchdata/wiki benchdata/map benchassets/src/main/assets/pfbench/
+          for t in wiki map; do
+            src=engine/pf_$t.cpp; main=engine/${t}_checksum.cpp
+            data=$( [ $t = wiki ] && echo benchdata/wiki/corpus.txt || echo benchdata/map/toronto.graph )
+            want=$(python3 -c "import json; print(json.load(open('benchdata/$t/credits.json'))['checksum'])")
+            for cxx in g++ clang++; do
+              $cxx -O2 -std=c++17 -ffp-contract=off -I engine $src $main -o /tmp/ck -pthread
+              got=$(/tmp/ck $data); echo "$t $cxx: $got (want $want)"
+              [ "${got%% *}" = "$want" ] || { echo "$t checksum mismatch"; exit 1; }
+            done
           done
-          a=$(/tmp/wiki-g++ benchassets/src/main/assets/pfbench/wiki/corpus.txt)
-          b=$(/tmp/wiki-clang++ benchassets/src/main/assets/pfbench/wiki/corpus.txt)
-          echo "wiki: gcc $a / clang $b"
-          [ "${a%% *}" = "${b%% *}" ] || { echo "Wikipedia checksum differs between compilers"; exit 1; }
-          python3 -c "import json,sys; p='benchassets/src/main/assets/pfbench/wiki/credits.json'; d=json.load(open(p)); d['checksum']=int(sys.argv[1]); json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)" "${a%% *}"
-          # Reference timing: the wiki run scaled by this runner's physics time against the reference machine (367 ms).
-          /tmp/pf-full-selftest | grep physics || true
           du -sh benchassets/src/main/assets/pfbench
       # Without signing secrets, still build the release variant (R8 shrinking and release lint)
       # so problems show up before the first Play upload.

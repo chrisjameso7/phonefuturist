@@ -60,7 +60,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PageHeader("PF Bench Full")
                 Text(
-                    "Physics, text, Wikipedia search, documents, 12 MP photos on CPU and GPU. 4 to 6 minutes.",
+                    "Physics, text, Wikipedia search, Toronto navigation, documents, 12 MP photos on CPU and GPU. 4 to 7 minutes.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -70,7 +70,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Test data not installed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "The photo, GPU and Wikipedia tests need the Play Store version.",
+                        "The photo, GPU, Wikipedia and navigation tests need the Play Store version.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -106,7 +106,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                     val r = s.result
                     val post by vm.post.collectAsState()
                     val reason = when {
-                        r.photosMissing || r.wikiMissing -> "Runs without the test data don't count on the board."
+                        r.photosMissing || r.wikiMissing || r.mapMissing -> "Runs without the test data don't count on the board."
                         r.charging -> "Charger plugged in. This run won't count."
                         else -> null
                     }
@@ -145,6 +145,7 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                             append(tr(". Took {0} min {1} s. ", r.durationS / 60, r.durationS % 60))
                             if (r.photosMissing) append(tr("Photo test skipped: test data not installed. "))
                             if (r.wikiMissing) append(tr("Wikipedia test skipped: test data not installed. "))
+                            if (r.mapMissing) append(tr("Navigation test skipped: test data not installed. "))
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
