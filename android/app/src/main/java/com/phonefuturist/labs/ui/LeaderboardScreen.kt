@@ -82,9 +82,9 @@ fun LeaderboardScreen() {
         item {
             Text(
                 when (test) {
-                    1 -> "Median PF Bench Full multi-core score per model. Runs need the photo test and can't be on a charger."
-                    2 -> "Median PF Volume score per model, from 1-minute runs. Runs on a charger don't count."
-                    else -> "Median PF Bench score per model, from the PF Labs app. Runs on a charger don't count."
+                    1 -> "Median multi-core per model."
+                    2 -> "Median 1-minute score per model."
+                    else -> "Median score per model."
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -179,7 +179,7 @@ private fun DevicePage(row: BoardRow, onClose: () -> Unit) {
                 row.gpu?.let { ReadingRow("GPU", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
                 row.memory?.let { ReadingRow("Memory", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
                 row.storage?.let { ReadingRow("Storage", com.phonefuturist.labs.shared.Reading.Available(it), { v -> "%,d".format(v) }) }
-                if (mine) Text("This is your phone's model. Run PF Bench to see how yours compares with the median.",
+                if (mine) Text("This is your phone's model.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
         },

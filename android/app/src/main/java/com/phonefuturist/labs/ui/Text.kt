@@ -41,6 +41,7 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    if (text.isEmpty()) return  // removed copy leaves no gap
     val lang = I18n.current
     val shown = remember(text, lang) { I18n.t(text) }
     androidx.compose.material3.Text(

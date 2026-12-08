@@ -56,7 +56,7 @@ fun BatteryScreen() {
                     }
                     Text(
                         when {
-                            now.watts == null -> "This phone hides its battery current, so PF Labs can't show watts. Percentage, voltage and temperature still work."
+                            now.watts == null -> "This phone hides its battery current, so watts aren't available."
                             now.charging -> "Watts going into the battery right now."
                             else -> "Watts the phone is drawing from the battery right now."
                         },
@@ -77,7 +77,7 @@ fun BatteryScreen() {
             }
         }
         item {
-            Text("Readings come straight from the phone. PF Labs doesn't estimate battery wear: the charge counter phones expose is too unreliable (on a Galaxy A06 with a healthy battery it suggested 41% wear). For a real health check, Samsung owners can use Samsung Members → Phone diagnostics → Battery status.",
+            Text("",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         item {
@@ -87,14 +87,14 @@ fun BatteryScreen() {
                     val s = session
                     if (s == null) {
                         Text(
-                            if (now.charging) "Record watts and percentage every 5 seconds while it charges. Start low (under 30%) for the full curve."
-                            else "Record how fast the battery drains while you use the phone normally. Give it at least 15 minutes.",
+                            if (now.charging) "Start under 30% for the full curve."
+                            else "Use the phone normally for at least 15 minutes.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                         )
                         Button(onClick = vm::record, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Start recording") }
                     } else {
                         val minutes = if (s.size > 1) (s.last().timeMs - s.first().timeMs) / 60000 else 0
-                        if (rateHint(s)) Text("The percentage changes slowly; the charging speed appears after a few minutes.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        if (rateHint(s)) Text("", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         val rate = ratePerHour(s)
                         Text(tr("{0} min recorded", minutes) + (rate?.let { tr(" · {0}% an hour", String.format(Locale.US, "%+.0f", it)) } ?: ""), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         if (rate != null && s.last().level != null) {

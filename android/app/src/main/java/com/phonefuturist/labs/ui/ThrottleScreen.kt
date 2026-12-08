@@ -69,7 +69,7 @@ fun ThrottleScreen() {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Throttling test", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                Text("Every core works flat out while PF Labs records how much speed your phone keeps as it heats up.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("How much speed your phone keeps under long, full load.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         when (val s = state) {
@@ -85,14 +85,14 @@ fun ThrottleScreen() {
                                 }
                             }
                             Text(
-                                if (DURATIONS[pick] == 20) "20 minutes shows the full story: most phones settle into their real sustained speed after 10 to 15 minutes. This will be a Pro test; it's open to everyone during testing."
-                                else "Your phone will get hot. Keep PF Labs open; the screen stays on.",
+                                if (DURATIONS[pick] == 20) ""
+                                else "Keep PF Labs open.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Measure recovery", fontWeight = FontWeight.SemiBold)
-                                    Text("Rests 2 minutes afterwards, then checks how much speed comes back.",
+                                    Text("Adds a 2-minute rest and a speed check.",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                                 }
                                 androidx.compose.material3.Switch(checked = recovery, onCheckedChange = { recovery = it })
@@ -124,7 +124,7 @@ fun ThrottleScreen() {
                             Text("Cooling down", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text("${s.secondsLeft / 60}:${"%02d".format(s.secondsLeft % 60)}", style = Mono.copy(fontSize = 22.sp))
                             LinearProgressIndicator(progress = { 1f - s.secondsLeft / RECOVERY_REST_SEC.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
-                            Text("Leave the phone alone. After the rest, a 10-second burst checks how much speed comes back.",
+                            Text("Leave the phone alone.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(onClick = vm::stop, modifier = Modifier.fillMaxWidth()) { Text("Skip") }
                         }

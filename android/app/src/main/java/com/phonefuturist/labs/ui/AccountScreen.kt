@@ -40,7 +40,7 @@ import com.phonefuturist.labs.account.AuthLinks
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountScreen() {
+fun AccountScreen(open: (Screen) -> Unit = {}) {
     val vm: AccountViewModel = viewModel()
     val session by vm.session.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -68,7 +68,7 @@ fun AccountScreen() {
             if (confirm) AlertDialog(
                 onDismissRequest = { confirm = false },
                 title = { Text("Delete your account?") },
-                text = { Text("This permanently deletes your PhoneFuturist account on the app and the website, with the results linked to it. Results saved on this phone stay. If you pay for Pro, cancel it first.") },
+                text = { Text("Deletes your account and its posted results everywhere. Cancel Pro first if you pay for it.") },
                 confirmButton = {
                     TextButton(onClick = { confirm = false; vm.delete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                 },
@@ -78,7 +78,7 @@ fun AccountScreen() {
             var mode by rememberSaveable { mutableStateOf(0) }
             var email by rememberSaveable { mutableStateOf("") }
             var password by rememberSaveable { mutableStateOf("") }
-            Text("Optional. Everything in PF Labs works without an account. An account keeps your posted results and, later, your Pro subscription.",
+            Text("Optional. Keeps your posted results and, later, Pro.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("Sign in", "Create account").forEachIndexed { i, label ->
@@ -99,6 +99,7 @@ fun AccountScreen() {
         ui.message?.let {
             Text(it, color = if (ui.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium)
         }
+        TextButton(onClick = { open(Screen.Licences) }) { Text("Licences") }
         // Testers quote this in bug reports.
         Text(
             com.phonefuturist.labs.i18n.tr("PF Labs version {0}", com.phonefuturist.labs.update.AppUpdates.versionName(context)),
