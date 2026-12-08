@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.DeviceThermostat
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
@@ -64,7 +63,6 @@ val tools = listOf(
     Tool("Display Laboratory", "Frame rate, grayscale, colour, uniformity", Icons.Rounded.Tune, Screen.DisplayLab),
     Tool("Display tests", "Pixels, uniformity, banding, motion", Icons.Rounded.Monitor, Screen.Display),
     Tool("Network", "Speed test, Wi-Fi and signal", Icons.Rounded.NetworkCheck, Screen.Network),
-    Tool("Silicon Atlas", "Chips, efficiency curves and sourced specs", Icons.Rounded.Public, Screen.Atlas),
     Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory, Screen.Chips),
 )
 
