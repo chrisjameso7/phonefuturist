@@ -34,4 +34,29 @@ for loc in es fr ar de en; do
   adb shell cmd locale set-app-locales $PKG --locales $loc
   check "switch to $loc while open" 8
 done
+# Screenshots of the main screens, in English, for design review (uploaded as a CI artifact).
+mkdir -p /tmp/shots
+shot() { adb exec-out screencap -p > "/tmp/shots/$1.png"; }
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  b=$(adb shell cat /sdcard/ui.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -z "$b" ] && b=$(adb shell cat /sdcard/ui.xml | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  set -- $b
+  [ $# -eq 4 ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) && return 0
+  echo "not found: $1"; return 1
+}
+adb shell cmd locale set-app-locales $PKG --locales en
+adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6
+shot 01-home
+adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
+adb shell input swipe 540 600 540 1800 300; sleep 1
+for i in 1 2 3; do tap_text "PF Volume" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
+sleep 2; shot 03-volume
+tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
+tap_text "Start stress test"; sleep 12; shot 05-volume-running
+tap_text "Stop"; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
+for i in 1 2 3; do tap_text "Camera X-ray" && break; adb shell input swipe 540 1600 540 900 300; sleep 1; done
+sleep 2; shot 06-camera
+adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "Bench"; sleep 2; shot 07-bench
 exit $fail
