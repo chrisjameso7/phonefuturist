@@ -49,7 +49,9 @@ object I18n {
     private const val PREFS = "pf_prefs"
     private const val KEY = "language"
 
-    fun init(context: Context) {
+    fun init(context: Context) = runCatching { initUnsafe(context) }.let { }
+
+    private fun initUnsafe(context: Context) {
         val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
         val perApp = if (Build.VERSION.SDK_INT >= 33)
             context.getSystemService(LocaleManager::class.java)?.applicationLocales?.takeIf { !it.isEmpty }?.get(0) else null
@@ -63,8 +65,9 @@ object I18n {
         choice = code
         val lang = code?.let { c -> languages.firstOrNull { it.code == c } }
             ?: match(if (Build.VERSION.SDK_INT >= 24) LocaleList.getDefault()[0] else Locale.getDefault()) ?: languages.first()
-        apply(context, lang)
-        if (Build.VERSION.SDK_INT >= 33) {
+        runCatching { apply(context, lang) }
+        // Tell Android too (Settings → Apps → PF Labs → Language). Never let this take the app down.
+        if (Build.VERSION.SDK_INT >= 33) runCatching {
             context.getSystemService(LocaleManager::class.java)?.applicationLocales =
                 if (code == null) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(lang.tag)
         }
@@ -80,13 +83,13 @@ object I18n {
         if (lang.code == "en") {
             exact = emptyMap(); templates = emptyList()
         } else {
-            val json = runCatching { JSONObject(context.assets.open("i18n/${lang.code}.json").bufferedReader().readText()) }.getOrNull()
+            val json = runCatching { JSONObject(context.assets.open("i18n/${lang.code}.json").bufferedReader().use { it.readText() }) }.getOrNull()
             val map = HashMap<String, String>()
             json?.keys()?.forEach { k -> map[k] = json.getString(k) }
             exact = map
             templates = map.entries.filter { it.key.contains("{0}") }
                 .sortedByDescending { it.key.replace(Regex("\\{\\d}"), "").length }  // most specific first
-                .map { (k, v) -> toRegex(k) to v }
+                .mapNotNull { (k, v) -> runCatching { toRegex(k) to v }.getOrNull() }
         }
         cache.evictAll()
         current = lang
@@ -98,7 +101,7 @@ object I18n {
     }
 
     /** Translates English text shown in the app. Unknown text comes back unchanged. */
-    fun t(text: String): String = translate(text, 0)
+    fun t(text: String): String = runCatching { translate(text, 0) }.getOrDefault(text)
 
     /** Translates a template with values: tr("Battery is at {0}%.", 18). */
     fun tr(template: String, vararg args: Any?): String {
