@@ -42,8 +42,8 @@ body .confidence-rumor::before{content:"◌"}
 .nr-utility .nr-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;min-height:40px;font:500 12px/1 var(--font-data);letter-spacing:.03em;color:var(--pf-muted);text-transform:uppercase}
 .nr-utility nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .nr-utility :is(a,button){display:inline-flex;align-items:center;min-height:40px;padding:0;border:0;background:none;color:var(--pf-muted);font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:none;cursor:pointer}
-html body .nr-utility form button{width:auto!important;min-height:40px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--pf-muted)!important;font:500 12px/1 var(--font-data)!important;letter-spacing:.03em!important;text-transform:uppercase!important}
-html body .nr-utility form button:hover{color:var(--pf-primary)!important}
+html body .nr-utility form button.nr-plain{width:auto!important;min-height:40px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--pf-muted)!important;font:500 12px/1 var(--font-data)!important;letter-spacing:.03em!important;text-transform:uppercase!important}
+html body .nr-utility form button.nr-plain:hover{color:var(--pf-primary)!important}
 .nr-utility :is(a,button):hover{color:var(--pf-primary)}
 .nr-utility form{margin:0}
 .nr-brandrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding-top:24px}
@@ -66,11 +66,13 @@ body:not(.product-mode)>main#main{padding-top:28px!important}
  body:not(.product-mode)>main#main{padding-top:16px!important}
  .nr-masthead{position:sticky;top:0;z-index:120;border-bottom:1px solid var(--pf-border);padding-top:env(safe-area-inset-top,0px)}
  .nr-masthead>:not(.nr-mbar){display:none!important}
- .nr-mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 8px 0 16px}
+ .nr-mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 16px}
  body .nr-mbar .nr-mlogo{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;text-decoration:none}
  body .nr-mbar .nr-mlogo .brand-mark{display:block!important;width:46px!important;height:22px!important;object-fit:contain;background:transparent!important}
  body .nr-mbar .nr-mlogo .brand-word{font:800 1.3rem/1 var(--font-ui)!important;letter-spacing:-.045em!important;color:var(--pf-primary)!important}
- .nr-mmenu>summary{display:grid;place-items:center;width:44px;height:44px;padding:0;list-style:none;cursor:pointer;color:var(--pf-primary);font:600 14px var(--font-ui)}
+ .nr-mmenu>summary{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:0;background:#075BCF;color:#FFFFFF;list-style:none;cursor:pointer}
+ .nr-mmenu>summary:hover{background:#064BAA}
+ .nr-mmenu>summary:focus-visible{outline:2px solid var(--pf-primary);outline-offset:2px}
  .nr-mmenu>summary::-webkit-details-marker{display:none}
  .nr-mmenu svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
  .nr-mmenu-panel{position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));bottom:0;overflow-y:auto;padding:8px 16px calc(24px + env(safe-area-inset-bottom,0px));background:var(--pf-bg);border-top:1px solid var(--pf-border)}
@@ -78,11 +80,11 @@ body:not(.product-mode)>main#main{padding-top:28px!important}
  .nr-mmenu-panel nav a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--pf-border);color:var(--pf-primary);font:700 1.2rem var(--font-ui);letter-spacing:-.01em;text-decoration:none}
  .nr-mmenu-panel nav a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--nr-accent);padding-left:12px}
  .nr-mmenu-account{display:flex;flex-direction:column;gap:4px;margin-top:20px}
- html body .nr-mmenu-account>a,html body .nr-mmenu-account form button{display:flex!important;align-items:center;width:auto!important;min-height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--pf-secondary)!important;font:500 15px var(--font-ui)!important;text-decoration:none;cursor:pointer}
- html body .nr-mmenu-account form button:hover{color:var(--pf-primary)!important}
+ html body .nr-mmenu-account>a,html body .nr-mmenu-account form button.nr-plain{display:flex!important;align-items:center;width:auto!important;min-height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--pf-secondary)!important;font:500 15px var(--font-ui)!important;text-decoration:none;cursor:pointer}
+ html body .nr-mmenu-account form button.nr-plain:hover{color:var(--pf-primary)!important}
  .nr-mmenu-account form{margin:0}
  .nr-mmenu-account .appearance-choice{justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--pf-border);font-size:15px}
- .nr-mmenu[open]>summary{color:var(--nr-link)}
+ .nr-mmenu[open]>summary{background:var(--pf-primary);color:var(--pf-bg)}
  html:has(.nr-mmenu[open]){overflow:hidden}
  .nr-mobile-sections{margin-top:0}
 }
