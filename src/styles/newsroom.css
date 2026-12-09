@@ -5,9 +5,9 @@
 :root{
  --pf-bg:#0E0F11; --pf-surface:#0E0F11; --pf-raised:#1A1C20; --pf-border:#2C2F35;
  --pf-primary:#F2F3F5; --pf-secondary:#C3C6CD; --pf-muted:#9EA2AB;
- --pf-brand:#FF7A3D; --pf-action-ink:#0E0F11;
+ --pf-brand:#4DA8FF; --pf-action-ink:#0E0F11;
  --pf-confirmed:#4ADE80; --pf-reported:#7DA2FF; --pf-rumor:#FBBF24;
- --nr-accent:#FF4F00; --nr-link:#FF8A57; --nr-dark:#0E0F11;
+ --nr-accent:#128FFF; --nr-link:#5CB2FF; --nr-dark:#0E0F11;
  --nr-tag-confirmed-bg:#12301F; --nr-tag-confirmed-ink:#86EFAC;
  --nr-tag-reported-bg:#17244A; --nr-tag-reported-ink:#A9C1FF;
  --nr-tag-rumor-bg:#3A2A08; --nr-tag-rumor-ink:#FCD34D;
@@ -16,9 +16,9 @@
 :root[data-theme="light"]{
  --pf-bg:#FFFFFF; --pf-surface:#FFFFFF; --pf-raised:#F4F5F7; --pf-border:#E4E5E9;
  --pf-primary:#0E0F11; --pf-secondary:#33363D; --pf-muted:#4B4F58;
- --pf-brand:#C2410C; --pf-action-ink:#FFFFFF; --on-accent:#FFFFFF;
+ --pf-brand:#075BCF; --pf-action-ink:#FFFFFF; --on-accent:#FFFFFF;
  --pf-confirmed:#15803D; --pf-reported:#1D4ED8; --pf-rumor:#B45309;
- --nr-link:#C2410C;
+ --nr-link:#075BCF;
  --nr-tag-confirmed-bg:#DFF5E6; --nr-tag-confirmed-ink:#14532D;
  --nr-tag-reported-bg:#E6EEFF; --nr-tag-reported-ink:#1E3A8A;
  --nr-tag-rumor-bg:#FFF1D6; --nr-tag-rumor-ink:#7A4A00;
