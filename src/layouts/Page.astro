@@ -163,7 +163,7 @@ if(Astro.csp){
                   {showStudio && <a href="/studio">The Studio</a>}
                   {signedIn && <><a href="/account">My account</a><a href="/account/security">Account security</a></>}
                 </nav>
-                {signedIn && <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>}
+                {signedIn && <form action="/auth/signout" method="post"><button class="nr-plain" type="submit">Sign out</button></form>}
               </div>
             </details>
             <a class="mobile-app-brand" href="/" aria-label="PhoneFuturist home">
@@ -194,7 +194,7 @@ if(Astro.csp){
                     <a href="/newsletter">Newsletter</a>
                   </nav>
                   <div class="nr-mmenu-account">
-                    {signedIn ? <><a href="/account">My account</a><a href="/account/security">Account security</a><form action="/auth/signout" method="post"><button type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
+                    {signedIn ? <><a href="/account">My account</a><a href="/account/security">Account security</a><form action="/auth/signout" method="post"><button class="nr-plain" type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
                     <label class="appearance-choice"><span>Appearance</span><select data-appearance aria-label="Appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label>
                   </div>
                 </div>
@@ -206,7 +206,7 @@ if(Astro.csp){
                 <a href="/labs">PF Labs for Android</a>
                 <a href="/newsletter">Newsletter</a>
                 {showStudio && <a href="/studio" aria-current={active === 'studio' ? 'page' : undefined}>Studio</a>}
-                {signedIn ? <><a href="/account">My account</a><form action="/auth/signout" method="post"><button type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
+                {signedIn ? <><a href="/account">My account</a><form action="/auth/signout" method="post"><button class="nr-plain" type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
               </nav>
             </div></div>
             <div class="nr-wrap nr-brandrow">
