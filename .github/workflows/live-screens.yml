@@ -1,0 +1,32 @@
+name: Live site screenshots (temporary)
+on:
+  push:
+    branches: ['ci/live-screens']
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          sleep 120
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > shots.mjs <<'JS'
+          import { chromium } from 'playwright';
+          const pages = process.env.PAGES.split(',');
+          const browser = await chromium.launch();
+          for (const path of pages) {
+            const ctx = await browser.newContext({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
+            const p = await ctx.newPage();
+            const r = await p.goto('https://phonefuturist.com'+path,{waitUntil:'networkidle',timeout:45000}).catch(()=>null);
+            await p.evaluate(async()=>{for(let y=0;y<document.body.scrollHeight;y+=500){window.scrollTo(0,y);await new Promise(r=>setTimeout(r,40));}window.scrollTo(0,0);}).catch(()=>{});
+            await p.waitForTimeout(800);
+            const buf = await p.screenshot({ fullPage:true, type:'jpeg', quality:35 });
+            console.log(`SHOT-BEGIN ${path.replace(/[^a-z0-9]+/gi,'_')} status=${r?.status()}`);
+            const b=buf.toString('base64'); for(let i=0;i<b.length;i+=120) console.log(b.slice(i,i+120));
+            console.log('SHOT-END'); await ctx.close();
+          }
+          await browser.close();
+          JS
+          PAGES="/articles,/labs,/labs/leaderboard,/about,/interactive-leaks,/interactive-leaks/explore,/newsletter,/login,/join,/partners,/privacy,/app" node shots.mjs
