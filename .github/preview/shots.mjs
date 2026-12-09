@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 const base = process.argv[2];
-const pages = [['home','/'],['article','/reports/galaxy-s27-pro-ultra-hands-on-dummy-units-why-are-there-still-f'],['article-noimg','/analysis/the-smartphone-camera-war-has-moved-beyond-megapixels'],['newsroom','/articles']];
+const pages = [['home','/'],['article','/reports/galaxy-s27-pro-ultra-hands-on-dummy-units-why-are-there-stil'],['article-noimg','/analysis/the-smartphone-camera-war-has-moved-beyond-megapixels'],['newsroom','/articles']];
 const browser = await chromium.launch();
 for (const [theme] of [['light'],['dark']]) for (const [w,h,tag] of [[1440,1000,'desk'],[390,844,'phone']]) for (const [name,path] of pages) {
   if (theme==='dark' && name!=='home' && name!=='article') continue;
