@@ -6,7 +6,7 @@ const { article, linked = true, eager = false } = Astro.props;
 const image = storyImage(article);
 ---
 {image && <figure class="story-picture">
- {linked ? <a href={article.canonical_path} aria-label={article.title}><img src={image.url} alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" /></a> : <img src={image.url} alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" />}
+ {linked ? <a href={article.canonical_path} aria-label={article.title}><img src={image.url} alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" /></a> : <img src={image.url} alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" />}
  {(image.caption || image.credit || image.sourceName) && <figcaption>{image.caption && <span>{image.caption}</span>}{image.credit ? <span>Credit: {image.credit}</span> : image.sourceName && <span>Source: {image.sourceName}</span>}</figcaption>}
 </figure>}
 <style>

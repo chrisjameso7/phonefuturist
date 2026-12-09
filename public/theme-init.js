@@ -9,7 +9,7 @@
 (() => {
  const root=document.documentElement,key='phonefuturist-theme';
  const valid=value=>['dark','light','system'].includes(value);
- let preference='dark';
+ let preference='light';
  try {const saved=localStorage.getItem(key);if(valid(saved))preference=saved;} catch {}
  const media=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: light)'):null;
  function apply() {
@@ -28,5 +28,5 @@
   apply();
  });
  media?.addEventListener('change',()=>{if(preference==='system')apply();});
- window.addEventListener('storage',event=>{if(event.key===key){preference=valid(event.newValue)?event.newValue:'dark';apply();}});
+ window.addEventListener('storage',event=>{if(event.key===key){preference=valid(event.newValue)?event.newValue:'light';apply();}});
 })();

@@ -11,6 +11,7 @@ import '../styles/editorial-fonts.css';
 import '../styles/editorial-tokens.css';
 import '../styles/editorial-polish.css';
 import '../styles/editorial-elevate.css';
+import '../styles/newsroom.css';
 import { navigationFor, activeNavigation } from '../lib/navigation';
 
 interface Props {
@@ -61,12 +62,6 @@ const structuredData = privatePage ? null : ogType === 'article'
     ? { '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'PhoneFuturist', publisher: { '@id': `${SITE}/#organization` } }] }
     : null;
 
-const links = [
-  ['Newsroom', 'newsroom'],
-  ['News', 'news'],
-  ['Leaks', 'leaks'],
-  ['Analysis', 'analysis'],
-];
 
 const { signedIn, showStudio } = navigationFor(
   Astro.locals.user,
@@ -74,6 +69,10 @@ const { signedIn, showStudio } = navigationFor(
 );
 
 const active = activeNavigation(Astro.url);
+const sectionLinks = [['News', 'news'], ['Leaks', 'leaks'], ['Analysis', 'analysis'], ['Reports', 'reports']];
+const now = new Date();
+const todayIso = now.toISOString().slice(0, 10);
+const todayLong = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const showAds=canShowAds(Astro.url.pathname,privatePage,Astro.locals.adAudience);
 Astro.locals.showAds=showAds;
 const adsNonce=showAds?crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-',''):undefined;
@@ -117,7 +116,8 @@ if(Astro.csp){
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#12171a" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)" />
 
     {!privatePage && <>
       <link rel="canonical" href={canonical} />
@@ -174,153 +174,31 @@ if(Astro.csp){
 
           </div>
 
-          <header class="site-header">
-            <div class="header-brand-row">
-              <a class="brand brand-lockup" href="/" aria-label="PhoneFuturist home">
+          <header class="nr-masthead">
+            <div class="nr-utility"><div class="nr-wrap">
+              <time datetime={todayIso}>{todayLong}</time>
+              <nav aria-label="Account and app">
+                <a href="/labs">PF Labs for Android</a>
+                <a href="/newsletter">Newsletter</a>
+                {showStudio && <a href="/studio" aria-current={active === 'studio' ? 'page' : undefined}>Studio</a>}
+                {signedIn ? <><a href="/account">My account</a><form action="/auth/signout" method="post"><button type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
+              </nav>
+            </div></div>
+            <div class="nr-wrap nr-brandrow">
+              <a class="brand brand-lockup nr-logo" href="/" aria-label="PhoneFuturist home">
                 <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
                 <span class="brand-word">PhoneFuturist</span>
               </a>
-
-              <details class="mobile-nav">
-                <summary
-                  aria-label="Navigation menu"
-                  aria-controls="mobile-navigation-panel"
-                >
-                  <span class="mobile-menu-label">Menu</span>
-
-                  <span class="mobile-menu-icon" aria-hidden="true">
-                    <span></span>
-                    <span></span>
-                  </span>
-                </summary>
-
-                <div class="mobile-menu-panel" id="mobile-navigation-panel">
-                  <nav class="mobile-menu-primary" aria-label="Mobile">
-                    <a
-                      href="/"
-                      aria-current={active === 'home' ? 'page' : undefined}
-                    >
-                      <span>Home</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-
-                    {
-                      links.map(([name, key]) => (
-                        <a
-                          href={key === 'newsroom' ? '/articles' : '/articles?section=' + key}
-                          aria-current={active === key ? 'page' : undefined}
-                        >
-                          <span>{name}</span>
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      ))
-                    }
-                    <a href="/articles?section=reports"><span>Reports</span><span aria-hidden="true">↗</span></a>
-                    <a href="/interactive-leaks"><span>Interactive Leaks</span><span aria-hidden="true">↗</span></a>
-                    <a
-                      href="/labs"
-                      aria-current={active === 'lab' ? 'page' : undefined}
-                    >
-                      <span>PF Labs app</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-
-                    <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>
-                      <span>Community</span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
-
-                    {
-                      showStudio && (
-                        <a
-                          href="/studio"
-                          aria-current={active === 'studio' ? 'page' : undefined}
-                        >
-                          <span>The Studio</span>
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      )
-                    }
-                  </nav>
-
-                  <div class="mobile-account">
-                    <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
-                    {signedIn && <a href="/account/security">Account security</a>}
-
-                    {
-                      signedIn && (
-                        <>
-                          <span class="mobile-account-label">Account</span>
-                          <div class="mobile-account-actions">
-                            <a class="mobile-account-primary" href="/account">My account</a>
-                            <form action="/auth/signout" method="post">
-                              <button type="submit" class="mobile-account-secondary">Sign out</button>
-                            </form>
-                          </div>
-                        </>
-                      )
-                    }
-                  </div>
-                </div>
-              </details>
+              <p class="nr-tagline">Technology, examined critically.</p>
             </div>
-
-            <nav class="desktop-nav" aria-label="Main">
-              <a
-                href="/"
-                aria-current={active === 'home' ? 'page' : undefined}
-              >
-                Home
-              </a>
-
-              <a
-                href="/articles"
-                aria-current={['newsroom','news','leaks','analysis'].includes(active ?? '') ? 'page' : undefined}
-              >
-                Newsroom
-              </a>
-              <a
-                href="/labs"
-                aria-current={active === 'lab' ? 'page' : undefined}
-              >
-                PF Labs app
-              </a>
-
-              <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community</a>
-
-              {
-                showStudio && (
-                  <a
-                    href="/studio"
-                    aria-current={active === 'studio' ? 'page' : undefined}
-                  >
-                    Studio
-                  </a>
-                )
-              }
-            </nav>
-
-            <div class="header-actions">
-              <label class="appearance-choice">Appearance<select data-appearance aria-label="Appearance"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
-              {
-                signedIn ? (
-                  <>
-                    <a class="button" href="/account">
-                      My account <span aria-hidden="true">↗</span>
-                    </a>
-
-                    <form action="/auth/signout" method="post">
-                      <button class="secondary" type="submit">
-                        Sign out
-                      </button>
-                    </form>
-                  </>
-                ) : (
-                  <a class="button" href="/labs">
-                    Get the app
-                  </a>
-                )
-              }
+            <div class="nr-wrap">
+              <nav class="nr-sections" aria-label="Sections">
+                <a href="/articles" aria-current={active === 'newsroom' ? 'page' : undefined}>Latest</a>
+                {sectionLinks.map(([name, key]) => <a href={'/articles?section=' + key} aria-current={active === key ? 'page' : undefined}>{name}</a>)}
+                <a class="nr-accent-link" href="/labs" aria-current={active === 'lab' ? 'page' : undefined}>PF Labs</a>
+                <a href="/interactive-leaks">Interactive Leaks</a>
+                <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community</a>
+              </nav>
             </div>
           </header>
         </>
@@ -389,6 +267,12 @@ if(Astro.csp){
   enhanceInstruments();
   import { enhanceReveal } from '../lib/reveal-client';
   enhanceReveal();
+  // Story images come from many hosts; a blocked or missing one falls back to a labelled tile.
+  const markFailed=(img:HTMLImageElement)=>{const box=img.closest('.nr-pic,.story-picture');box?.classList.add('nr-img-failed');img.remove();};
+  document.querySelectorAll<HTMLImageElement>('img[data-nr-img],.story-picture img').forEach(img=>{
+    if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))markFailed(img);
+    else img.addEventListener('error',()=>markFailed(img),{once:true});
+  });
   const mobileMenu=document.querySelector<HTMLDetailsElement>('.mobile-app-menu');
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobileMenu?.open){mobileMenu.open=false;mobileMenu.querySelector('summary')?.focus();}});
   document.addEventListener('click',event=>{if(mobileMenu?.open&&event.target instanceof Node&&!mobileMenu.contains(event.target))mobileMenu.open=false;});

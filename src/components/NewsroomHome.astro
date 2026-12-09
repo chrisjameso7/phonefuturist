@@ -1,0 +1,148 @@
+---
+import ConfidenceTag from './ConfidenceTag.astro';
+import AdSlot from './AdSlot.astro';
+import NewsletterSignup from './NewsletterSignup.astro';
+import { storyImage } from '../lib/story-image';
+import type { PublishedArticle } from '../lib/editorial';
+import { labClient } from '../lib/labs/http';
+import { APP_BENCHMARK_VERSION } from '../lib/labs/app-results';
+import { APP_TESTS } from '../lib/labs/app-tests';
+import { env } from 'cloudflare:workers';
+
+interface Props { articles: PublishedArticle[]; unavailable?: boolean }
+const { articles, unavailable = false } = Astro.props;
+
+const live = articles.filter(a => !a.withdrawn);
+const [lead, ...rest] = live;
+const next = rest.slice(0, 2);
+const shown = new Set([lead, ...next].filter(Boolean).map(a => a!.id));
+const latest = live.filter(a => !shown.has(a.id)).slice(0, 8);
+// Topic blocks reuse stories from the rail on purpose: a reader scanning "Chips" expects every chip story.
+const CHIP = /exynos|snapdragon|dimensity|tensor|\bchips?\b|silicon|\bsoc\b|\bsm8\d|\bm\d\b|bionic|foundry|tsmc|qualcomm|mediatek|adreno|\bgpu\b|\bcpu\b|semiconductor/i;
+const chips = live.filter(a => !shown.has(a.id) && CHIP.test(a.title)).slice(0, 4);
+const longReads = live.filter(a => !shown.has(a.id) && (a.section === 'analysis' || a.section === 'reports')).slice(0, 4);
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).toUpperCase();
+
+// PF Labs strip: top three phones on each board. Any failure just hides that board.
+type Board = { name: string; href: string; rows: { label: string; score: number }[] };
+const boards: Board[] = [];
+const client = labClient(Astro);
+if (client) {
+  const unverified = (env as Record<string, unknown>).PLAY_INTEGRITY_REQUIRED !== 'true';
+  const load = async (name: string, test: 'bench' | 'full' | 'volume', key: string) => {
+    try {
+      const { data, error } = test === 'bench'
+        ? await client.rpc('app_benchmark_board', { p_version: APP_BENCHMARK_VERSION, p_form_factor: 'phone', p_include_unverified: unverified })
+        : await client.rpc('app_test_board', { p_test: test, p_version: APP_TESTS[test].version, p_form_factor: 'phone', p_include_unverified: unverified });
+      if (error) return null;
+      const rows = ((data ?? []) as Record<string, unknown>[])
+        .filter(r => typeof r[key] === 'number')
+        .slice(0, 3)
+        .map(r => ({ label: String(r.device_label ?? 'Unknown phone'), score: r[key] as number }));
+      return { name, href: `/labs/leaderboard?test=${test}&form=phone`, rows };
+    } catch { return null; }
+  };
+  const results = await Promise.all([
+    load('PF Bench · overall', 'bench', 'overall'),
+    load('PF Bench Full · multi-core', 'full', 'score_a'),
+    load('PF Volume · GPU', 'volume', 'score_a'),
+  ]);
+  for (const r of results) if (r) boards.push(r);
+}
+const hasScores = boards.some(b => b.rows.length > 0);
+---
+<div class="nr-home">
+  <nav class="nr-mobile-sections" aria-label="Sections">
+    <a href="/" aria-current="page">Top</a><a href="/articles?section=news">News</a><a href="/articles?section=leaks">Leaks</a><a href="/articles?section=analysis">Analysis</a><a href="/articles?section=reports">Reports</a><a href="/labs" class="nr-accent-link">PF Labs</a><a href="/interactive-leaks">Interactive Leaks</a>
+  </nav>
+
+  {lead ? <section class="nr-front" aria-label="Top stories">
+    <div class="nr-front-main">
+      <article class="nr-lead">
+        <a class="nr-pic nr-pic-wide" href={lead.canonical_path} tabindex="-1" aria-hidden="true" data-section={lead.section}>
+          {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+        </a>
+        <div class="nr-meta"><ConfidenceTag article={lead}/><span class="nr-kicker">{lead.section}</span></div>
+        <h1><a href={lead.canonical_path}>{lead.title}</a></h1>
+        {lead.summary && <p class="nr-deck">{lead.summary}</p>}
+        <p class="nr-byline">{lead.byline} · {day(lead.published_at)}</p>
+      </article>
+      {next.length > 0 && <div class="nr-next">
+        {next.map(story => <article>
+          <a class="nr-pic" href={story.canonical_path} tabindex="-1" aria-hidden="true" data-section={story.section}>
+            {storyImage(story) && <img src={storyImage(story)!.url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+          </a>
+          <div class="nr-meta"><ConfidenceTag article={story}/></div>
+          <h2><a href={story.canonical_path}>{story.title}</a></h2>
+          <p class="nr-byline">{story.byline} · {day(story.published_at)}</p>
+        </article>)}
+      </div>}
+    </div>
+
+    {latest.length > 0 && <aside class="nr-rail" aria-labelledby="nr-latest">
+      <h2 id="nr-latest" class="nr-label">The latest</h2>
+      <ol>
+        {latest.map(story => <li><time datetime={story.published_at}>{day(story.published_at)}</time><a href={story.canonical_path}>{story.title}</a></li>)}
+      </ol>
+      <a class="nr-more" href="/articles">All stories →</a>
+    </aside>}
+  </section> : <p class="nr-empty">{unavailable ? 'Stories are temporarily unavailable. Please try again shortly.' : 'No stories yet.'} <a href="/articles">Open the newsroom</a></p>}
+
+  <section class="nr-labs" aria-labelledby="nr-labs-title">
+    <div class="nr-labs-intro">
+      <div>
+        <p class="nr-label nr-label-accent">PF Labs · live data</p>
+        <h2 id="nr-labs-title">We don't just report specs. We measure phones.</h2>
+        <p>Every score here comes from real phones running our tests in the PF Labs app. Each phone model counts once.</p>
+      </div>
+      <div class="nr-labs-actions"><a class="nr-btn nr-btn-light" href="/labs/leaderboard">Full leaderboard</a><a class="nr-btn nr-btn-ghost" href="/labs">Get PF Labs</a></div>
+    </div>
+    {hasScores ? <div class="nr-boards">
+      {boards.filter(b => b.rows.length > 0).map(board => <a class="nr-board" href={board.href}>
+        <p class="nr-label">{board.name}</p>
+        <ol>{board.rows.map(row => <li><span>{row.label}</span><b>{row.score.toLocaleString('en-US')}</b></li>)}</ol>
+      </a>)}
+    </div> : <div class="nr-boards nr-boards-empty"><p>The leaderboards fill up as people post results. Run PF Bench on your phone and be on the first board.</p></div>}
+  </section>
+
+  {chips.length > 0 && <section class="nr-block" aria-labelledby="nr-chips">
+    <div class="nr-block-head"><h2 id="nr-chips">Chips</h2><a href="/articles">More stories →</a></div>
+    <div class="nr-grid4">
+      {chips.map(story => <article>
+        <a class="nr-pic" href={story.canonical_path} tabindex="-1" aria-hidden="true" data-section={story.section}>
+          {storyImage(story) && <img src={storyImage(story)!.url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+        </a>
+        <div class="nr-meta"><ConfidenceTag article={story}/></div>
+        <h3><a href={story.canonical_path}>{story.title}</a></h3>
+        <p class="nr-byline">{day(story.published_at)}</p>
+      </article>)}
+    </div>
+  </section>}
+
+  <AdSlot placement="feed"/>
+
+  <section class="nr-split">
+    {longReads.length > 0 && <div class="nr-split-main">
+      <div class="nr-block-head"><h2>Analysis &amp; reports</h2><a href="/articles?section=analysis">More analysis →</a></div>
+      <div class="nr-list2">
+        {longReads.map(story => <article>
+          <p class="nr-kicker">{story.section === 'analysis' ? 'Analysis' : 'Report'}</p>
+          <h3><a href={story.canonical_path}>{story.title}</a></h3>
+          {story.summary && <p>{story.summary}</p>}
+        </article>)}
+      </div>
+    </div>}
+    <aside class="nr-legend" aria-labelledby="nr-legend-title">
+      <h2 id="nr-legend-title" class="nr-label">How we label stories</h2>
+      <ul>
+        <li><span class="confidence-tag confidence-confirmed"><span aria-hidden="true"></span>Confirmed</span><p>Official, or verified by us from a primary source.</p></li>
+        <li><span class="confidence-tag confidence-reported"><span aria-hidden="true"></span>Reported</span><p>From a named outlet, filing or database we trust. Not yet official.</p></li>
+        <li><span class="confidence-tag confidence-rumor"><span aria-hidden="true"></span>Rumor</span><p>A leak or tipster claim we can't verify yet.</p></li>
+      </ul>
+      <a class="nr-more" href="/about">About PhoneFuturist →</a>
+    </aside>
+  </section>
+
+  <div class="nr-newsletter"><NewsletterSignup/></div>
+</div>
