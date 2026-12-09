@@ -11,7 +11,7 @@ const { showNewsletter = true } = Astro.props;
         <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
         <span class="brand-word">PhoneFuturist</span>
       </a>
-      <p>Technology, examined.</p>
+      <p>Consumer technology, examined critically. Every story is labelled by how sure we are.</p>
     </div>
     <nav aria-label="Explore PhoneFuturist">
       <h2>Explore</h2>
@@ -28,6 +28,10 @@ const { showNewsletter = true } = Astro.props;
       <a href="/privacy">Privacy</a>
       <a href="mailto:contact@phonefuturist.com">Contact</a>
     </nav>
+    <div class="nr-footer-appearance">
+      <h2>Appearance</h2>
+      <label class="appearance-choice"><span>Theme</span><select data-appearance aria-label="Appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label>
+    </div>
   </div>
   <div class="footer-bottom">
     <p>© 2026 PhoneFuturist. All rights reserved.</p>
@@ -45,10 +49,10 @@ const { showNewsletter = true } = Astro.props;
     color: var(--muted);
     font-size: .85rem;
   }
-  .footer-main { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; padding-bottom: 32px; }
+  .footer-main { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding-bottom: 32px; }
   .footer-identity p { margin: 12px 0 0; line-height: 1.6; }
   nav { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-  nav h2 { margin: 0 0 8px; color: var(--ink); font-size: .75rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+  :is(nav,.nr-footer-appearance) h2 { margin: 0 0 8px; color: var(--ink); font-size: .75rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
   nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
   a:focus-visible { outline: 2px solid var(--accent, var(--pf-brand)); outline-offset: 4px; border-radius: var(--pf-radius-sm); }

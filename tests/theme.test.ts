@@ -9,7 +9,7 @@ function appearance(saved:string|null=null,light=false,blocked=false){
  return {dataset,controls,media,mediaEvents,get stored(){return stored;},choose(value:string){events.change({target:{value,matches:()=>true}});}};
 }
 describe('Publication appearance',()=>{
- it('defaults to dark without overwriting a saved preference',()=>{const a=appearance();expect(a.dataset.theme).toBe('dark');expect(a.stored).toBeNull();expect(appearance('light').dataset.theme).toBe('light');});
+ it('defaults to light without overwriting a saved preference',()=>{const a=appearance();expect(a.dataset.theme).toBe('light');expect(a.stored).toBeNull();expect(appearance('dark').dataset.theme).toBe('dark');});
  it('synchronizes selectors and persists explicit choices',()=>{const a=appearance();a.choose('light');expect(a.controls.map(c=>c.value)).toEqual(['light','light']);expect(a.stored).toBe('light');expect(a.dataset.theme).toBe('light');a.choose('invalid');expect(a.stored).toBe('light');});
  it('follows OS appearance only for System',()=>{const a=appearance('system',true);expect(a.dataset.theme).toBe('light');a.media.matches=false;a.mediaEvents.change();expect(a.dataset.theme).toBe('dark');a.choose('light');a.mediaEvents.change();expect(a.dataset.theme).toBe('light');});
  it('works when local storage is unavailable',()=>{const a=appearance(null,false,true);a.choose('light');expect(a.dataset.theme).toBe('light');expect(a.controls[0].value).toBe('light');});
