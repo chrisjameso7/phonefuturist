@@ -7,7 +7,7 @@ import ArticleEngagement from '../../components/ArticleEngagement';
 import '../../styles/article-engagement.css';
 import InlineContent from '../../components/InlineContent.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { safeHttps } from '../../lib/editorial';
+import { safeHttps, articleConfidence } from '../../lib/editorial';
 import { publishedArticles } from '../../lib/publication';
 const {section,slug}=Astro.params;
 const {articles,unavailable}=await publishedArticles(section && slug ? `/${section}/${slug}` : null);
@@ -27,6 +27,11 @@ const related = article
       .then(({ articles: pool }) => pool.filter(item => item.id !== article.id && !item.withdrawn).slice(0, 3))
       .catch(() => [])
   : [];
+const confidence = article ? articleConfidence(article) : null;
+const confidenceText = confidence==='confirmed' ? 'Confirmed: official, or verified by us from a primary source.'
+  : confidence==='reported' ? 'Reported: from a named outlet, filing or database we trust. Not yet official.'
+  : confidence==='rumor' ? 'Rumor: a leak or tipster claim we can’t verify yet. Treat the details as unconfirmed.'
+  : 'Analysis: our reading of the evidence. The sources show what each point rests on.';
 const heroImage = article && !article.withdrawn
   ? article.card_image && safeHttps(article.card_image.url)
     ? article.card_image
@@ -37,6 +42,7 @@ const heroImage = article && !article.withdrawn
   <div class="reading-progress" aria-hidden="true"></div>
   <div class="reading-page">
     {article ? <article class="story">
+      <div class:list={['nr-story-top',{'has-hero':!!heroImage}]}>
       <header class="story-header">
         <a class="story-section" href={`/articles?section=${article.section}`}>{article.section}</a>
         <ConfidenceTag article={article}/>
@@ -50,6 +56,16 @@ const heroImage = article && !article.withdrawn
       </header>
 
       {heroImage && <div class="story-hero"><StoryImage article={article} linked={false} eager /></div>}
+      </div>
+
+      {!article.withdrawn && <aside class="nr-evidence" aria-label="How sure we are">
+        <p class="nr-evidence-label">How sure we are</p>
+        <div class="nr-evidence-body">
+          <ConfidenceTag article={article}/>
+          <p>{confidenceText}</p>
+        </div>
+        {article.sources.length>0 && <a href="#sources">{article.sources.length} {article.sources.length===1?'source':'sources'} listed below ↓</a>}
+      </aside>}
 
       {article.withdrawn ? <aside class="notice"><h2>Article withdrawn</h2><p>{article.withdrawal_note}</p></aside> : <>
         <div class="article-body">
@@ -83,7 +99,7 @@ const heroImage = article && !article.withdrawn
 
         {(article.public_notes?.length ? article.public_notes : article.correction_note ? [{message:article.correction_note,recorded_at:article.updated_at}] : []).map(note=><aside class="notice story-note"><h2>Editorial note</h2><p>{note.message}</p><time datetime={note.recorded_at}>{new Date(note.recorded_at).toLocaleDateString('en-GB',{timeZone:'UTC'})}</time></aside>)}
 
-        {article.sources.length>0 && <section class="article-sources">
+        {article.sources.length>0 && <section class="article-sources" id="sources">
           <p class="eyebrow">Reporting record</p>
           <h2>Sources &amp; evidence</h2>
           <ol>{article.sources.map(source=><li>{safeHttps(source.url)?<a href={source.url} rel="noopener noreferrer">{source.label} ↗</a>:source.label}{source.note && <p>{source.note}</p>}</li>)}</ol>
