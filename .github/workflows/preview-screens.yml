@@ -1,0 +1,35 @@
+name: Preview screenshots (temporary)
+on:
+  push:
+    branches: ['design/**']
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: package-lock.json }
+      - run: npm ci
+      - name: Swap in fixture stories
+        run: cp .github/preview/fixtures.ts src/lib/publication.ts
+      - run: npm run build
+      - name: Start preview
+        run: |
+          printf 'SUPABASE_URL=https://example.supabase.co\nSUPABASE_PUBLISHABLE_KEY=sb_publishable_preview\n' > .dev.vars
+          cp .dev.vars dist/server/.dev.vars 2>/dev/null || true
+          (npx astro preview --port 4321 > preview.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 2; done
+          curl -s -o /dev/null -w 'home %{http_code}\n' http://localhost:4321/
+          tail -30 preview.log
+      - name: Screenshots
+        run: |
+          mkdir -p /tmp/pw && cp .github/preview/shots.mjs /tmp/pw/ && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          node shots.mjs http://localhost:4321
+      - if: always()
+        run: tail -60 preview.log || true
