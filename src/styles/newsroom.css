@@ -242,3 +242,7 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  html body .publication-footer .nr-footer-appearance{grid-column:1/-1}
  html body .publication-footer .footer-bottom{padding-top:16px!important;gap:2px!important}
 }
+
+/* ---------- Headlines: Breeze Sans Bold Condensed fits more words per line ---------- */
+:root{--font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif}
+html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-board *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
