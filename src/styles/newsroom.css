@@ -182,3 +182,5 @@ body .nr-story-top .story-hero figcaption{justify-content:flex-start!important}
 body .article-sources,body .story-note,body .story .article-engagement{border-radius:0!important}
 body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 @media(max-width:860px){.nr-story-top.has-hero{grid-template-columns:minmax(0,1fr)}.nr-story-top.has-hero .story-hero{order:2}}
+/* Always visible: these sit low on the page, where a missed scroll-reveal would leave a blank gap. */
+body :is(.nr-newsletter .newsletter-signup,.story-related-grid>article).pf-reveal{opacity:1!important;transform:none!important;filter:none!important}
