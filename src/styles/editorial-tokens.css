@@ -4,7 +4,7 @@
  --pf-primary:#EEEEEC; --pf-secondary:#B0B0AC; --pf-muted:#999995;
  --pf-brand:#1A8CFF; --pf-confirmed:#5EEAD4; --pf-reported:#F5B14A; --pf-rumor:#F87171;
  --pf-border-hover:color-mix(in srgb,var(--pf-border),var(--pf-secondary) 35%);
- --font-ui:'Schibsted Grotesk',Arial,sans-serif; --font-body:'Newsreader',Georgia,serif; --font-data:'IBM Plex Mono',monospace;
+ --font-ui:'Breeze Sans',Arial,sans-serif; --font-body:'Newsreader',Georgia,serif; --font-data:'IBM Plex Mono',monospace;
  --paper:var(--pf-bg); --surface-deep:var(--pf-bg); --surface:var(--pf-surface); --surface-raised:var(--pf-raised);
  --ink:var(--pf-primary); --muted:var(--pf-secondary); --line:var(--pf-border); --accent:var(--pf-brand); --on-accent:var(--pf-bg);
  --error:var(--pf-rumor); --lab-accent:var(--pf-brand); --violet:var(--pf-brand);
