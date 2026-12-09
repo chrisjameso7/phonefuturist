@@ -175,6 +175,31 @@ if(Astro.csp){
           </div>
 
           <header class="nr-masthead">
+            <div class="nr-mbar">
+              <a class="brand brand-lockup nr-mlogo" href="/" aria-label="PhoneFuturist home">
+                <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
+                <span class="brand-word">PhoneFuturist</span>
+              </a>
+              <details class="nr-mmenu">
+                <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></summary>
+                <div class="nr-mmenu-panel">
+                  <nav aria-label="Sections">
+                    <a href="/" aria-current={active === 'home' ? 'page' : undefined}>Home</a>
+                    <a href="/articles" aria-current={active === 'newsroom' ? 'page' : undefined}>Latest stories</a>
+                    {sectionLinks.map(([name, key]) => <a href={'/articles?section=' + key} aria-current={active === key ? 'page' : undefined}>{name}</a>)}
+                    <a class="nr-accent-link" href="/labs" aria-current={active === 'lab' ? 'page' : undefined}>PF Labs app</a>
+                    <a href="/interactive-leaks">Interactive Leaks</a>
+                    <a href="/interactive-leaks/explore" aria-current={active === 'community' ? 'page' : undefined}>Community</a>
+                    {showStudio && <a href="/studio" aria-current={active === 'studio' ? 'page' : undefined}>The Studio</a>}
+                    <a href="/newsletter">Newsletter</a>
+                  </nav>
+                  <div class="nr-mmenu-account">
+                    {signedIn ? <><a href="/account">My account</a><a href="/account/security">Account security</a><form action="/auth/signout" method="post"><button type="submit">Sign out</button></form></> : <a href="/login">Sign in</a>}
+                    <label class="appearance-choice"><span>Appearance</span><select data-appearance aria-label="Appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label>
+                  </div>
+                </div>
+              </details>
+            </div>
             <div class="nr-utility"><div class="nr-wrap">
               <time datetime={todayIso}>{todayLong}</time>
               <nav aria-label="Account and app">
@@ -273,7 +298,7 @@ if(Astro.csp){
     if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))markFailed(img);
     else img.addEventListener('error',()=>markFailed(img),{once:true});
   });
-  const mobileMenu=document.querySelector<HTMLDetailsElement>('.mobile-app-menu');
+  const mobileMenu=document.querySelector<HTMLDetailsElement>('.nr-mmenu');
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobileMenu?.open){mobileMenu.open=false;mobileMenu.querySelector('summary')?.focus();}});
   document.addEventListener('click',event=>{if(mobileMenu?.open&&event.target instanceof Node&&!mobileMenu.contains(event.target))mobileMenu.open=false;});
 </script>

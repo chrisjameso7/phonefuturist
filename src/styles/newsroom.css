@@ -56,7 +56,33 @@ body .nr-masthead .nr-logo .brand-word{font:800 clamp(2rem,3.4vw,2.9rem)/1 var(-
 body .nr-accent-link{color:var(--nr-link)!important}
 body:not(.product-mode)>main#main{padding-top:28px!important}
 @media(min-width:761px){html body:not(.product-mode){padding-top:0!important}}
-@media(max-width:760px){.nr-masthead{display:none}}
+.nr-mbar{display:none}
+@media(max-width:760px){
+ /* Phones: one sticky bar with the logo and a menu drawer; the old app bars stay hidden. */
+ html body:not(.product-mode){padding:0!important}
+ html body:not(.product-mode) :is(.mobile-appbar,.mobile-tabbar,.site-header){display:none!important}
+ body:not(.product-mode)>main#main{padding-top:16px!important}
+ .nr-masthead{position:sticky;top:0;z-index:120;border-bottom:1px solid var(--pf-border);padding-top:env(safe-area-inset-top,0px)}
+ .nr-masthead>:not(.nr-mbar){display:none!important}
+ .nr-mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 8px 0 16px}
+ body .nr-mbar .nr-mlogo{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;text-decoration:none}
+ body .nr-mbar .nr-mlogo .brand-mark{display:block!important;width:46px!important;height:22px!important;object-fit:contain;background:transparent!important}
+ body .nr-mbar .nr-mlogo .brand-word{font:800 1.3rem/1 var(--font-ui)!important;letter-spacing:-.045em!important;color:var(--pf-primary)!important}
+ .nr-mmenu>summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;list-style:none;cursor:pointer;color:var(--pf-primary);font:600 14px var(--font-ui)}
+ .nr-mmenu>summary::-webkit-details-marker{display:none}
+ .nr-mmenu svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+ .nr-mmenu-panel{position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));bottom:0;overflow-y:auto;padding:8px 16px calc(24px + env(safe-area-inset-bottom,0px));background:var(--pf-bg);border-top:1px solid var(--pf-border)}
+ .nr-mmenu-panel nav{display:flex;flex-direction:column}
+ .nr-mmenu-panel nav a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--pf-border);color:var(--pf-primary);font:700 1.2rem var(--font-ui);letter-spacing:-.01em;text-decoration:none}
+ .nr-mmenu-panel nav a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--nr-accent);padding-left:12px}
+ .nr-mmenu-account{display:flex;flex-direction:column;gap:4px;margin-top:20px}
+ .nr-mmenu-account>a,.nr-mmenu-account button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--pf-secondary);font:500 15px var(--font-ui);text-decoration:none;cursor:pointer}
+ .nr-mmenu-account form{margin:0}
+ .nr-mmenu-account .appearance-choice{justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--pf-border);font-size:15px}
+ .nr-mmenu[open]>summary{color:var(--nr-link)}
+ html:has(.nr-mmenu[open]){overflow:hidden}
+ .nr-mobile-sections{margin-top:0}
+}
 
 /* ---------- Shared bits ---------- */
 .nr-label,html body .nr-home h2.nr-label{margin:0;font:500 12px/1.4 var(--font-data)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--pf-primary)!important}
@@ -136,7 +162,7 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
- .nr-mobile-sections{display:flex;gap:20px;overflow-x:auto;margin:-12px 0 16px;border-top:3px solid var(--pf-primary);border-bottom:1px solid var(--pf-border);scrollbar-width:none;white-space:nowrap}
+ .nr-mobile-sections{display:flex;gap:20px;overflow-x:auto;margin:0 0 16px;border-top:3px solid var(--pf-primary);border-bottom:1px solid var(--pf-border);scrollbar-width:none;white-space:nowrap}
  .nr-mobile-sections::-webkit-scrollbar{display:none}
  .nr-mobile-sections a{display:inline-flex;align-items:center;min-height:44px;color:var(--pf-primary);font:600 14px var(--font-ui);text-decoration:none}
  .nr-mobile-sections a[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--nr-accent)}
