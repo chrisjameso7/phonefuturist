@@ -55,10 +55,11 @@ body .nr-masthead .nr-logo .brand-word{font:800 clamp(2rem,3.4vw,2.9rem)/1 var(-
 .nr-sections a[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--nr-accent)}
 body .nr-accent-link{color:var(--nr-link)!important}
 body:not(.product-mode)>main#main{padding-top:28px!important}
+@media(min-width:761px){html body:not(.product-mode){padding-top:0!important}}
 @media(max-width:760px){.nr-masthead{display:none}}
 
 /* ---------- Shared bits ---------- */
-.nr-label{margin:0;font:500 12px/1.4 var(--font-data)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--pf-primary)!important}
+.nr-label,html body .nr-home h2.nr-label{margin:0;font:500 12px/1.4 var(--font-data)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--pf-primary)!important}
 .nr-label-accent{color:var(--nr-accent)!important}
 .nr-kicker{margin:0;font:500 11px/1.4 var(--font-data);letter-spacing:.08em;text-transform:uppercase;color:var(--pf-muted)}
 .nr-byline{margin:10px 0 0;font:500 12px/1.4 var(--font-data);letter-spacing:.03em;text-transform:uppercase;color:var(--pf-muted)}
@@ -151,7 +152,8 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-next .nr-byline,.nr-grid4 .nr-byline{grid-area:by;margin-top:6px}
  .nr-grid4{grid-template-columns:minmax(0,1fr);gap:0;margin-top:4px}
  .nr-front{gap:28px}
- .nr-labs{margin-top:36px;padding:20px;gap:20px;margin-inline:-4px}
+ .nr-home{padding-inline:16px;box-sizing:border-box}
+ .nr-labs{margin-top:36px;padding:20px;gap:20px}
  .nr-labs h2{font-size:1.4rem!important}
  .nr-block,.nr-split,.nr-newsletter{margin-top:36px}
  .nr-list2{grid-template-columns:minmax(0,1fr)}
@@ -164,7 +166,7 @@ body .reading-page{padding-top:8px!important}
 .nr-story-top{width:min(100%,1180px);margin:clamp(8px,2vw,24px) auto 0}
 .nr-story-top.has-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,48px);align-items:start}
 body .nr-story-top .story-header{width:auto;margin:0}
-body .nr-story-top .story-header h1{max-width:26ch;font-size:clamp(1.9rem,3.2vw,2.6rem)!important;line-height:1.1!important;letter-spacing:-.03em!important}
+html body #main .nr-story-top .story-header h1{max-width:26ch;font-size:clamp(1.9rem,3.2vw,2.6rem)!important;line-height:1.1!important;letter-spacing:-.03em!important}
 body .nr-story-top .story-section{min-height:0;padding:0;margin:0 12px 14px 0;border-radius:0;background:none!important;color:var(--nr-link);font:500 12px/1.4 var(--font-data);letter-spacing:.1em}
 body .nr-story-top .story-deck{margin-top:16px;font-size:clamp(1.1rem,1.5vw,1.3rem)}
 body .nr-story-top .story-meta{margin-top:20px;font:500 12px/1.6 var(--font-data);letter-spacing:.03em;text-transform:uppercase}
