@@ -215,3 +215,30 @@ body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 @media(max-width:860px){.nr-story-top.has-hero{grid-template-columns:minmax(0,1fr)}.nr-story-top.has-hero .story-hero{order:2}}
 /* Always visible: these sit low on the page, where a missed scroll-reveal would leave a blank gap. */
 body :is(.nr-newsletter .newsletter-signup,.story-related-grid>article).pf-reveal{opacity:1!important;transform:none!important;filter:none!important}
+
+/* ---------- Sharp corners everywhere (house style, matches the square menu button) ---------- */
+:root{--pf-radius-sm:0px;--pf-radius-md:0px;--pf-radius-lg:0px}
+html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),.studio-nav nav a,.newsletter-signup,.article-sources,.story-note,.notice,[class*="badge"]:not(img),[class*="pill"],[class*="chip"],[class*="status"],[class*="-tag"],.pf-ui__button){border-radius:0!important}
+
+/* Studio on phones: a tight row of square tabs instead of floating pills. */
+@media(max-width:900px){
+ html body .studio-nav{padding:12px 16px!important}
+ html body .studio-nav .studio-brand{display:none}
+ html body .studio-nav nav{gap:0!important;border:1px solid var(--pf-border);scrollbar-width:none}
+ html body .studio-nav nav::-webkit-scrollbar{display:none}
+ html body .studio-nav nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px!important;border:0!important;border-right:1px solid var(--pf-border)!important;background:none!important;color:var(--pf-secondary)!important;font:600 14px var(--font-ui)!important;white-space:nowrap}
+ html body .studio-nav nav a:last-child{border-right:0!important}
+ html body .studio-nav nav a.is-active{background:#075BCF!important;color:#FFFFFF!important}
+}
+
+/* Footer on phones: tighter rows, no oversized gaps. */
+@media(max-width:700px){
+ html body .publication-footer{margin-top:24px!important;padding:24px 16px 20px!important}
+ html body .publication-footer .footer-main{gap:20px 16px!important;padding-bottom:20px!important}
+ html body .publication-footer nav{gap:0!important}
+ html body .publication-footer nav a{min-height:36px!important}
+ html body .publication-footer :is(nav,.nr-footer-appearance) h2{margin-bottom:4px!important}
+ html body .publication-footer .footer-identity p{margin-top:8px!important}
+ html body .publication-footer .nr-footer-appearance{grid-column:1/-1}
+ html body .publication-footer .footer-bottom{padding-top:16px!important;gap:2px!important}
+}
