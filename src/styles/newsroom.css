@@ -247,16 +247,11 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
 :root{--font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif}
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-board *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
 
-/* ---------- Square corners on every control and container (second pass) ----------
-   Covers components with hard-coded radii. Device renders, phone mock-ups, avatars,
-   round dots and switches keep their shapes. */
-html body :is(button,a,input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),select,textarea,summary,label,[role="tab"],[role="button"],
- [class*="card"],[class*="panel"],[class*="box"],[class*="tile"],[class*="segment"],[class*="tabs"],[class*="toolbar"],[class*="filter"],[class*="pill"],[class*="chip"],
- [class*="badge"],[class*="tag"],[class*="notice"],[class*="callout"],[class*="board"],[class*="row"],[class*="mode"],[class*="option"],[class*="control"],[class*="field"],
- [class*="section"],[class*="block"],[class*="result"],[class*="item"],[class*="list"],[class*="search"],[class*="hero"],[class*="frame"],[class*="figure"],[class*="story"] img,
- article img,figure img,.newsletter-signup)
- :not([role="switch"]):not([class*="avatar"]):not([class*="dot"]):not([class*="device"]):not([class*="phone-"]):not([class*="render"]):not([class*="lens"]):not([class*="camera"]):not([class*="ring"])
- :not(:is([class*="device"],[class*="render"],[class*="model"],[class*="phone-"],[class*="sim-"],[class*="preview"]) *)
+/* ---------- Square corners everywhere (house style) ----------
+   Everything is square except people's avatars, colour swatches, dots, radio buttons and the
+   phone renders in Interactive Leaks and Community, which need their real rounded shapes. */
+html body *:not(input[type="radio"]):not(input[type="range"]):not([class*="avatar"]):not([class*="avatar"] *):not([class*="swatch"]):not([class*="dot"]):not([class*="spinner"]):not([class*="ring"])
+ :not(.community-device-thumbnail):not(.community-device-thumbnail *):not(.device-preview *):not(.device-fallback *):not(canvas)
  {border-radius:0!important}
 html body .newsletter-signup{background:var(--pf-raised)!important}
 html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-current],html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-pressed="true"],html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-selected="true"]{box-shadow:none!important}
