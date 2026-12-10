@@ -78,6 +78,7 @@ for i in 1 2 3 4; do tap_text "Record 10 seconds" && { sleep 30; break; }; adb s
 shot 17-camera-video
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
+relaunch; open_screen Settings; sleep 3; shot 19-settings
 if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::Camera Lab crashed"; adb logcat -d -b crash; fail=1; fi
 
 # Run PF Bench Full once (debug build: no data pack, so the engine and document tests run).

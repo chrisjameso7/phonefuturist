@@ -34,7 +34,12 @@ class MainActivity : ComponentActivity() {
         AppUpdates.attach(this, updateFlow)
         val crash = com.phonefuturist.labs.crash.CrashReports.pending(this)
         setContent {
-            PfTheme {
+            val mode = com.phonefuturist.labs.settings.AppSettings.themeMode
+            PfTheme(dark = when (mode) {
+                com.phonefuturist.labs.settings.ThemeMode.Dark -> true
+                com.phonefuturist.labs.settings.ThemeMode.Light -> false
+                com.phonefuturist.labs.settings.ThemeMode.System -> androidx.compose.foundation.isSystemInDarkTheme()
+            }) {
                 var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(crash) }
                 val r = report
                 if (r != null) com.phonefuturist.labs.crash.CrashScreen(r, onDone = { report = null })

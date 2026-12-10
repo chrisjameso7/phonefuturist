@@ -34,7 +34,11 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 
 /** Real Liquid Glass (lens refraction) needs RuntimeShader, Android 13+. Older phones keep the frosted blur. */
-val LiquidGlassSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+val LiquidGlassAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+/** On when the phone can do it and the user picked Liquid Glass in Settings; otherwise the live blur. */
+val LiquidGlassSupported: Boolean
+    get() = LiquidGlassAvailable && com.phonefuturist.labs.settings.AppSettings.glassStyle == com.phonefuturist.labs.settings.GlassStyle.Liquid
 
 /** The backdrop a glass element inside a [LiquidHero] can refract. Null outside one or on old Android. */
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
