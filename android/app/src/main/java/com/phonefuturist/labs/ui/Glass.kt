@@ -66,8 +66,13 @@ fun auroraColors(): List<Color> = with(MaterialTheme.colorScheme) {
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    if (com.phonefuturist.labs.ui.liquid.LiquidGlassSupported) {
+        // Android 13+: real Liquid Glass that refracts the drifting aurora behind it.
+        com.phonefuturist.labs.ui.liquid.LiquidHero(modifier, background = { m -> Aurora(m) }, content = content)
+        return
+    }
     val state = remember { HazeState() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.10f), shape)) {
         Aurora(Modifier.matchParentSize().haze(state))
         Column(
