@@ -1,7 +1,9 @@
 package com.phonefuturist.labs.ui.liquid
 
 import android.os.Build
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -62,14 +64,16 @@ fun LiquidHero(
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(animationScope = scope) }
     val fill = glassFill()
-    Box(modifier) {
+    // Clip to the card so the aurora never shows as a square behind it (same as the blur version).
+    val shape = RoundedCornerShape(28.dp)
+    Box(modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.10f), shape)) {
         background(Modifier.matchParentSize().layerBackdrop(backdrop))
         CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
             Column(
                 Modifier.fillMaxWidth()
                     .drawBackdrop(
                         backdrop = backdrop,
-                        shape = { RoundedCornerShape(18.dp) },
+                        shape = { shape },
                         effects = {
                             vibrancy()
                             blur(14.dp.toPx())
