@@ -63,9 +63,9 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
     Box(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
             .then(if (onClick != null) Modifier.clickable(interactionSource = press, indication = ripple(), onClick = onClick) else Modifier)
             .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f))
             .padding(20.dp),
@@ -76,7 +76,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
 fun StatChip(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -89,7 +89,7 @@ fun StatChip(value: String, label: String, modifier: Modifier = Modifier) {
 @Composable
 fun IconTile(icon: ImageVector, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+        modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp)) }
 }

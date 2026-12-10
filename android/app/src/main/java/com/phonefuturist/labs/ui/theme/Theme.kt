@@ -19,28 +19,31 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.phonefuturist.labs.R
 
-// Palette from the PF Labs design canvas.
-private val Blue = Color(0xFF1E7BFF)
-private val Cyan = Color(0xFF3FB8FF)
+// PF Liquid Glass tokens (Dec 2026): canvas #090b0e, surface #11151c, blue #2563eb, cyan #38bdf8,
+// text #f4f6f9 / #94a3b8 / #64748b, hairlines white at 10%.
+private val Blue = Color(0xFF2563EB)
+private val Cyan = Color(0xFF38BDF8)
 
 private val Dark = darkColorScheme(
     primary = Blue, onPrimary = Color.White,
-    primaryContainer = Color(0xFF12294A), onPrimaryContainer = Color(0xFFA9C8F5),
+    primaryContainer = Color(0xFF14254D), onPrimaryContainer = Color(0xFFBFD3FF),
     secondary = Cyan, onSecondary = Color(0xFF00131F),
-    background = Color(0xFF0E1316), onBackground = Color(0xFFEEF3F6),
-    surface = Color(0xFF0E1316), onSurface = Color(0xFFEEF3F6),
-    surfaceContainerLowest = Color(0xFF0B0F12),
-    surfaceContainerLow = Color(0xFF12181B),
-    surfaceContainer = Color(0xFF161D21),
-    surfaceContainerHigh = Color(0xFF1C252B),
-    surfaceContainerHighest = Color(0xFF263038),
-    onSurfaceVariant = Color(0xFF8C9AA4),
-    outline = Color(0xFF263038), outlineVariant = Color(0xFF1C252B),
+    tertiary = Color(0xFF6D5BFF),
+    background = Color(0xFF090B0E), onBackground = Color(0xFFF4F6F9),
+    surface = Color(0xFF090B0E), onSurface = Color(0xFFF4F6F9),
+    surfaceContainerLowest = Color(0xFF07090B),
+    surfaceContainerLow = Color(0xFF0D1015),
+    surfaceContainer = Color(0xFF11151C),
+    surfaceContainerHigh = Color(0xFF161B24),
+    surfaceContainerHighest = Color(0xFF1E2531),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    outline = Color(0x1AFFFFFF), outlineVariant = Color(0x12FFFFFF),
     error = Color(0xFFF2555A),
 )
 
 private val Light = lightColorScheme(
     primary = Blue, onPrimary = Color.White,
+    tertiary = Color(0xFF6D5BFF),
     primaryContainer = Color(0xFFDCE8FB), onPrimaryContainer = Color(0xFF0B3A7A),
     secondary = Color(0xFF0A86C8), onSecondary = Color.White,
     background = Color(0xFFF4F7F9), onBackground = Color(0xFF0E1316),
@@ -61,11 +64,11 @@ data class PfExtras(val good: Color, val warn: Color, val bad: Color)
 val LocalPfExtras = staticCompositionLocalOf { PfExtras(Color(0xFF4ED6A0), Color(0xFFF5B94A), Color(0xFFF2555A)) }
 
 private val PfShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(18.dp),
 )
 
 /** Inter for the interface, IBM Plex Mono for numbers and labels (both SIL OFL, see Licences). */

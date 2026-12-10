@@ -7,5 +7,6 @@ class PfLabsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReports.install(this)
+        com.phonefuturist.labs.settings.AppSettings.init(this)
     }
 }

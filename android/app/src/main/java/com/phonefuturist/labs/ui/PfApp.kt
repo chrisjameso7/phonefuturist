@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -90,7 +91,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
-enum class Screen { Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full, Language, Fingerprint, Flight, Thermal, Licences, DisplayLab, CameraLab, CameraSpecs, CameraSpeed, CameraVideo, CameraSharpness }
+enum class Screen { Settings, Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Full, Language, Fingerprint, Flight, Thermal, Licences, DisplayLab, CameraLab, CameraSpecs, CameraSpeed, CameraVideo, CameraSharpness }
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
@@ -149,8 +150,15 @@ fun PfApp(windowSize: WindowSizeClass) {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
             // whatever scrolls underneath. Hidden during tests.
             val hazeState = remember { HazeState() }
+            // Android 13+: the page is recorded as a backdrop so the tab bar can refract it (real Liquid Glass).
+            val liquid = com.phonefuturist.labs.ui.liquid.LiquidGlassSupported
+            val pageBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().haze(hazeState).background(MaterialTheme.colorScheme.background).statusBarsPadding()) { Content(tab, screen, open, { screen = null }, bench, runBench, large = false) }
+                Box(
+                    Modifier.fillMaxSize()
+                        .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
+                        .background(MaterialTheme.colorScheme.background).statusBarsPadding()
+                ) { Content(tab, screen, open, { screen = null }, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -158,12 +166,22 @@ fun PfApp(windowSize: WindowSizeClass) {
                     enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { it * 2 } + fadeIn(),
                     exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
                 ) {
-                    FloatingPill(
-                        haze = hazeState,
-                        current = tab,
-                        onSelect = { tab = it },
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
-                    )
+                    if (liquid) {
+                        com.phonefuturist.labs.ui.liquid.LiquidTabBar(
+                            backdrop = pageBackdrop,
+                            tabs = Tab.entries.map { com.phonefuturist.labs.ui.liquid.LiquidTab(it.label, it.icon) },
+                            selected = tab.ordinal,
+                            onSelect = { tab = Tab.entries[it] },
+                            modifier = Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+                        )
+                    } else {
+                        FloatingPill(
+                            haze = hazeState,
+                            current = tab,
+                            onSelect = { tab = it },
+                            modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -207,6 +225,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, back: () 
             s == Screen.CameraSharpness -> CameraSharpnessScreen()
             s == Screen.Full -> FullBenchScreen()
             s == Screen.Language -> LanguageScreen()
+            s == Screen.Settings -> SettingsScreen(open)
             s == Screen.Fingerprint -> FingerprintScreen()
             s == Screen.Flight -> FlightScreen()
             s == Screen.Thermal -> ThermalScreen(open)

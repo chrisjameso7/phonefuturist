@@ -50,7 +50,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     assetPacks += listOf(":benchassets")
 }
@@ -87,5 +86,12 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.haze.core)
     implementation(libs.haze.materials)
+    // Real Liquid Glass (lens refraction, highlights, press reaction) on Android 13+.
+    implementation(libs.backdrop)
+    implementation(libs.kyant.shapes)
     debugImplementation(libs.compose.ui.tooling)
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }

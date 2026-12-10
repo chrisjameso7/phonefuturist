@@ -94,7 +94,7 @@ fun DisplayTestScreen(onExit: () -> Unit) {
         }
         if (showHint) {
             Column(
-                Modifier.align(Alignment.BottomCenter).padding(24.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xCC0E1316)).padding(16.dp),
+                Modifier.align(Alignment.BottomCenter).padding(24.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0E1316)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("${index + 1} of ${PATTERNS.size} · ${PATTERNS[index].name}", color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -113,7 +113,7 @@ private fun BlackCrush() {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (col in 0 until 4) {
                     val v = row * 4 + col
-                    Box(Modifier.weight(1f).padding(2.dp).clip(RoundedCornerShape(8.dp)).background(Color(v, v, v)).padding(vertical = 34.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).padding(2.dp).clip(RoundedCornerShape(6.dp)).background(Color(v, v, v)).padding(vertical = 34.dp), contentAlignment = Alignment.Center) {
                         Text("$v", color = Color(0xFF3A3A3A), fontSize = 11.sp)
                     }
                 }

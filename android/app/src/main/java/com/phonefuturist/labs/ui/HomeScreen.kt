@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
 import androidx.compose.material.icons.rounded.Waves
@@ -83,8 +84,8 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("PF Labs", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                IconButton(onClick = { open(Screen.Language) }) {
-                    Icon(Icons.Rounded.Translate, contentDescription = I18n.t("Language"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                IconButton(onClick = { open(Screen.Settings) }) {
+                    Icon(Icons.Rounded.Settings, contentDescription = I18n.t("Settings"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
                 }
                 IconButton(onClick = { open(Screen.Account) }) {
                     Icon(Icons.Rounded.AccountCircle, contentDescription = I18n.t("Account"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
@@ -117,11 +118,13 @@ fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit, onRunBench: () -> Unit) 
                 StatChip((p.ramGb as? Reading.Available)?.let { "${Math.round(it.value)} GB" } ?: "Hidden", "RAM", Modifier.weight(1f))
                 StatChip((p.battery.levelPercent as? Reading.Available)?.let { "${it.value}%" } ?: "Hidden", "Battery", Modifier.weight(1f))
             }
-            Button(
-                onClick = onRunBench,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            ) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
+            com.phonefuturist.labs.ui.liquid.PfLiquidButton(I18n.t("Run PF Bench"), onRunBench, Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onRunBench,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                ) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
+            }
         }
     }
 }

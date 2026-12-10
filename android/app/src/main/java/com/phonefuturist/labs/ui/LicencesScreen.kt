@@ -36,6 +36,16 @@ fun LicencesScreen() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { PageHeader("Licences") }
+        item { SectionLabel("Libraries", Modifier.padding(start = 4.dp)) }
+        item {
+            var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            val text = androidx.compose.runtime.remember { runCatching { context.assets.open("licences/backdrop-apache.txt").bufferedReader().use { it.readText() } }.getOrDefault("") }
+            Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp)) {
+                androidx.compose.material3.Text("Backdrop (Liquid Glass) by Kyant", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.Text("Apache License 2.0", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (open) androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         item { SectionLabel("Fonts", Modifier.padding(start = 4.dp)) }
         items(listOf("Inter" to "inter-ofl.txt", "IBM Plex Mono" to "ibm-plex-mono-ofl.txt")) { (name, file) ->
             var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

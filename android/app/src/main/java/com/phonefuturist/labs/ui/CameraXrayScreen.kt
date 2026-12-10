@@ -142,9 +142,9 @@ fun CameraXrayScreen() {
         }
         XrayStep.Stock -> shell("Step 2 of 3") {
             clean?.let { c ->
-                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(24.dp)).border(2.dp, LocalPfExtras.current.good, RoundedCornerShape(24.dp))) {
+                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)).border(2.dp, LocalPfExtras.current.good, RoundedCornerShape(12.dp))) {
                     Image(c.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    MonoCaps("Clean shot saved", Modifier.align(Alignment.BottomStart).padding(14.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xB30E1316)).padding(horizontal = 8.dp, vertical = 4.dp), color = LocalPfExtras.current.good)
+                    MonoCaps("Clean shot saved", Modifier.align(Alignment.BottomStart).padding(14.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB30E1316)).padding(horizontal = 8.dp, vertical = 4.dp), color = LocalPfExtras.current.good)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -195,8 +195,8 @@ fun CameraXrayScreen() {
                     listOf("Clean shot" to ca, "Camera app" to cb).forEach { (label, bmp) ->
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Image(bmp.asImageBitmap(), contentDescription = label, contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp)))
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)))
                             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -283,8 +283,8 @@ private fun CleanCapture(onCaptured: (Bitmap, Float) -> Unit, fail: (String) -> 
 
     Panel(padding = PaddingValues(14.dp), spacing = 10.dp) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(18.dp))
-                .border(2.dp, if (ready) good else MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
+            Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(12.dp))
+                .border(2.dp, if (ready) good else MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
         ) { AndroidView(factory = { previewView.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }, modifier = Modifier.fillMaxSize()) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (ready) "Ready" else "Hold still", Modifier.weight(1f), color = if (ready) good else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
