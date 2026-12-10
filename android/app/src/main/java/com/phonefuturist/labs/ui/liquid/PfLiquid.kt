@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -63,17 +64,18 @@ fun LiquidHero(
     val highlight = remember(scope) { InteractiveHighlight(animationScope = scope) }
     val fill = glassFill()
     Box(modifier) {
-        background(Modifier.matchParentSize().layerBackdrop(backdrop))
+        background(Modifier.matchParentSize().clip(RoundedCornerShape(28.dp)).layerBackdrop(backdrop))
         CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
             Column(
                 Modifier.fillMaxWidth()
                     .drawBackdrop(
                         backdrop = backdrop,
-                        shape = { RoundedCornerShape(18.dp) },
+                        shape = { RoundedCornerShape(28.dp) },
+                        highlight = { com.kyant.backdrop.highlight.Highlight.Default.copy(alpha = 0.2f) },
                         effects = {
                             vibrancy()
                             blur(14.dp.toPx())
-                            lens(16.dp.toPx(), 36.dp.toPx(), depthEffect = true)
+                            lens(20.dp.toPx(), 36.dp.toPx(), depthEffect = true)
                         },
                         layerBlock = {
                             val s = lerp(1f, 1f + 6.dp.toPx() / size.height, highlight.pressProgress)

@@ -19,7 +19,7 @@ object AppSettings {
     private const val PREFS = "pf_settings"
     private var appContext: Context? = null
 
-    var glassStyle by mutableStateOf(GlassStyle.Liquid)
+    var glassStyle by mutableStateOf(GlassStyle.Blur)
         private set
     var themeMode by mutableStateOf(ThemeMode.System)
         private set
@@ -27,7 +27,7 @@ object AppSettings {
     fun init(context: Context) {
         appContext = context.applicationContext
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        glassStyle = runCatching { GlassStyle.valueOf(p.getString("glass", GlassStyle.Liquid.name)!!) }.getOrDefault(GlassStyle.Liquid)
+        glassStyle = runCatching { GlassStyle.valueOf(p.getString("glass", GlassStyle.Blur.name)!!) }.getOrDefault(GlassStyle.Blur)
         themeMode = runCatching { ThemeMode.valueOf(p.getString("theme", ThemeMode.System.name)!!) }.getOrDefault(ThemeMode.System)
     }
 

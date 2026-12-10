@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.phonefuturist.labs.R
 
 // PF Liquid Glass tokens (Dec 2026): canvas #090b0e, surface #11151c, blue #2563eb, cyan #38bdf8,
-// text #f4f6f9 / #94a3b8 / #64748b, hairlines white at 10%.
+// text #f4f6f9 / #94a3b8 / #64748b. Outlines are solid and quiet so cards don't glow at the edges.
 private val Blue = Color(0xFF2563EB)
 private val Cyan = Color(0xFF38BDF8)
 
@@ -37,7 +37,7 @@ private val Dark = darkColorScheme(
     surfaceContainerHigh = Color(0xFF161B24),
     surfaceContainerHighest = Color(0xFF1E2531),
     onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0x1AFFFFFF), outlineVariant = Color(0x12FFFFFF),
+    outline = Color(0xFF1E2531), outlineVariant = Color(0xFF161B24),
     error = Color(0xFFF2555A),
 )
 
@@ -64,11 +64,11 @@ data class PfExtras(val good: Color, val warn: Color, val bad: Color)
 val LocalPfExtras = staticCompositionLocalOf { PfExtras(Color(0xFF4ED6A0), Color(0xFFF5B94A), Color(0xFFF2555A)) }
 
 private val PfShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(18.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 /** Inter for the interface, IBM Plex Mono for numbers and labels (both SIL OFL, see Licences). */

@@ -261,7 +261,7 @@ private fun ThermalStrip(f: Flight, scrub: Float, onScrub: (Float) -> Unit) {
     val cursor = MaterialTheme.colorScheme.onSurface
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel("Thermal status", Modifier.padding(start = 4.dp))
-        Box(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
+        Box(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
             Canvas(Modifier.fillMaxSize().pointerInput(f.id) { detectTapGestures { onScrub((it.x / size.width).coerceIn(0f, 1f)) } }) {
                 f.samples.zipWithNext().forEach { (a, b) ->
                     val c = colors[a.thermal] ?: return@forEach

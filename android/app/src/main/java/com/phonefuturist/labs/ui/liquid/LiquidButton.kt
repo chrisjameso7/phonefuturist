@@ -56,6 +56,7 @@ fun LiquidButton(
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { Capsule() },
+                highlight = { com.kyant.backdrop.highlight.Highlight.Default.copy(alpha = 0.25f) },
                 effects = {
                     vibrancy()
                     blur(2f.dp.toPx())

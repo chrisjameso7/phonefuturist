@@ -102,9 +102,9 @@ fun MonoCaps(text: String, modifier: Modifier = Modifier, color: Color = Materia
 @Composable
 fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
@@ -143,9 +143,9 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, height: Dp = 60.dp) {
     Row(
-        modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(12.dp))
+        modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
             .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -153,7 +153,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
             val on = i == selected
             val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp)).background(bg).clickable { onSelect(i) },
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(bg).clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1,
@@ -166,7 +166,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
 /** A choice row: name on the left, mono spec on the right; the chosen row is blue-tinted with a blue edge. */
 @Composable
 fun OptionRow(title: String, spec: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.fillMaxWidth().height(68.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)

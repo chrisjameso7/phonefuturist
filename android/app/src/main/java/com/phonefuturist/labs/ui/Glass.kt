@@ -72,7 +72,7 @@ fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         return
     }
     val state = remember { HazeState() }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(28.dp)
     Box(modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.10f), shape)) {
         Aurora(Modifier.matchParentSize().haze(state))
         Column(
