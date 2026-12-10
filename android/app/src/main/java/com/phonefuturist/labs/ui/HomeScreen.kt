@@ -117,11 +117,13 @@ fun DeviceCard(p: DeviceProfile, onInspect: () -> Unit, onRunBench: () -> Unit) 
                 StatChip((p.ramGb as? Reading.Available)?.let { "${Math.round(it.value)} GB" } ?: "Hidden", "RAM", Modifier.weight(1f))
                 StatChip((p.battery.levelPercent as? Reading.Available)?.let { "${it.value}%" } ?: "Hidden", "Battery", Modifier.weight(1f))
             }
-            Button(
-                onClick = onRunBench,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            ) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
+            com.phonefuturist.labs.ui.liquid.PfLiquidButton(I18n.t("Run PF Bench"), onRunBench, Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onRunBench,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                ) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
+            }
         }
     }
 }
