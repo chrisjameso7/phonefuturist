@@ -121,7 +121,7 @@ private fun FrameRateCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Frame rate", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.background)) {
+            Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.background)) {
                 if (running) Canvas(Modifier.fillMaxSize()) {
                     drawRect(Color.White, Offset(size.width * x, 0f), Size(18.dp.toPx(), size.height))
                 }
