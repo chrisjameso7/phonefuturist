@@ -221,9 +221,9 @@ fun VolumeScreen() {
 @Composable
 private fun VolumeHero(image: Bitmap?, modifier: Modifier, overlay: @Composable () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(12.dp))
+        modifier.clip(RoundedCornerShape(24.dp))
             .background(Brush.radialGradient(listOf(Color(0xFF123A73), Color(0xFF0A1420), Color(0xFF07090C))))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(12.dp)),
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp)),
     ) {
         if (image != null) Image(image.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xCC07090C))))
@@ -373,8 +373,8 @@ private fun VolumeRunner(seconds: Int, level: Level?, onFrame: (Bitmap) -> Unit,
         }
         Column(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp)).background(Color(0xD90E1316))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(28.dp)).background(Color(0xD90E1316))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(28.dp))
                 .padding(horizontal = 22.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
