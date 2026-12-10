@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.haze.materials)
     // Real Liquid Glass (lens refraction, highlights, press reaction) on Android 13+.
     implementation(libs.backdrop)
+    implementation(libs.kyant.shapes)
     debugImplementation(libs.compose.ui.tooling)
 }
 
