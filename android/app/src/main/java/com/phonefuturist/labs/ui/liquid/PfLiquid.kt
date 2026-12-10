@@ -97,8 +97,12 @@ fun LiquidTabBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The tab bar watches the selection through snapshot state, so hand it one stable lambda
+    // that reads state; a fresh lambda per recomposition would reset its drag animation.
+    val selectedState = androidx.compose.runtime.rememberUpdatedState(selected)
+    val readSelected = remember { { selectedState.value } }
     LiquidBottomTabs(
-        selectedTabIndex = { selected },
+        selectedTabIndex = readSelected,
         onTabSelected = onSelect,
         backdrop = backdrop,
         tabsCount = tabs.size,
