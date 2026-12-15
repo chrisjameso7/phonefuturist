@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import com.phonefuturist.labs.i18n.I18n
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.phonefuturist.labs.shared.Reading
 data class Tool(val name: String, val sub: String, val icon: ImageVector, val screen: Screen? = null)
 
 val tools = listOf(
+    Tool("Device Passport", "A health check you can keep, compare or share", Icons.Rounded.VerifiedUser, Screen.Passport),
     Tool("Silicon Fingerprint", "Your phone across eight dimensions, and is it normal?", Icons.Rounded.Fingerprint, Screen.Fingerprint),
     Tool("Thermal Intelligence", "When it slows, how far it falls, how fast it recovers", Icons.Rounded.DeviceThermostat, Screen.Thermal),
     Tool("Flight Recorder", "Clocks, heat and power through every run", Icons.Rounded.Timeline, Screen.Flight),
