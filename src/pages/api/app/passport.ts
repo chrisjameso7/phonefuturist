@@ -1,39 +1,23 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { createClient } from '@supabase/supabase-js';
-import { getSecret } from 'astro:env/server';
-import { json, smallJson, LAB_PROJECT } from '../../../lib/labs/http';
+import { json, smallJson } from '../../../lib/labs/http';
+import { labAdmin } from '../../../lib/labs/admin';
 import { decodeIntegrityToken, judgeVerdict, sha256Hex, type Integrity, type ServiceAccount } from '../../../lib/labs/app-results';
 import { parsePassportSubmission, passportNonce, randomId } from '../../../lib/labs/passport';
 
 export const prerender = false;
 
-function secrets() {
-  const e = env as Record<string, unknown>;
-  let secretKey: string | null = null;
-  for (const name of ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) {
-    const v = e[name];
-    if (typeof v === 'string' && (v.startsWith('sb_secret_') || v.split('.').length === 3)) { secretKey = v; break; }
-  }
-  let sa: ServiceAccount | null = null;
-  if (typeof e.PLAY_INTEGRITY_SERVICE_ACCOUNT === 'string') {
-    try {
-      const p = JSON.parse(e.PLAY_INTEGRITY_SERVICE_ACCOUNT);
-      if (typeof p.client_email === 'string' && typeof p.private_key === 'string') sa = p;
-    } catch { sa = null; }
-  }
-  return { secretKey, serviceAccount: sa };
-}
-
-function admin() {
-  const { secretKey } = secrets();
-  const url = getSecret('SUPABASE_URL');
-  if (!secretKey || !url || new URL(url).hostname !== LAB_PROJECT + '.supabase.co') return null;
-  return createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
+function serviceAccount(): ServiceAccount | null {
+  const raw = (env as Record<string, unknown>).PLAY_INTEGRITY_SERVICE_ACCOUNT;
+  if (typeof raw !== 'string') return null;
+  try {
+    const p = JSON.parse(raw);
+    return typeof p.client_email === 'string' && typeof p.private_key === 'string' ? p : null;
+  } catch { return null; }
 }
 
 // Takes a shared report down. Needs the key the app got when it shared.
-async function remove(db: NonNullable<ReturnType<typeof admin>>, body: any) {
+async function remove(db: NonNullable<ReturnType<typeof labAdmin>>, body: any) {
   if (typeof body?.id !== 'string' || !/^[A-Za-z0-9]{10}$/.test(body.id) || typeof body?.deleteKey !== 'string' || body.deleteKey.length !== 24) return json({ error: 'Invalid request.' }, 400);
   const { data, error } = await db.rpc('delete_app_passport', { p_id: body.id, p_delete_hash: await sha256Hex('passport-delete:' + body.deleteKey) });
   if (error) return json({ error: 'Could not remove this report.' }, 400);
@@ -42,7 +26,7 @@ async function remove(db: NonNullable<ReturnType<typeof admin>>, body: any) {
 
 // Shares a Device Passport report (or removes one with action "remove"). Returns its public link and a key that can delete it.
 export const POST: APIRoute = async context => {
-  const db = admin();
+  const db = labAdmin();
   if (!db) return json({ error: 'Sharing is not set up yet.' }, 503);
   let body: unknown;
   try { body = await smallJson(context.request, 32_768); } catch { return json({ error: 'Invalid JSON request.' }, 400); }
@@ -50,12 +34,12 @@ export const POST: APIRoute = async context => {
   const s = parsePassportSubmission(body);
   if (typeof s === 'string') return json({ error: s }, 400);
 
-  const { serviceAccount } = secrets();
+  const sa = serviceAccount();
   let integrity: Integrity = 'unverified';
-  if (serviceAccount) {
+  if (sa) {
     if (!s.integrityToken) integrity = 'failed';
     else {
-      try { integrity = judgeVerdict(await decodeIntegrityToken(serviceAccount, s.integrityToken), await passportNonce(s)); }
+      try { integrity = judgeVerdict(await decodeIntegrityToken(sa, s.integrityToken), await passportNonce(s)); }
       catch { console.warn('play_integrity_unavailable'); integrity = 'unverified'; }
     }
   }
