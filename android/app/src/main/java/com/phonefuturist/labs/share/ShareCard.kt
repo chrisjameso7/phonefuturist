@@ -61,7 +61,7 @@ object ShareCard {
     private val muted = 0xFF5F6B76.toInt()
     private val blue = 0xFF075BCF.toInt()
 
-    private class Fonts(context: Context) {
+    private class Fonts(private val context: Context) {
         private fun f(id: Int, fallback: Int) = runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.create(Typeface.DEFAULT, fallback)
         val regular = f(R.font.inter_regular, Typeface.NORMAL)
         val medium = f(R.font.inter_medium, Typeface.NORMAL)
