@@ -467,6 +467,7 @@
 "Overall": "总分",
 "Overall (median)": "总分（中位数）",
 "Overall score {0}": "总分 {0}",
+"Overall {0} · {1}% of tests ran": "总分 {0} · 运行了 {1}% 的测试",
 "Overheating": "过热",
 "PF Bench Full Wikipedia articles": "PF Bench Full 维基百科条目",
 "PF Bench Full map data": "PF Bench Full 地图数据",

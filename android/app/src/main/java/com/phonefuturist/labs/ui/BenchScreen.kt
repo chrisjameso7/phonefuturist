@@ -6,7 +6,6 @@ import com.phonefuturist.labs.share.ShareScore
 
 import com.phonefuturist.labs.i18n.I18n
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,10 +42,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -191,7 +188,7 @@ private fun HistoryRow(r: BenchResult, selected: Boolean, onClick: () -> Unit) {
             Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.timestamp)), fontWeight = FontWeight.SemiBold)
             Text(conditions(r), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        Text("%,d".format(r.overall), style = Mono.copy(fontSize = 17.sp))
+        Text("%,d · %,d".format(r.singleCore, r.multiCore), style = Mono.copy(fontSize = 17.sp))
     }
 }
 
@@ -208,7 +205,8 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
     item {
         Card(Modifier.fillMaxWidth()) {
             Column {
-                ReadingRow("CPU single-core", Reading.Available(r.singleCore), { "%,d".format(it) }, divider = false)
+                ReadingRow("Overall", Reading.Available(r.overall), { "%,d".format(it) }, divider = false)
+                ReadingRow("CPU single-core", Reading.Available(r.singleCore), { "%,d".format(it) })
                 ReadingRow("CPU multi-core", Reading.Available(r.multiCore), { "%,d".format(it) })
                 ScoreOrReason("GPU", r.gpu, r.gpuSkipped)
                 ReadingRow("Memory", Reading.Available(r.memory), { "%,d".format(it) })
@@ -288,33 +286,30 @@ private fun DetailGroup(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun ScoreHero(r: BenchResult) {
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val arc = MaterialTheme.colorScheme.primary
-    // The score counts up and the ring sweeps in when a result appears.
+    // Single-core and multi-core lead, like Geekbench; the scores count up when a result appears.
     val reveal = remember(r.timestamp) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(r.timestamp) { reveal.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     GlassHero(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.size(150.dp).semantics { contentDescription = "Overall score ${r.overall}" }, contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = 14.dp.toPx()
-                    val inset = w / 2
-                    val sz = Size(size.width - w, size.height - w)
-                    drawArc(track, -90f, 360f, false, Offset(inset, inset), sz, style = Stroke(w))
-                    drawArc(arc, -90f, 360f * r.coverage.toFloat() * reveal.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
+        Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 6.dp)) {
+            listOf("Single-core" to r.singleCore, "Multi-core" to r.multiCore).forEachIndexed { i, (label, value) ->
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
+                Column(
+                    Modifier.weight(1f).padding(start = if (i > 0) 18.dp else 0.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = "${I18n.t(label)} $value" },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("%,d".format((value * reveal.value).toInt()), style = Mono.copy(fontSize = 38.sp))
+                    Text(I18n.t(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%,d".format((r.overall * reveal.value).toInt()), style = Mono.copy(fontSize = 30.sp))
-                    Text(I18n.t("Overall").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${Math.round(r.coverage * 100)}% of tests ran", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                if (r.unsteady) Text("Unsteady run. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
+        Text(
+            I18n.t("Overall ${"%,d".format(r.overall)} · ${Math.round(r.coverage * 100)}% of tests ran"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
+        if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (r.unsteady) Text("Unsteady run. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -366,9 +361,10 @@ private fun benchShareSpec(r: BenchResult, info: com.phonefuturist.labs.device.S
     device = info.displayName,
     chip = info.chip,
     system = "${info.modelId} · ${info.summary()}",
-    hero = ShareScore("Overall", r.overall),
-    headline = listOf(ShareScore("Single-core", r.singleCore), ShareScore("Multi-core", r.multiCore)),
+    hero = ShareScore("Single-core", r.singleCore),
+    headline = listOf(ShareScore("Multi-core", r.multiCore)),
     scores = listOfNotNull(
+        ShareScore("Overall", r.overall),
         r.gpu?.let { ShareScore("GPU", it) }, ShareScore("Memory", r.memory), r.storage?.let { ShareScore("Storage", it) },
     ) + r.clusters.mapIndexed { i, c -> ShareScore("Cluster ${i + 1} (${c.cores} cores)", c.score) },
     footnote = r.version,

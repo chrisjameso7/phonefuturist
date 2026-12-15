@@ -84,9 +84,9 @@ class MainActivity : ComponentActivity() {
         val info = com.phonefuturist.labs.device.SystemInfo.read(this, chip)
         val spec = com.phonefuturist.labs.share.ShareSpec(
             test = "PF Bench", device = info.displayName, chip = info.chip,
-            hero = com.phonefuturist.labs.share.ShareScore("Overall", 3399),
-            headline = listOf(com.phonefuturist.labs.share.ShareScore("Single-core", 1347), com.phonefuturist.labs.share.ShareScore("Multi-core", 6766)),
-            scores = listOf(com.phonefuturist.labs.share.ShareScore("GPU", 7779), com.phonefuturist.labs.share.ShareScore("Memory", 1883), com.phonefuturist.labs.share.ShareScore("Storage", 30)),
+            hero = com.phonefuturist.labs.share.ShareScore("Single-core", 1347),
+            headline = listOf(com.phonefuturist.labs.share.ShareScore("Multi-core", 6766)),
+            scores = listOf(com.phonefuturist.labs.share.ShareScore("Overall", 3399), com.phonefuturist.labs.share.ShareScore("GPU", 7779), com.phonefuturist.labs.share.ShareScore("Memory", 1883), com.phonefuturist.labs.share.ShareScore("Storage", 30)),
             footnote = "pf-bench-native-3", info = info,
             run = listOf("Duration" to "58 s", "Threads" to "8", "Memory bandwidth" to String.format(java.util.Locale.US, "%.1f GB/s", 12.4), "Battery temperature" to "31.2 °C → 36.8 °C", "Charger" to "Not plugged in"),
         )

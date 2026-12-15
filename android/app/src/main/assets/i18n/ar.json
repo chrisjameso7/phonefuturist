@@ -467,6 +467,7 @@
 "Overall": "الإجمالي",
 "Overall (median)": "الإجمالي (الوسيط)",
 "Overall score {0}": "النتيجة الإجمالية {0}",
+"Overall {0} · {1}% of tests ran": "الإجمالي {0} · شُغّل {1}٪ من الاختبارات",
 "Overheating": "ارتفاع الحرارة",
 "PF Bench Full Wikipedia articles": "مقالات ويكيبيديا في PF Bench Full",
 "PF Bench Full map data": "بيانات خريطة PF Bench Full",
