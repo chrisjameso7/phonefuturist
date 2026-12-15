@@ -67,11 +67,30 @@ class MainActivity : ComponentActivity() {
     /** phonefuturistlabs://auth?code=… from Google sign-in in the browser or the sign-up confirmation email. */
     private fun handleLink(intent: Intent?) {
         if (intent != null && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+        {
             intent.getStringExtra("pf.screen")?.let { AuthLinks.openScreen.value = it }
+            // Debug builds only: draw a sample share card to a file so CI can show it.
+            if (intent.getBooleanExtra("pf.sharecard", false)) Thread { renderSampleCard() }.start()
+        }
         val uri = intent?.data ?: return
         if (uri.scheme == "phonefuturistlabs" && uri.host == "auth") {
             uri.getQueryParameter("code")?.takeIf { it.length in 10..4096 }?.let { AuthLinks.code.value = it }
             AuthLinks.openAccount.value = true
         }
+    }
+
+    private fun renderSampleCard() = runCatching {
+        val chip = (com.phonefuturist.labs.device.DeviceReader(this).profile().chip as? com.phonefuturist.labs.shared.Reading.Available)?.value
+        val info = com.phonefuturist.labs.device.SystemInfo.read(this, chip)
+        val spec = com.phonefuturist.labs.share.ShareSpec(
+            test = "PF Bench", device = info.displayName, chip = info.chip,
+            hero = com.phonefuturist.labs.share.ShareScore("Overall", 3399),
+            headline = listOf(com.phonefuturist.labs.share.ShareScore("Single-core", 1347), com.phonefuturist.labs.share.ShareScore("Multi-core", 6766)),
+            scores = listOf(com.phonefuturist.labs.share.ShareScore("GPU", 7779), com.phonefuturist.labs.share.ShareScore("Memory", 1883), com.phonefuturist.labs.share.ShareScore("Storage", 30)),
+            footnote = "pf-bench-native-3", info = info,
+            run = listOf("Duration" to "58 s", "Threads" to "8", "Memory bandwidth" to String.format(java.util.Locale.US, "%.1f GB/s", 12.4), "Battery temperature" to "31.2 °C → 36.8 °C", "Charger" to "Not plugged in"),
+        )
+        val bmp = com.phonefuturist.labs.share.ShareCard.render(this, spec)
+        java.io.File(getExternalFilesDir(null), "sharecard.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

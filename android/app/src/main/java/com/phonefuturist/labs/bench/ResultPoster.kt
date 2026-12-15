@@ -26,7 +26,7 @@ const val SITE = "https://phonefuturist.com"
 class ResultPoster(private val context: Context) {
 
     sealed interface Outcome {
-        data class Posted(val counted: Boolean, val verified: Boolean) : Outcome
+        data class Posted(val counted: Boolean, val verified: Boolean, val reason: String? = null) : Outcome
         data class Refused(val message: String) : Outcome
     }
 
@@ -72,25 +72,53 @@ class ResultPoster(private val context: Context) {
             put("integrityToken", token ?: JSONObject.NULL)
         }.toString()
 
+        return send("/api/labs/app-results", body, "bench:${r.timestamp}")
+    }
+
+    /** Posts [body], retrying once if the connection drops, and remembers a successful post under [key]. */
+    private suspend fun send(path: String, body: String, key: String): Outcome {
         val auth = AccountRepository.get(context).accessToken()
         return withContext(Dispatchers.IO) {
-            runCatching {
-                val conn = (URL("$SITE/api/labs/app-results").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15_000; readTimeout = 20_000
-                    doOutput = true
-                    setRequestProperty("content-type", "application/json")
-                    auth?.let { setRequestProperty("authorization", "Bearer $it") }
+            var last: Outcome = Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.")
+            for (attempt in 0..1) {
+                val result = runCatching {
+                    val conn = (URL("$SITE$path").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"; connectTimeout = 15_000; readTimeout = 25_000; doOutput = true
+                        setRequestProperty("content-type", "application/json")
+                        auth?.let { setRequestProperty("authorization", "Bearer $it") }
+                    }
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    val code = conn.responseCode
+                    val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}"
+                    conn.disconnect()
+                    val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+                    if (code in 200..299) Outcome.Posted(
+                        json.optBoolean("counted", false), json.optString("integrity") == "verified",
+                        json.optString("reason").takeIf { it.isNotEmpty() && !json.isNull("reason") },
+                    ).also { remember(key, it) }
+                    else if (code == 413) Outcome.Refused("This result is too large to post. Update PF Labs and try again.")
+                    else if (code >= 500 && code != 503) Outcome.Refused("PhoneFuturist had a problem saving this. Try again in a minute.")
+                    else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
                 }
-                conn.outputStream.use { it.write(body.toByteArray()) }
-                val code = conn.responseCode
-                val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}"
-                conn.disconnect()
-                val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
-                if (code in 200..299) Outcome.Posted(json.optBoolean("counted", false), json.optString("integrity") == "verified")
-                else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
-            }.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
+                last = result.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
+                if (result.isSuccess) break
+                kotlinx.coroutines.delay(1500)
+            }
+            last
         }
+    }
+
+    private fun remember(key: String, o: Outcome.Posted) {
+        context.getSharedPreferences("pf-posts", Context.MODE_PRIVATE).edit()
+            .putString(key, JSONObject().put("counted", o.counted).put("verified", o.verified).put("reason", o.reason ?: JSONObject.NULL).toString()).apply()
+    }
+
+    companion object {
+        /** A result this phone already posted, so the screen can say so after it's reopened. */
+        fun saved(context: Context, key: String): Outcome.Posted? = runCatching {
+            val j = JSONObject(context.getSharedPreferences("pf-posts", Context.MODE_PRIVATE).getString(key, null) ?: return null)
+            Outcome.Posted(j.getBoolean("counted"), j.getBoolean("verified"), j.optString("reason").takeIf { it.isNotEmpty() && !j.isNull("reason") })
+        }.getOrNull()
     }
 
     /** Posts a PF Bench Full or PF Volume result. [scores] are in the order the website hashes them. */
@@ -109,23 +137,7 @@ class ResultPoster(private val context: Context) {
             put("complete", complete); put("charging", charging)
             put("integrityToken", token ?: JSONObject.NULL)
         }.toString()
-        val auth = AccountRepository.get(context).accessToken()
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val conn = (URL("$SITE/api/labs/app-tests").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"; connectTimeout = 15_000; readTimeout = 20_000; doOutput = true
-                    setRequestProperty("content-type", "application/json")
-                    auth?.let { setRequestProperty("authorization", "Bearer $it") }
-                }
-                conn.outputStream.use { it.write(body.toByteArray()) }
-                val code = conn.responseCode
-                val text = (if (code < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: "{}"
-                conn.disconnect()
-                val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
-                if (code in 200..299) Outcome.Posted(json.optBoolean("counted", false), json.optString("integrity") == "verified")
-                else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
-            }.getOrElse { Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.") }
-        }
+        return send("/api/labs/app-tests", body, "$test:$timestamp")
     }
 }
 

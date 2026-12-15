@@ -91,12 +91,13 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         }
     }
     val done = state as? BenchState.Done
+    val donePost = savedPost("bench:${done?.result?.timestamp ?: 0}")
 
     if (large) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (done != null) resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
+                if (done != null) resultItems(done.result, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
                 else item { StagesCard(null) }
             }
         }
@@ -104,7 +105,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done != null) {
                 item { PageHeader("PF Bench") }
-                resultItems(done.result, posts[done.result.timestamp] ?: PostState.Idle, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
+                resultItems(done.result, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
             } else main()
         }
     }
@@ -317,6 +318,13 @@ private fun ScoreHero(r: BenchResult) {
     }
 }
 
+/** Shows "Posted" for a result this phone already posted, even after the screen was closed. */
+@Composable
+fun savedPost(key: String): PostState {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(key) { ResultPoster.saved(context, key)?.let { PostState.Done(it) } ?: PostState.Idle }
+}
+
 @Composable
 fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
@@ -337,7 +345,7 @@ fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
                 is PostState.Done -> when (val o = post.outcome) {
                     is ResultPoster.Outcome.Posted -> Text(
                         when {
-                            !o.counted -> "Posted, but it won't count on the board. ${reason ?: "Google couldn't confirm this is the Play Store app on a genuine phone."}"
+                            !o.counted -> I18n.t("Posted, but it won't count on the board.") + " " + I18n.t(o.reason ?: reason ?: "Google Play couldn't confirm this is the Play Store app on a genuine phone.")
                             o.verified -> "Posted and verified by Google Play."
                             else -> "Posted."
                         },
@@ -359,10 +367,24 @@ private fun benchShareSpec(r: BenchResult, info: com.phonefuturist.labs.device.S
     chip = info.chip,
     system = "${info.modelId} · ${info.summary()}",
     hero = ShareScore("Overall", r.overall),
+    headline = listOf(ShareScore("Single-core", r.singleCore), ShareScore("Multi-core", r.multiCore)),
     scores = listOfNotNull(
-        ShareScore("Single-core", r.singleCore), ShareScore("Multi-core", r.multiCore),
-        r.gpu?.let { ShareScore("GPU", it) }, ShareScore("Memory", r.memory),
-    ),
-    footnote = r.version + if (r.charging) " · " + I18n.t("Charging during the run") else "",
+        r.gpu?.let { ShareScore("GPU", it) }, ShareScore("Memory", r.memory), r.storage?.let { ShareScore("Storage", it) },
+    ) + r.clusters.mapIndexed { i, c -> ShareScore("Cluster ${i + 1} (${c.cores} cores)", c.score) },
+    footnote = r.version,
     timestamp = r.timestamp,
+    info = info,
+    run = benchRunRows(r),
+)
+
+private fun benchRunRows(r: BenchResult): List<Pair<String, String>> = listOfNotNull(
+    "Duration" to String.format(java.util.Locale.US, "%.0f s", r.durationS),
+    "Threads" to "${r.threads}",
+    r.gpuName?.let { "GPU" to listOfNotNull(it, r.gpuApi).joinToString(" · ") },
+    "Memory bandwidth" to String.format(java.util.Locale.US, "%.1f GB/s", r.memoryGbps),
+    r.storageReadMbps?.let { rd -> "Storage read / write" to String.format(java.util.Locale.US, "%.0f / %.0f MB/s", rd, r.storageWriteMbps ?: 0.0) },
+    r.startTempC?.let { t -> "Battery temperature" to (String.format(java.util.Locale.US, "%.1f °C", t) + (r.endTempC?.let { e -> String.format(java.util.Locale.US, " → %.1f °C", e) } ?: "")) },
+    "Charger" to if (r.charging) "Plugged in" else "Not plugged in",
+    if (r.powerSaver) "Battery saver" to "On" else null,
+    if (r.unsteady) "Steadiness" to "Unsteady: scores varied between runs" else null,
 )

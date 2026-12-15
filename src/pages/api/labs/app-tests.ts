@@ -52,7 +52,7 @@ export const POST: APIRoute = async context => {
   if (!secretKey || !url || new URL(url).hostname !== LAB_PROJECT + '.supabase.co') return json({ error: 'Posting is not set up yet.' }, 503);
 
   let body: unknown;
-  try { body = await smallJson(context.request); } catch { return json({ error: 'Invalid JSON request.' }, 400); }
+  try { body = await smallJson(context.request, 32_768); } catch { return json({ error: 'Invalid JSON request.' }, 400); }
   const s = parseTestSubmission(body);
   if (typeof s === 'string') return json({ error: s }, 400);
   const key = testDeviceKey(s);
@@ -91,5 +91,8 @@ export const POST: APIRoute = async context => {
   });
   if (error) return json({ error: 'Could not save this result.' }, 400);
   if (data === 'rate_limited') return json({ error: 'Too many posts from this network. Try again in an hour.' }, 429);
-  return json({ ok: true, integrity, counted: s.complete && !s.charging && integrity !== 'failed' }, 201);
+  const reason = s.charging ? "Runs on a charger don't count on the leaderboard."
+    : !s.complete ? 'Some tests were missing, so this run won’t count.'
+    : integrity === 'failed' ? "Google Play couldn't confirm this is the Play Store app on a genuine phone." : null;
+  return json({ ok: true, integrity, counted: reason === null, reason }, 201);
 };

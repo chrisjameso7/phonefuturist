@@ -50,7 +50,7 @@ data class SystemInfo(
         "Topology" to "1 processor, $cores cores",
         "Architecture" to abi,
     ) + clusters.mapIndexed { i, (n, mhz) ->
-        "Cluster ${i + 1}" to (if (mhz != null) String.format(Locale.US, "%d cores @ %.2f GHz", n, mhz / 1000.0) else "$n cores")
+        "Cluster ${i + 1}" to (if (mhz != null && mhz > 0) String.format(Locale.US, "%d cores @ %.2f GHz", n, mhz / 1000.0) else "$n cores")
     } + listOfNotNull(features?.let { "Instruction sets" to it })
 
     fun memoryRows(): List<Pair<String, String>> = listOfNotNull(ramGb?.let { "Size" to String.format(Locale.US, "%.2f GB", it) })
