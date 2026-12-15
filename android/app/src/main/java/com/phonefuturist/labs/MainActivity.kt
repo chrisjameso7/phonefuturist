@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
             headline = listOf(com.phonefuturist.labs.share.ShareScore("Single-core", 1347), com.phonefuturist.labs.share.ShareScore("Multi-core", 6766)),
             scores = listOf(com.phonefuturist.labs.share.ShareScore("GPU", 7779), com.phonefuturist.labs.share.ShareScore("Memory", 1883), com.phonefuturist.labs.share.ShareScore("Storage", 30)),
             footnote = "pf-bench-native-3", info = info,
-            run = listOf("Duration" to "58 s", "Threads" to "8", "Memory bandwidth" to "12.4 GB/s", "Battery temperature" to "31.2 °C → 36.8 °C", "Charger" to "Not plugged in"),
+            run = listOf("Duration" to "58 s", "Threads" to "8", "Memory bandwidth" to String.format(java.util.Locale.US, "%.1f GB/s", 12.4), "Battery temperature" to "31.2 °C → 36.8 °C", "Charger" to "Not plugged in"),
         )
         val bmp = com.phonefuturist.labs.share.ShareCard.render(this, spec)
         java.io.File(getExternalFilesDir(null), "sharecard.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
