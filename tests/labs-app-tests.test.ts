@@ -24,6 +24,15 @@ describe('PF Bench Full and PF Volume submissions', () => {
     expect(bad).toBe('These scores look invalid.');
   });
 
+  it('keeps a run where one sub-test scored 0 instead of refusing it', () => {
+    const s = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-3',
+      scores: { multiCore: 1400, singleCore: 420, physics: 0, text: 450, photo: 430, wiki: 410, document: 390, map: 405, gpu: 520 } }, now);
+    expect(typeof s).not.toBe('string');
+    const zeroMulti = parseTestSubmission({ ...base, test: 'full', version: 'pf-bench-full-3',
+      scores: { multiCore: 0, singleCore: 420, physics: 380, text: 450, photo: 430, wiki: 410, document: 390, map: 405, gpu: 520 } }, now);
+    expect(zeroMulti).toBe('These scores look invalid.');
+  });
+
   it('checks PF Volume stability is a percentage', () => {
     const ok = parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-1', scores: { score: 512, stability: 93 } }, now);
     if (typeof ok === 'string') throw new Error(ok);

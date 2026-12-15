@@ -29,6 +29,7 @@ export type TestSubmission = {
 };
 
 const LIMIT = 1_000_000;
+const BOARD_KEYS = ['multiCore', 'singleCore', 'score'];
 const okScore = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= LIMIT;
 
 function cleanChip(value: unknown) {
@@ -55,13 +56,16 @@ export function parseTestSubmission(body: unknown, now = Date.now()): TestSubmis
   for (const key of spec.scores) {
     const v = raw[key];
     if (v === null && (spec.optional as readonly string[]).includes(key)) scores[key] = null;
-    else if (key === 'stability' ? Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100 : okScore(v)) scores[key] = v as number;
+    else if (key === 'stability' ? Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100
+      : BOARD_KEYS.includes(key) ? okScore(v)
+      // A sub-test that failed on this phone scores 0; it is kept as 0 rather than refusing the whole run.
+      : Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMIT) scores[key] = v as number;
     else return 'These scores look invalid.';
   }
   if (test === 'full' && (scores.multiCore as number) < (scores.singleCore as number) * 0.5) return 'These scores look invalid.';
   if (typeof b.complete !== 'boolean' || typeof b.charging !== 'boolean') return 'Invalid run conditions.';
   const token = b.integrityToken;
-  if (!(token === null || (typeof token === 'string' && token.length > 20 && token.length < 8000))) return 'Invalid integrity token.';
+  if (!(token === null || (typeof token === 'string' && token.length > 20 && token.length < 16_000))) return 'Invalid integrity token.';
   return {
     test, installId: b.installId, timestamp: b.timestamp, device, modelCode: cleanModelCode(b.modelCode), chip: cleanChip(b.chip),
     formFactor: b.formFactor as AppFormFactor, scores, complete: b.complete, charging: b.charging, integrityToken: token as string | null,

@@ -79,6 +79,8 @@ shot 17-camera-video
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
 relaunch; open_screen Settings; sleep 3; shot 19-settings
+adb shell am start -n $PKG/.MainActivity --ez pf.sharecard true >/dev/null; sleep 6
+adb pull /sdcard/Android/data/$PKG/files/sharecard.png /tmp/shots/21-sharecard.png >/dev/null 2>&1 || echo "::error::share card not drawn"
 relaunch; open_screen Passport; sleep 2; shot 20a-passport-empty
 if tap_text "Run a check"; then sleep 25; shot 20b-passport; tap_text "Run a new check" && sleep 25
   adb shell input swipe 540 1700 540 500 300; sleep 1; shot 20c-passport-compare
@@ -107,7 +109,8 @@ fi
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)
   out="$f"
-  if command -v convert >/dev/null; then convert "$f" -resize 420x -quality 72 "/tmp/shots/$n.jpg" && out="/tmp/shots/$n.jpg"; fi
+  w=420; [ "$n" = 21-sharecard ] && w=720
+  if command -v convert >/dev/null; then convert "$f" -resize ${w}x -quality 72 "/tmp/shots/$n.jpg" && out="/tmp/shots/$n.jpg"; fi
   echo "SHOT-BEGIN $n"; base64 -w 120 "$out"; echo "SHOT-END $n"
 done
 exit $fail
