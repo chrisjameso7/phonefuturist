@@ -467,6 +467,7 @@
 "Overall": "総合",
 "Overall (median)": "総合（中央値）",
 "Overall score {0}": "総合スコア {0}",
+"Overall {0} · {1}% of tests ran": "総合 {0} · テストの {1}% を実行",
 "Overheating": "過熱",
 "PF Bench Full Wikipedia articles": "PF Bench Full の Wikipedia 記事",
 "PF Bench Full map data": "PF Bench Full の地図データ",

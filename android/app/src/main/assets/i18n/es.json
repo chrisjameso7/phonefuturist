@@ -467,6 +467,7 @@
 "Overall": "Total",
 "Overall (median)": "Total (mediana)",
 "Overall score {0}": "Puntuación total {0}",
+"Overall {0} · {1}% of tests ran": "General {0} · se ejecutó el {1} % de las pruebas",
 "Overheating": "Sobrecalentada",
 "PF Bench Full Wikipedia articles": "Artículos de Wikipedia de PF Bench Full",
 "PF Bench Full map data": "Datos de mapa de PF Bench Full",

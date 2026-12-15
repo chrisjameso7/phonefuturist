@@ -82,8 +82,9 @@ object ShareCard {
         val nf = NumberFormat.getIntegerInstance()
         val out = mutableListOf<Item>()
         out += Item.Title(I18n.t("${spec.test} Result"))
-        out += Item.Big(spec.hero, 132f)
-        spec.headline.take(2).forEach { out += Item.Big(it, 96f) }
+        // One headline score sits as large as the hero (single- and multi-core); two step down.
+        out += Item.Big(spec.hero, 124f)
+        spec.headline.take(2).forEach { out += Item.Big(it, if (spec.headline.size == 1) 124f else 96f) }
         out += Item.Line(I18n.t("${spec.test} ${spec.footnote} for Android ${spec.info?.abi ?: ""}").trim())
 
         val shown = (listOf(spec.hero) + spec.headline).map { it.label }.toSet()
