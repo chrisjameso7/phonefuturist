@@ -73,7 +73,7 @@ export function parseSubmission(body: unknown, now = Date.now()): AppSubmission 
   const temp = b.startTempC;
   if (!(temp === null || (typeof temp === 'number' && temp >= -20 && temp <= 80))) return 'Invalid run conditions.';
   const token = b.integrityToken;
-  if (!(token === null || (typeof token === 'string' && token.length > 20 && token.length < 8000))) return 'Invalid integrity token.';
+  if (!(token === null || (typeof token === 'string' && token.length > 20 && token.length < 16_000))) return 'Invalid integrity token.';
   return {
     installId: b.installId, timestamp: b.timestamp, device, modelCode: cleanModelCode(b.modelCode), chip: cleanChip(b.chip),
     formFactor: b.formFactor as AppFormFactor, scores: b.scores, coverage: b.coverage, charging: b.charging,

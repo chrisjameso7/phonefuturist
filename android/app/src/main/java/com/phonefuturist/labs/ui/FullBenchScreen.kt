@@ -110,7 +110,8 @@ fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
                         r.charging -> "Charger plugged in. This run won't count."
                         else -> null
                     }
-                    PostResultCard(reason, post) { vm.postResult(r) }
+                    val saved = savedPost("full:${r.timestamp}")
+                    PostResultCard(reason, if (post == com.phonefuturist.labs.bench.PostState.Idle) saved else post) { vm.postResult(r) }
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
@@ -180,6 +181,10 @@ private fun fullShareSpec(r: FullResult, info: com.phonefuturist.labs.device.Sys
     chip = info.chip,
     system = "${info.modelId} · ${info.summary()}",
     hero = ShareScore("Multi-core", r.multiCore),
-    scores = listOf(ShareScore("Single-core", r.singleCore)) + listOfNotNull(r.gpu?.let { ShareScore("GPU", it) }) + r.tests.filter { it.id != "gpu" }.map { ShareScore(it.label, it.multi) },
+    headline = listOf(ShareScore("Single-core", r.singleCore)),
+    scores = listOfNotNull(r.gpu?.let { ShareScore("GPU", it) }) + r.tests.filter { it.id != "gpu" }.map { ShareScore(it.label, it.multi) },
     footnote = r.version,
+    timestamp = r.timestamp,
+    info = info,
+    run = listOf("Threads" to "${r.threads}", "Charger" to if (r.charging) "Plugged in" else "Not plugged in"),
 )

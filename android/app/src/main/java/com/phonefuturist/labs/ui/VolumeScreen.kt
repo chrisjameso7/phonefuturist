@@ -192,6 +192,8 @@ fun VolumeScreen() {
                                 ShareScore("1% low fps × 10", Math.round(r.lowFps() * 10)),
                             ),
                             footnote = r.label,
+                            info = info,
+                            run = listOf("Test" to r.label),
                         )
                     }
                 }

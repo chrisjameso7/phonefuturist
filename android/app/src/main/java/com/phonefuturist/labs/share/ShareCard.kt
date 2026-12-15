@@ -5,17 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.RadialGradient
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.content.FileProvider
 import android.content.ContentValues
 import android.graphics.Path
@@ -31,9 +29,9 @@ import java.text.NumberFormat
 import java.util.Date
 
 /**
- * A result card people can post anywhere, like Geekbench's: the phone, its chip, the scores and
- * where to run the test. Drawn with android.graphics so it looks the same on every phone, in
- * the app's language.
+ * A result sheet people can post anywhere, laid out like a Geekbench result page: the scores up
+ * top, then the phone's system, CPU and memory details and how the run went, in plain rows.
+ * Drawn with android.graphics in the app's fonts so it looks the same on every phone.
  */
 data class ShareScore(val label: String, val value: Int)
 
@@ -41,86 +39,159 @@ data class ShareSpec(
     val test: String,            // "PF Bench", "PF Bench Full", "PF Volume"
     val device: String,
     val chip: String?,
-    val system: String? = null,  // "SM-A065F · Android 14 · 8 cores · 4 GB RAM"
+    val system: String? = null,  // kept for the share text; the sheet uses [info]
     val hero: ShareScore,
     val scores: List<ShareScore>,
-    val footnote: String,        // version and conditions
+    val footnote: String,        // version
     val timestamp: Long = System.currentTimeMillis(),
+    /** Up to two scores shown big under the hero, like Geekbench's single- and multi-core. */
+    val headline: List<ShareScore> = emptyList(),
+    val info: com.phonefuturist.labs.device.SystemInfo? = null,
+    /** How the run went: date, duration, temperature, charger. */
+    val run: List<Pair<String, String>> = emptyList(),
 )
 
 object ShareCard {
     private const val W = 1080
-    private const val H = 1350
-    private const val PAD = 84f
-    private val bg = 0xFF0B1014.toInt()
-    private val blue = 0xFF1E7BFF.toInt()
-    private val cyan = 0xFF3FB8FF.toInt()
-    private val text = 0xFFEEF3F6.toInt()
-    private val muted = 0xFF8C9AA4.toInt()
-    private val panel = 0x14FFFFFF
+    private const val PAD = 56f
+    private val page = 0xFFFFFFFF.toInt()
+    private val band = 0xFFF1F3F6.toInt()
+    private val rule = 0xFFDCE0E5.toInt()
+    private val ink = 0xFF14171C.toInt()
+    private val muted = 0xFF5F6B76.toInt()
+    private val blue = 0xFF075BCF.toInt()
+
+    private class Fonts(context: Context) {
+        private fun f(id: Int, fallback: Int) = runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.create(Typeface.DEFAULT, fallback)
+        val regular = f(R.font.inter_regular, Typeface.NORMAL)
+        val medium = f(R.font.inter_medium, Typeface.NORMAL)
+        val semibold = f(R.font.inter_semibold, Typeface.BOLD)
+        val bold = f(R.font.inter_bold, Typeface.BOLD)
+        val mono = runCatching { ResourcesCompat.getFont(context, R.font.plex_mono_regular) }.getOrNull() ?: Typeface.MONOSPACE
+    }
+
+    private sealed interface Item {
+        data class Title(val text: String) : Item
+        data class Big(val score: ShareScore, val size: Float) : Item
+        data class Line(val text: String) : Item
+        data class Section(val title: String) : Item
+        data class Row(val label: String, val value: String) : Item
+    }
+
+    private fun items(spec: ShareSpec): List<Item> {
+        val nf = NumberFormat.getIntegerInstance()
+        val out = mutableListOf<Item>()
+        out += Item.Title(I18n.t("${spec.test} Result"))
+        out += Item.Big(spec.hero, 132f)
+        spec.headline.take(2).forEach { out += Item.Big(it, 96f) }
+        out += Item.Line("${spec.test} ${spec.footnote} · ${spec.device}")
+
+        val shown = (listOf(spec.hero) + spec.headline).map { it.label }.toSet()
+        val rest = spec.scores.filter { it.label !in shown }
+        if (rest.isNotEmpty()) {
+            out += Item.Section(I18n.t("Scores"))
+            rest.forEach { out += Item.Row(I18n.t(it.label), nf.format(it.value)) }
+        }
+        val info = spec.info
+        if (info != null) {
+            out += Item.Section(I18n.t("System information"))
+            info.systemRows().filter { it.first != "Governor" }.forEach { (k, v) -> out += Item.Row(I18n.t(k), v) }
+            out += Item.Section(I18n.t("CPU information"))
+            info.cpuRows().filter { it.first != "Instruction sets" }.forEach { (k, v) -> out += Item.Row(I18n.t(k), v) }
+            info.memoryRows().takeIf { it.isNotEmpty() }?.let { rows ->
+                out += Item.Section(I18n.t("Memory"))
+                rows.forEach { (k, v) -> out += Item.Row(I18n.t(k), v) }
+            }
+        } else spec.chip?.let {
+            out += Item.Section(I18n.t("System information"))
+            out += Item.Row(I18n.t("Model"), spec.device)
+            out += Item.Row(I18n.t("Name"), it)
+        }
+        out += Item.Section(I18n.t("Run details"))
+        out += Item.Row(I18n.t("Date"), DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(spec.timestamp)))
+        spec.run.forEach { (k, v) -> out += Item.Row(I18n.t(k), I18n.t(v)) }
+        return out
+    }
+
+    private const val LABEL_W = 0.36f
+
+    private fun rowLayouts(row: Item.Row, f: Fonts): Pair<StaticLayout, StaticLayout> {
+        val inner = W - PAD * 2
+        val lw = (inner * LABEL_W).toInt() - 16
+        val vw = (inner * (1 - LABEL_W)).toInt()
+        val l = layout(row.label, paint(30f, muted, f.medium), lw, 2)
+        val v = layout(row.value, paint(30f, ink, f.regular), vw, 3)
+        return l to v
+    }
+
+    private fun height(item: Item, f: Fonts): Float = when (item) {
+        is Item.Title -> 128f
+        is Item.Big -> item.size + 92f
+        is Item.Line -> 104f
+        is Item.Section -> 112f
+        is Item.Row -> rowLayouts(item, f).let { (l, v) -> maxOf(l.height, v.height) + 44f }
+    }
 
     fun render(context: Context, spec: ShareSpec): Bitmap {
-        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val f = Fonts(context)
+        val list = items(spec)
+        val header = 132f
+        val footer = 150f
+        val total = (header + 24f + list.sumOf { height(it, f).toDouble() }.toFloat() + 24f + footer).toInt()
+        val bmp = Bitmap.createBitmap(W, total, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(bg)
-        // Soft light, like the app's glass cards.
-        glow(c, W * 0.85f, H * 0.12f, 720f, blue, 0x66)
-        glow(c, W * 0.05f, H * 0.62f, 620f, cyan, 0x33)
+        c.drawColor(page)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        val nf = NumberFormat.getIntegerInstance()
-
-        // Header: the app icon + wordmark, test name on the right.
+        // Header: brand bar.
+        fill.color = blue; c.drawRect(0f, 0f, W.toFloat(), header, fill)
         ContextCompat.getDrawable(context, R.mipmap.ic_launcher)?.let { icon ->
-            val clip = Path().apply { addRoundRect(RectF(PAD, 84f, PAD + 72f, 156f), 20f, 20f, Path.Direction.CW) }
-            c.save(); c.clipPath(clip)
-            icon.setBounds(PAD.toInt(), 84, PAD.toInt() + 72, 156)
-            icon.draw(c)
-            c.restore()
+            val top = ((header - 64f) / 2).toInt()
+            val clip = Path().apply { addRoundRect(RectF(PAD, top.toFloat(), PAD + 64f, top + 64f), 16f, 16f, Path.Direction.CW) }
+            c.save(); c.clipPath(clip); icon.setBounds(PAD.toInt(), top, PAD.toInt() + 64, top + 64); icon.draw(c); c.restore()
         }
-        val brand = paint(46f, text, bold)
-        c.drawText("PF Labs", PAD + 92f, 136f, brand)
-        val testPaint = paint(34f, cyan, bold).apply { textAlign = Paint.Align.RIGHT }
-        c.drawText(spec.test, W - PAD, 134f, testPaint)
+        c.drawText("PF Labs", PAD + 84f, header / 2 + 15f, paint(42f, page, f.bold))
+        c.drawText("phonefuturist.com/labs", W - PAD, header / 2 + 11f, paint(30f, 0xFFD6E6FF.toInt(), f.medium).apply { textAlign = Paint.Align.RIGHT })
 
-        // Device and chip.
-        var y = 270f
-        y = block(c, spec.device, paint(76f, text, bold), y, maxLines = 2) + 14f
-        spec.chip?.let { y = block(c, it, paint(38f, muted, Typeface.DEFAULT), y, maxLines = 1) + 6f }
-        spec.system?.let { y = block(c, it, paint(28f, muted, Typeface.DEFAULT), y, maxLines = 1) }
-
-        // Hero score.
-        y += 60f
-        c.drawText(I18n.t(spec.hero.label).uppercase(), PAD, y, paint(30f, muted, bold).apply { letterSpacing = 0.12f })
-        y += 170f
-        val heroPaint = paint(190f, text, mono).apply {
-            shader = LinearGradient(PAD, y - 160f, PAD + 700f, y, text, 0xFFA9C8F5.toInt(), Shader.TileMode.CLAMP)
-        }
-        c.drawText(nf.format(spec.hero.value), PAD - 6f, y, heroPaint)
-
-        // Other scores in a 2-column grid of glass tiles.
-        y += 70f
-        val tileW = (W - PAD * 2 - 24f) / 2
-        val tileH = 150f
-        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = panel }
-        spec.scores.take(4).forEachIndexed { i, s ->
-            val x = PAD + (i % 2) * (tileW + 24f)
-            val ty = y + (i / 2) * (tileH + 24f)
-            c.drawRoundRect(RectF(x, ty, x + tileW, ty + tileH), 32f, 32f, tilePaint)
-            c.drawText(nf.format(s.value), x + 34f, ty + 82f, paint(60f, text, mono))
-            val label = TextUtils.ellipsize(I18n.t(s.label).uppercase(), paint(24f, muted, bold), tileW - 68f, TextUtils.TruncateAt.END)
-            c.drawText(label, 0, label.length, x + 34f, ty + 122f, paint(24f, muted, bold).apply { letterSpacing = 0.1f })
+        var y = header + 24f
+        var stripe = false
+        for (item in list) {
+            val h = height(item, f)
+            when (item) {
+                is Item.Title -> {
+                    fill.color = band; c.drawRect(0f, y, W.toFloat(), y + h - 24f, fill)
+                    c.drawText(TextUtils.ellipsize(item.text, paint(44f, ink, f.semibold), W - PAD * 2, TextUtils.TruncateAt.END).toString(), PAD, y + 68f, paint(44f, ink, f.semibold))
+                }
+                is Item.Big -> {
+                    val nf = NumberFormat.getIntegerInstance()
+                    c.drawText(nf.format(item.score.value), W / 2f, y + item.size, paint(item.size, ink, f.bold).apply { textAlign = Paint.Align.CENTER; letterSpacing = -0.01f })
+                    c.drawText(I18n.t(item.score.label), W / 2f, y + item.size + 52f, paint(32f, muted, f.medium).apply { textAlign = Paint.Align.CENTER })
+                }
+                is Item.Line -> {
+                    fill.color = rule; c.drawRect(0f, y + 10f, W.toFloat(), y + 12f, fill)
+                    c.drawText(TextUtils.ellipsize(item.text, paint(30f, ink, f.regular), W - PAD * 2, TextUtils.TruncateAt.END).toString(), PAD, y + 66f, paint(30f, ink, f.regular))
+                    c.drawRect(0f, y + h - 2f, W.toFloat(), y + h, fill)
+                }
+                is Item.Section -> {
+                    c.drawText(item.title, PAD, y + 76f, paint(42f, ink, f.bold))
+                    stripe = false
+                }
+                is Item.Row -> {
+                    fill.color = if (stripe) band else page; c.drawRect(0f, y, W.toFloat(), y + h, fill)
+                    fill.color = rule; c.drawRect(PAD, y + h - 1.5f, W - PAD, y + h, fill)
+                    val (l, v) = rowLayouts(item, f)
+                    c.save(); c.translate(PAD, y + 22f); l.draw(c); c.restore()
+                    c.save(); c.translate(PAD + (W - PAD * 2) * LABEL_W, y + 22f); v.draw(c); c.restore()
+                    stripe = !stripe
+                }
+            }
+            y += h
         }
 
         // Footer.
-        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(spec.timestamp))
-        val foot = paint(28f, muted, Typeface.DEFAULT)
-        c.drawText("$date · ${spec.footnote}", PAD, H - 150f, foot)
-        val divider = Paint().apply { color = 0x22FFFFFF }
-        c.drawRect(PAD, H - 120f, W - PAD, H - 118f, divider)
-        c.drawText(I18n.t("Run yours with PF Labs"), PAD, H - 62f, paint(32f, text, bold))
-        c.drawText("phonefuturist.com/labs", W - PAD, H - 62f, paint(32f, cyan, bold).apply { textAlign = Paint.Align.RIGHT })
+        fill.color = rule; c.drawRect(0f, total - footer, W.toFloat(), total - footer + 2f, fill)
+        c.drawText(I18n.t("Run yours with PF Labs"), PAD, total - footer + 70f, paint(32f, ink, f.semibold))
+        c.drawText(I18n.t("The same tests on every Android phone"), PAD, total - footer + 112f, paint(26f, muted, f.regular))
         return bmp
     }
 
@@ -176,18 +247,8 @@ object ShareCard {
         textSize = size; this.color = color; typeface = face
     }
 
-    private fun glow(c: Canvas, x: Float, y: Float, r: Float, color: Int, alpha: Int) {
-        val center = (color and 0x00FFFFFF) or (alpha shl 24)
-        val p = Paint().apply { shader = RadialGradient(x, y, r, center, color and 0x00FFFFFF, Shader.TileMode.CLAMP) }
-        c.drawCircle(x, y, r, p)
-    }
-
-    /** Draws wrapped text at [top]; returns the bottom. */
-    private fun block(c: Canvas, s: String, p: TextPaint, top: Float, maxLines: Int): Float {
-        val layout = StaticLayout.Builder.obtain(s, 0, s.length, p, (W - PAD * 2).toInt())
+    private fun layout(s: String, p: TextPaint, width: Int, maxLines: Int): StaticLayout =
+        StaticLayout.Builder.obtain(s, 0, s.length, p, width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END)
-            .setIncludePad(false).build()
-        c.save(); c.translate(PAD, top); layout.draw(c); c.restore()
-        return top + layout.height
-    }
+            .setIncludePad(false).setLineSpacing(4f, 1f).build()
 }
