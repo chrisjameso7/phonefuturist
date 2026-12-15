@@ -95,26 +95,33 @@ enum class Screen { Settings, Passport, Inspector, Account, Display, Throttle, B
 
 @Composable
 fun PfApp(windowSize: WindowSizeClass) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    var screen by rememberSaveable { mutableStateOf<Screen?>(null) }
-    BackHandler(enabled = screen != null || tab != Tab.Home) {
-        if (screen != null) screen = null else tab = Tab.Home
-    }
-    val open: (Screen) -> Unit = { screen = it }
+    // Back goes to the page you came from: screens stack on top of each other, and tabs remember
+    // the order you visited them in. Saved as names so it survives rotation and process death.
+    var stackNames by rememberSaveable { mutableStateOf("") }
+    var tabNames by rememberSaveable { mutableStateOf("Home") }
+    val stack = stackNames.split(',').filter { it.isNotEmpty() }.mapNotNull { n -> Screen.entries.firstOrNull { it.name == n } }
+    val tabs = tabNames.split(',').mapNotNull { n -> Tab.entries.firstOrNull { it.name == n } }.ifEmpty { listOf(Tab.Home) }
+    val screen = stack.lastOrNull()
+    val tab = tabs.last()
+    fun setStack(l: List<Screen>) { stackNames = l.joinToString(",") { it.name } }
+    val open: (Screen) -> Unit = { s -> if (stack.lastOrNull() != s) setStack((stack - s) + s) }
+    val back: () -> Unit = { if (stack.isNotEmpty()) setStack(stack.dropLast(1)) else if (tabs.size > 1) tabNames = tabs.dropLast(1).joinToString(",") { it.name } }
+    val selectTab: (Tab) -> Unit = { t -> setStack(emptyList()); if (t != tab) tabNames = ((tabs - t) + t).joinToString(",") { it.name } }
+    BackHandler(enabled = stack.isNotEmpty() || tabs.size > 1, onBack = back)
     val bench: BenchViewModel = viewModel()
     val benchState by bench.state.collectAsState()
-    val runBench: () -> Unit = { tab = Tab.Bench; screen = null; bench.start() }
+    val runBench: () -> Unit = { selectTab(Tab.Bench); bench.start() }
     val openAccount by AuthLinks.openAccount.collectAsState()
     val crashContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
     val openScreen by AuthLinks.openScreen.collectAsState()
-    LaunchedEffect(openScreen) { openScreen?.let { n -> Screen.entries.firstOrNull { it.name == n }?.let { screen = it }; AuthLinks.openScreen.value = null } }
-    LaunchedEffect(openAccount) { if (openAccount) { screen = Screen.Account; AuthLinks.openAccount.value = false } }
+    LaunchedEffect(openScreen) { openScreen?.let { n -> Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null } }
+    LaunchedEffect(openAccount) { if (openAccount) { open(Screen.Account); AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
     if (screen == Screen.Display) {
         // Test patterns take the whole screen: no navigation, no system bars.
-        DisplayTestScreen(onExit = { screen = null })
+        DisplayTestScreen(onExit = back)
         return
     }
     // Arabic reads right to left: mirror the whole layout.
@@ -138,13 +145,13 @@ fun PfApp(windowSize: WindowSizeClass) {
                     Tab.entries.forEach { t ->
                         NavigationRailItem(
                             selected = tab == t && screen == null,
-                            onClick = { tab = t; screen = null },
+                            onClick = { selectTab(t) },
                             icon = { Icon(t.icon, contentDescription = null) },
                             label = { Text(t.label) },
                         )
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, open, { screen = null }, bench, runBench, large = true) }
+                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, large = true) }
             }
         } else {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
@@ -158,7 +165,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     Modifier.fillMaxSize()
                         .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
                         .background(MaterialTheme.colorScheme.background).statusBarsPadding()
-                ) { Content(tab, screen, open, { screen = null }, bench, runBench, large = false) }
+                ) { Content(tab, screen, stack.size, open, back, bench, runBench, large = false) }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -171,14 +178,14 @@ fun PfApp(windowSize: WindowSizeClass) {
                             backdrop = pageBackdrop,
                             tabs = Tab.entries.map { com.phonefuturist.labs.ui.liquid.LiquidTab(it.label, it.icon) },
                             selected = tab.ordinal,
-                            onSelect = { tab = Tab.entries[it] },
+                            onSelect = { selectTab(Tab.entries[it]) },
                             modifier = Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
                         )
                     } else {
                         FloatingPill(
                             haze = hazeState,
                             current = tab,
-                            onSelect = { tab = it },
+                            onSelect = selectTab,
                             modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
                         )
                     }
@@ -189,17 +196,20 @@ fun PfApp(windowSize: WindowSizeClass) {
     }
 }
 
+private data class Nav(val screen: Screen?, val tab: Tab, val depth: Int)
+
 @Composable
-private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
+private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
     AnimatedContent(
-        targetState = screen to tab,
+        targetState = Nav(screen, tab, depth),
         transitionSpec = {
-            val (fromScreen, fromTab) = initialState
-            val (toScreen, toTab) = targetState
+            val from = initialState
+            val to = targetState
             val dir = when {
-                fromScreen == null && toScreen != null -> 1          // opening a screen: push from the right
-                fromScreen != null && toScreen == null -> -1         // going back: pop to the right
-                else -> if (toTab.ordinal >= fromTab.ordinal) 1 else -1 // tabs slide the way you moved
+                to.depth > from.depth -> 1                           // opening a screen: push from the right
+                to.depth < from.depth -> -1                          // going back: pop to the right
+                to.screen != null || from.screen != null -> 1
+                else -> if (to.tab.ordinal >= from.tab.ordinal) 1 else -1 // tabs slide the way you moved
             }
             val slide = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 420f)
             val fade = spring<Float>(dampingRatio = 1f, stiffness = 500f)
@@ -207,7 +217,7 @@ private fun Content(tab: Tab, screen: Screen?, open: (Screen) -> Unit, back: () 
                 (slideOutHorizontally(slide) { w -> -dir * w / 6 } + fadeOut(fade))
         },
         label = "screen",
-    ) { (s, t) ->
+    ) { (s, t, _) ->
       androidx.compose.runtime.CompositionLocalProvider(LocalBack provides (if (s != null) back else null)) {
         when {
             s == Screen.Inspector -> InspectorScreen(large = large)

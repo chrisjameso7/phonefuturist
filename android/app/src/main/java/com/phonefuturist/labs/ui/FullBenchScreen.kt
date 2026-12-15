@@ -50,6 +50,7 @@ import com.phonefuturist.labs.i18n.tr
 @Composable
 fun FullBenchScreen(vm: FullBenchViewModel = viewModel()) {
     val state by vm.state.collectAsState()
+    androidx.activity.compose.BackHandler(enabled = state is FullState.Done) { vm.reset() }
     val warnings = remember(state) { if (state is FullState.Idle) vm.warnings() else emptyList() }
     LazyColumn(
         Modifier.fillMaxSize(),
