@@ -84,7 +84,7 @@ object ShareCard {
         out += Item.Title(I18n.t("${spec.test} Result"))
         out += Item.Big(spec.hero, 132f)
         spec.headline.take(2).forEach { out += Item.Big(it, 96f) }
-        out += Item.Line("${spec.test} ${spec.footnote} · ${spec.device}")
+        out += Item.Line(I18n.t("${spec.test} ${spec.footnote} for Android ${spec.info?.abi ?: ""}").trim())
 
         val shown = (listOf(spec.hero) + spec.headline).map { it.label }.toSet()
         val rest = spec.scores.filter { it.label !in shown }
@@ -178,7 +178,7 @@ object ShareCard {
                 }
                 is Item.Row -> {
                     fill.color = if (stripe) band else page; c.drawRect(0f, y, W.toFloat(), y + h, fill)
-                    fill.color = rule; c.drawRect(PAD, y + h - 1.5f, W - PAD, y + h, fill)
+                    fill.color = rule; c.drawRect(0f, y + h - 1.5f, W.toFloat(), y + h, fill)
                     val (l, v) = rowLayouts(item, f)
                     c.save(); c.translate(PAD, y + 22f); l.draw(c); c.restore()
                     c.save(); c.translate(PAD + (W - PAD * 2) * LABEL_W, y + 22f); v.draw(c); c.restore()
