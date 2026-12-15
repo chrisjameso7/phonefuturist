@@ -88,6 +88,8 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         }
     }
     val done = state as? BenchState.Done
+    // Back from a result returns to the runs list before leaving PF Bench.
+    androidx.activity.compose.BackHandler(enabled = done != null) { vm.reset() }
     val donePost = savedPost("bench:${done?.result?.timestamp ?: 0}")
 
     if (large) {

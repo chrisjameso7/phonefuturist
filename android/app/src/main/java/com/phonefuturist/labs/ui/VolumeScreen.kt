@@ -117,6 +117,7 @@ fun VolumeScreen() {
     var levelIndex by rememberSaveable { mutableIntStateOf(1) }
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<VolumeRun?>(null) }
+    androidx.activity.compose.BackHandler(enabled = result != null) { result = null }
     var resultAt by remember { mutableStateOf(0L) }
     var hero by remember { mutableStateOf<Bitmap?>(null) }
     var post by remember { mutableStateOf<PostState>(PostState.Idle) }
