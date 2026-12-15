@@ -1,0 +1,99 @@
+---
+import Page from '../../layouts/Page.astro';
+import { labAdmin } from '../../lib/labs/admin';
+
+export const prerender = false;
+
+// PF Labs growth for editors: who is using the app, who comes back, which models have enough data.
+const allowed = Astro.locals.access?.roles.some(r => ['editor', 'publisher', 'admin'].includes(r));
+if (!allowed) return new Response('Editor access required.', { status: 403 });
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+type Week = { week: string; active: number; new: number; runs: number };
+type Model = { key: string; label: string; installs: number; verified: number };
+type Metrics = {
+  active7: number; active30: number; returning30: number; installs: number; verifiedShare30: number | null;
+  models: number; models5: number; passports30: number; weekly: Week[]; topModels: Model[];
+};
+let m: Metrics | null = null;
+let problem = '';
+const db = labAdmin();
+if (!db) problem = 'The Labs server key is not configured on this deployment.';
+else {
+  const { data, error } = await db.rpc('app_growth_metrics');
+  if (error) problem = error.message.includes('app_growth_metrics') ? 'Run the growth metrics migration in Supabase first.' : 'Metrics are unavailable right now.';
+  else m = data as Metrics;
+}
+const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-US');
+const returningPct = m && m.active30 ? Math.round(m.returning30 / m.active30 * 100) : 0;
+const peak = Math.max(1, ...(m?.weekly ?? []).map(w => w.active));
+const label = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+---
+<Page title="PF Labs growth" privatePage>
+  <section class="gr">
+    <a href="/studio">← Studio</a>
+    <header>
+      <p class="gr-kicker">PF Labs</p>
+      <h1>Growth</h1>
+      <p class="gr-lede">Counts come from posts the app makes: PF Bench, PF Bench Full, PF Volume and Device Passport. Installs that only browse aren't counted, so these are floors.</p>
+    </header>
+    {problem && <p class="gr-problem">{problem}</p>}
+    {m && (
+      <>
+        <div class="gr-tiles">
+          <div><strong>{n(m.active7)}</strong><span>Active installs, 7 days</span></div>
+          <div><strong>{n(m.active30)}</strong><span>Active installs, 30 days</span></div>
+          <div><strong>{returningPct}%</strong><span>Came back on another day ({n(m.returning30)} of {n(m.active30)})</span></div>
+          <div><strong>{n(m.models5)}</strong><span>Models with 5+ verified phones (of {n(m.models)})</span></div>
+          <div><strong>{m.verifiedShare30 == null ? '–' : `${m.verifiedShare30}%`}</strong><span>Posts verified by Play, 30 days</span></div>
+          <div><strong>{n(m.passports30)}</strong><span>Passports shared, 30 days</span></div>
+        </div>
+
+        <h2>Weekly active installs</h2>
+        <ol class="gr-weeks">
+          {m.weekly.map(w => (
+            <li>
+              <span class="gr-week">{label(w.week)}</span>
+              <span class="gr-bar"><i style={`width:${Math.round(w.active / peak * 100)}%`}></i></span>
+              <span class="gr-num">{n(w.active)}</span>
+              <span class="gr-sub">{n(w.new)} new · {n(w.runs)} posts</span>
+            </li>
+          ))}
+        </ol>
+
+        <h2>Models by phones posting</h2>
+        <table class="gr-table">
+          <thead><tr><th>Model</th><th>Phones</th><th>Verified</th></tr></thead>
+          <tbody>
+            {m.topModels.map(t => <tr><td>{t.label}</td><td>{n(t.installs)}</td><td class:list={[t.verified >= 5 && 'gr-ok']}>{n(t.verified)}</td></tr>)}
+          </tbody>
+        </table>
+        <p class="gr-lede">A model needs 5 verified phones before PF Labs makes claims about what's normal for it.</p>
+      </>
+    )}
+  </section>
+</Page>
+
+<style>
+.gr{width:min(100%,960px);margin:0 auto;padding:32px 20px 96px;display:grid;gap:22px}
+.gr-kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+.gr h1{margin:4px 0 8px;font-size:clamp(2.2rem,5vw,3.2rem);line-height:1}
+.gr h2{margin:12px 0 0;font-size:1.4rem}
+.gr-lede{color:var(--muted);line-height:1.55;max-width:680px}
+.gr-problem{padding:16px;border:1px solid var(--pf-border);border-left:4px solid #D93025}
+.gr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));border-top:1px solid var(--pf-border);border-left:1px solid var(--pf-border)}
+.gr-tiles div{display:grid;gap:6px;padding:18px;border-right:1px solid var(--pf-border);border-bottom:1px solid var(--pf-border)}
+.gr-tiles strong{font-size:2rem;font-variant-numeric:tabular-nums;line-height:1}
+.gr-tiles span{color:var(--muted);font-size:.9rem;line-height:1.35}
+.gr-weeks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gr-weeks li{display:grid;grid-template-columns:64px 1fr 48px 150px;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
+.gr-week,.gr-sub{color:var(--muted);font-size:.85rem}
+.gr-bar{height:10px;background:var(--pf-surface,rgba(127,127,127,.12))}
+.gr-bar i{display:block;height:100%;background:#128FFF;min-width:2px}
+.gr-num{text-align:right;font-weight:600}
+.gr-table{width:100%;border-collapse:collapse}
+.gr-table th,.gr-table td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--pf-border);font-variant-numeric:tabular-nums}
+.gr-table th:not(:first-child),.gr-table td:not(:first-child){text-align:right}
+.gr-ok{color:#128FFF;font-weight:600}
+@media (max-width:600px){.gr-weeks li{grid-template-columns:56px 1fr 40px}.gr-sub{display:none}}
+</style>

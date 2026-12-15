@@ -11,7 +11,7 @@ export function labClient(context: APIContext) {
     return context.locals.supabase ?? serverClient(context.cookies, context.request);
 }
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
-export async function smallJson(request: Request) {
+export async function smallJson(request: Request, limit = 8192) {
     if (!request.headers.get('content-type')?.startsWith('application/json'))
         throw new Error('Use JSON.');
     const reader = request.body?.getReader();
@@ -24,7 +24,7 @@ export async function smallJson(request: Request) {
         if (done)
             break;
         size += value.length;
-        if (size > 8192) {
+        if (size > limit) {
             await reader.cancel();
             throw new Error('Request too large.');
         }

@@ -31,15 +31,15 @@ class ResultPoster(private val context: Context) {
     }
 
     /** A random id for this install, not tied to the hardware. Reinstalling makes a new one. */
-    private fun installId(): String {
+    internal fun installId(): String {
         val prefs = context.getSharedPreferences("pf-labs", Context.MODE_PRIVATE)
         return prefs.getString("install_id", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("install_id", it).apply() }
     }
 
-    private fun nonce(canonical: String): String =
+    internal fun nonce(canonical: String): String =
         Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
-    private suspend fun integrityToken(nonce: String): String? = withTimeoutOrNull(15_000) {
+    internal suspend fun integrityToken(nonce: String): String? = withTimeoutOrNull(15_000) {
         suspendCancellableCoroutine { cont ->
             runCatching {
                 IntegrityManagerFactory.create(context)
