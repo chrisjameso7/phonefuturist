@@ -80,13 +80,46 @@ export default function ArticleEditor({
     setDirty(true);
   }
 
+  /**
+   * Tidy sources before they reach the server, which rejects the whole save if any source is off:
+   * trims pasted spaces and line breaks, drops rows left empty, and names a source after its site
+   * when the label is blank. Returns a readable error instead of a silent failure.
+   */
+  function prepare(d: ArticlePayload): { payload: ArticlePayload } | { error: string } {
+    const sources = [];
+    for (const [i, raw] of d.sources.entries()) {
+      const url = (raw.url ?? '').trim();
+      let label = (raw.label ?? '').trim();
+      const note = (raw.note ?? '').trim();
+      if (!url && !label && !note) continue;
+      if (!url) return { error: `Source ${i + 1} needs a link.` };
+      if (/^http:\/\//i.test(url)) return { error: `Source ${i + 1}: the link must start with https://, not http://.` };
+      if (!/^https:\/\/[^\s<>/@:]+(:[0-9]+)?([/?#][^\s<>]*)?$/.test(url)) return { error: `Source ${i + 1}: that link isn't a valid https:// address.` };
+      if (!label) { try { label = new URL(url).hostname.replace(/^www\./, ''); } catch { label = 'Source'; } }
+      if (label.length > 200) return { error: `Source ${i + 1}: the name is too long (200 characters max).` };
+      if (note.length > 1000) return { error: `Source ${i + 1}: the note is too long (1,000 characters max).` };
+      sources.push({ ...raw, label, url, note });
+    }
+    return { payload: { ...d, sources } };
+  }
+
   async function act(action: string) {
-    setBusy(true);
     setMessage('');
+    const sendsDraft = ['save', 'create', 'save_publish'].includes(action);
+    const prepared = sendsDraft ? prepare(draft) : null;
+    if (prepared && 'error' in prepared) {
+      setMessage(prepared.error);
+      return;
+    }
+    setBusy(true);
+    // Never leave the buttons stuck on "Publishing…": give up after 45 seconds and say so.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 45_000);
 
     try {
       const response = await fetch('/studio/api', {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -94,9 +127,7 @@ export default function ArticleEditor({
           id: article?.id,
           version: article?.version,
           action,
-          payload: ['save', 'create', 'save_publish'].includes(action)
-            ? draft
-            : { reason },
+          payload: prepared ? prepared.payload : { reason },
         }),
       });
 
@@ -155,11 +186,14 @@ export default function ArticleEditor({
       );
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Connection failed. Keep this page open; your unsaved text is retained.',
+        error instanceof DOMException && error.name === 'AbortError'
+          ? 'The server took too long to answer. Your text is still here; try again.'
+          : error instanceof Error
+            ? error.message
+            : 'Connection failed. Keep this page open; your unsaved text is retained.',
       );
     } finally {
+      window.clearTimeout(timer);
       setBusy(false);
     }
   }
@@ -552,6 +586,8 @@ export default function ArticleEditor({
                     : 'Create draft'}
               </button>
 
+              {message && <p className="studio-message studio-message-inline">{message}</p>}
+
               {dirty && (
                 <span className="studio-unsaved">
                   Unsaved changes
@@ -565,6 +601,7 @@ export default function ArticleEditor({
           <div className="studio-sidebar-inner">
             <h2>Publishing</h2>
             {canEdit && <button className="studio-publish" disabled={busy || uploading} onClick={()=>act('save_publish')}>{uploading ? 'Finishing image upload…' : busy ? 'Publishing…' : 'Save and publish'}</button>}
+            {message && <p className="studio-message studio-message-inline">{message}</p>}
             <p className="studio-help">No review required. Image descriptions, credits and sources are optional and can be added later.</p>
 
             {article ? (

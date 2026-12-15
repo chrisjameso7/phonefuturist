@@ -1010,3 +1010,6 @@
     padding: 30px 24px 70px;
   }
 }
+
+/* The same status line repeated next to Save and Publish, so phones see it without scrolling up. */
+.studio-message.studio-message-inline{margin:12px 0 0;font-size:.95rem}
