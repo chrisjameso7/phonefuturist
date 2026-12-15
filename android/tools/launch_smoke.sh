@@ -79,6 +79,11 @@ shot 17-camera-video
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
 relaunch; open_screen Settings; sleep 3; shot 19-settings
+# Back returns to the page you came from, not Home.
+relaunch; open_screen Settings; open_screen Licences; adb shell input keyevent 4; sleep 2
+if screen_text | grep -q 'text="Glass effect"\|text="GLASS EFFECT"'; then echo "ok: back returns to Settings"; else echo "::error::Back from Licences didn't return to Settings"; screen_text | head -20; fail=1; fi
+adb shell input keyevent 4; sleep 2
+if screen_text | grep -q 'text="Glass effect"\|text="GLASS EFFECT"'; then echo "::error::Back from Settings stayed on Settings"; fail=1; else echo "ok: back from Settings leaves it"; fi
 adb shell am start -n $PKG/.MainActivity --ez pf.sharecard true >/dev/null; sleep 6
 adb pull /sdcard/Android/data/$PKG/files/sharecard.png /tmp/shots/21-sharecard.png >/dev/null 2>&1 || echo "::error::share card not drawn"
 relaunch; open_screen Passport; sleep 2; shot 20a-passport-empty
