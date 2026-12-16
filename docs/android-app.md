@@ -4,9 +4,9 @@
 
 ## Layout
 
-- `android/engine` — the PF Bench engine in portable C++ (CPU workloads with the web edition's checksums, multi-core, memory bandwidth and latency, storage with direct I/O). No Android APIs, so the iOS app can compile the same files.
-- `android/shared` — Kotlin Multiplatform module for logic the future SwiftUI app will share: the capability registry (`Reading`, `Capability`), versioned scoring (`ScoreCard`, `Methodology`) and device models. No Android APIs.
-- `android/app` — the Android app. `device/DeviceReader.kt` reads what Android exposes without root; anything hidden comes back as `Reading.Unavailable` with a reason, never a guess. `ui/` holds the screens.
+- `android/engine`: the PF Bench engine in portable C++ (CPU workloads with the web edition's checksums, multi-core, memory bandwidth and latency, storage with direct I/O). No Android APIs, so the iOS app can compile the same files.
+- `android/shared`: Kotlin Multiplatform module for logic the future SwiftUI app will share: the capability registry (`Reading`, `Capability`), versioned scoring (`ScoreCard`, `Methodology`) and device models. No Android APIs.
+- `android/app`: the Android app. `device/DeviceReader.kt` reads what Android exposes without root; anything hidden comes back as `Reading.Unavailable` with a reason, never a guess. `ui/` holds the screens.
 - Phones get the floating pill navigation; foldables and tablets get a navigation rail and two-pane layouts split at the centre (the hinge on book-style folds).
 
 PF Bench runs: single-core on each core cluster (pinned), multi-core as measured scaling (a smaller suite repeated on one fast core, then on every core at once, with clock speeds recorded), an OpenGL ES 3.1 compute GPU test whose output is checked against the CPU (Vulkan later), memory and a 256 MB storage test (shown, not in the overall). Results are stored locally with Room. Native scores use the `pf-bench-native-2` method with provisional reference times until calibration.
@@ -28,9 +28,9 @@ The app posts results anonymously to `POST /api/labs/app-results`; the board is 
 
 Cloudflare secrets for the Worker:
 
-- `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) — the Supabase secret key (`sb_secret_…`) or legacy service_role key, from Supabase → Project Settings → API keys. Required to accept posts. Website sign-in only uses the publishable key, so this is a separate secret.
-- `PLAY_INTEGRITY_SERVICE_ACCOUNT` — JSON key of a Google Cloud service account in the Cloud project linked to the app in Play Console (Play Console → Test and release → App integrity), with the Play Integrity API enabled. Until it's set, posts are stored as unverified.
-- `PLAY_INTEGRITY_REQUIRED` — set to `true` once the app is on Play, so the board shows only verified results.
+- `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`): the Supabase secret key (`sb_secret_…`) or legacy service_role key, from Supabase → Project Settings → API keys. Required to accept posts. Website sign-in only uses the publishable key, so this is a separate secret.
+- `PLAY_INTEGRITY_SERVICE_ACCOUNT`: JSON key of a Google Cloud service account in the Cloud project linked to the app in Play Console (Play Console → Test and release → App integrity), with the Play Integrity API enabled. Until it's set, posts are stored as unverified.
+- `PLAY_INTEGRITY_REQUIRED`: set to `true` once the app is on Play, so the board shows only verified results.
 
 ## Optional accounts
 

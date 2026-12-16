@@ -9,7 +9,7 @@
  *           -> daily energy budget (evidenced workloads only)
  *             -> endurance verdict
  *
- * EVIDENCE RULES (see docs/INTERACTIVE_LEAKS_CALIBRATION.md)
+ * EVIDENCE RULES (see docs/archive/INTERACTIVE_LEAKS_CALIBRATION.md)
  *
  * - Observations are never rewritten and never relabelled. The seed
  *   dataset holds released-device runtimes, not watts, so watts are only

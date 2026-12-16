@@ -1,45 +1,42 @@
-# Foundation setup and external prerequisites
+# Setup
 
-No paid resources are authorized. Foundation is not accepted until the hosted checklist passes.
+## Running locally
 
-## Local application
+Use Node 22.12 or newer, then:
 
-Use Node 22.12+ (22 LTS recommended), `npm ci`, then `npm run verify`.
-Copy `.dev.vars.example` to `.dev.vars` and supply:
+```sh
+npm ci
+cp .dev.vars.example .dev.vars
+npm run dev
+```
 
-- `APP_ORIGIN`: exact origin, e.g. `http://localhost:4321` (no trailing slash/path).
+Fill in `.dev.vars`:
+
+- `APP_ORIGIN`: the exact origin, e.g. `http://localhost:4321`, with no trailing slash.
 - `SUPABASE_URL`: the project's API URL.
-- `SUPABASE_PUBLISHABLE_KEY`: its publishable key, never secret/service-role.
+- `SUPABASE_PUBLISHABLE_KEY`: the publishable key. Never put the secret key here.
 
-Run `npm run dev`. Without configuration, public shell pages render while account/auth/Studio routes return 503. This is intentional fail-closed behavior, not an authenticated demo.
+Without these, public pages still render, but account, sign-in and Studio pages return 503 on purpose.
 
-## Supabase — user-controlled setup required
+## Supabase
 
-1. Create or make accessible a dedicated free PhoneFuturist development project. The connected account returned no projects during inspection. Keep production separate.
-2. Keep email confirmations enabled and require passwords of at least 12 characters. Enable TOTP enrollment and verification. Keep Auth rate limits enabled.
-3. Configure a free custom SMTP sender with a verified sending identity. Test verification and recovery delivery to an address outside the Supabase organization. Default Supabase SMTP is not public onboarding infrastructure.
-4. Set Auth Site URL to the application's actual origin. Allow the exact `/auth/callback` redirect and `/auth/callback?next=/account/password` for development and the intended hosted environment. Avoid production wildcard redirects. Use the standard confirmation link flow with PKCE; do not disable verification.
-5. In Google Cloud, configure an OAuth web client and consent settings. Use the callback URL displayed by Supabase for Google (typically `https://PROJECT_REF.supabase.co/auth/v1/callback`). Enter client ID/secret in Supabase's Google provider settings, not application source. Confirm external users can sign in under the consent app's publishing/test-user settings.
-6. Apply and validate `supabase/migrations/20260917132534_foundation_identity.sql` using the CLI against the dedicated development project first. Verify only intended API schema/grants are exposed; `private` is not an exposed API schema.
-7. Supply the project URL/publishable key through local/runtime settings, not chat secrets. Confirm email/password, Google, logout, recovery, factor enrollment, MFA, and restriction behavior.
+1. Use a separate project for development and keep production on its own.
+2. Keep email confirmation on, require passwords of at least 12 characters, and turn on TOTP for MFA.
+3. Set up a custom SMTP sender (we use Resend) so verification and password-reset emails reach real inboxes.
+4. Set the Auth Site URL to the site's origin and allow `/auth/callback` and `/auth/callback?next=/account/password` as redirects. Don't use wildcard redirects in production.
+5. For Google sign-in, create an OAuth web client in Google Cloud with Supabase's callback URL (`https://PROJECT_REF.supabase.co/auth/v1/callback`) and enter the client ID and secret in Supabase, not in this repo.
+6. Apply everything in `supabase/migrations/` in filename order.
 
-## Cloudflare — user-controlled setup required
+## Cloudflare
 
-Use the Free Workers plan. Configure a development Worker first. Set the three runtime variables above in its settings; `APP_ORIGIN` must match the actual HTTPS origin. Do not enable paid image transformations, extra databases, analytics, or other paid add-ons.
+The site runs on the free Workers plan. Set the same three variables in the Worker's settings, plus the secrets listed in [android-app.md](android-app.md) if the app's result posting should work.
 
-Build with `npm run build`. Authenticate Wrangler through your own account and run `npm run deploy` only against the intended environment. Configure GitHub deployment credentials only in repository/environment secrets if automated deployment is desired. CI validation does not require deployment credentials. Configure separate preview variables; never give untrusted PRs production credentials.
+`npm run deploy` builds and deploys with your own Wrangler login. Normally you don't need it: pushing to `main` deploys automatically. Keep preview and production variables separate, and never give pull requests from forks production credentials.
 
-Measure representative uncached SSR and auth CPU in Workers, including cold starts and failure paths. A local build is not proof of compliance with the free runtime budget. Verify content security policy, secure cookies, origin checks, and non-caching on the deployed origin.
+## Checklist before a big release
 
-## Hosted acceptance checklist
-
-- [ ] Clean install, type check, tests, production build.
-- [ ] Clean migration replay against actual Supabase Auth schemas; database security advisor reviewed.
-- [ ] Direct API tests for reader/staff/anonymous/banned/unverified roles and unauthorized role assignment.
-- [ ] External verification and reset emails delivered with confirmation enabled.
-- [ ] Google callback and existing-account identity linking reviewed.
-- [ ] Admin bootstrap, TOTP enforcement and recovery drill.
-- [ ] Logout/session revocation checked; suspended/banned sessions fail immediately at application/database checks.
-- [ ] Responsive and keyboard checks, React hydration under CSP, error states.
-- [ ] Workers deployment and CPU measurements on the free plan.
-- [ ] Record completed Milestone 0 acceptance evidence before automatically starting Milestone 1.
+- [ ] `npm run verify` passes from a clean install
+- [ ] Migrations replay cleanly on a fresh project and the Supabase security advisor is clear
+- [ ] Sign-up, verification email, password reset, Google sign-in and MFA all work on the live site
+- [ ] Signing out ends the session; suspended accounts are locked out straight away
+- [ ] Pages work with the keyboard and on a phone

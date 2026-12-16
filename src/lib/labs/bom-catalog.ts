@@ -1,5 +1,5 @@
 // Planning values in USD, not negotiated OEM quotes. Source review is recorded
-// in docs/labs-component-pricing.md; never promote an estimate to a quotation.
+// in docs/archive/labs-component-pricing.md; never promote an estimate to a quotation.
 export type BomDevice = 'phone' | 'foldable' | 'tablet' | 'laptop';
 export type BomOption = {
     id: string;
