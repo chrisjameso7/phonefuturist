@@ -15,10 +15,10 @@
 
 After migrations and email verification are validated, use the Supabase SQL editor as the project owner to grant the intended existing account the `admin` role in `private.role_grants`, and append an `admin_bootstrap` record with its UUID and a reason in `private.access_audit`, in one transaction. Confirm the UUID against the Auth dashboard, not a supplied display name. There is deliberately no public bootstrap endpoint or hardcoded administrator email. The account must enroll and verify TOTP before privileged access.
 
-Routine staff invitation/promotion UI is Milestone 1. Never use metadata edits to simulate a role grant.
+Staff are invited and promoted through Studio. Never edit user metadata to fake a role grant.
 
 ## Account restriction and recovery
 
 The project owner can set `private.accounts.status` to suspended/banned and record an audit reason. For lost-factor recovery, verify identity out of band, suspend privileged access, revoke affected sessions, perform provider-supported factor recovery through the trusted administration interface, record a non-sensitive audit event, and require fresh enrollment before reactivation. No app endpoint bypasses MFA. Test recovery before production; exact provider session/factor behavior still needs hosted verification.
 
-Direct API/RLS acceptance and recovery drills remain pending until a Supabase environment is available. The SQL uses real Auth tables and must be exercised against the actual deployed Auth schema before acceptance.
+Run a recovery drill against the real Supabase project before relying on it: the SQL touches Supabase's own Auth tables, which only exist there.

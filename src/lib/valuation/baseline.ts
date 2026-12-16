@@ -1,7 +1,7 @@
 import type { DeviceParameters, Valuation, CostLine } from './types';
 export const cents = (n: number) => Math.round(n * 100) / 100;
 // Editorial planning scenarios, NOT foundry quotations or licensed teardown data.
-// Keep economic assumptions server-side; see docs/ai-hardware-valuation.md.
+// Keep economic assumptions server-side; see docs/archive/ai-hardware-valuation.md.
 const waferScenarios = [{ node: 2, usd: 28000, yield: .65 }, { node: 3, usd: 20000, yield: .78 }, { node: 4, usd: 16000, yield: .85 }, { node: 5, usd: 14000, yield: .88 }, { node: 7, usd: 9000, yield: .9 }, { node: 14, usd: 5000, yield: .94 }];
 export function baselineValuation(p: DeviceParameters): Valuation {
     const lo = [...waferScenarios].reverse().find(s => s.node <= p.soc.nodeNm) ?? waferScenarios[0];

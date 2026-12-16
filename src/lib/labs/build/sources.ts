@@ -9,7 +9,7 @@ export const SOURCES: Record<string, Source> = Object.fromEntries(([
     'A generic part typical of its class. Dimensions, mass and ratings are planning estimates and do not describe a specific commercial product or any real device.'],
   ['pf-layout', 'assumption', 'PhoneFuturist representative internal layout',
     'Part positions follow a generic arrangement for the chosen architecture. They are not a teardown of a real device.'],
-  ['pf-bom', 'catalogue', 'PhoneFuturist BOM planning catalogue', 'Cost estimates from docs/labs-component-pricing.md. Planning values, not supplier quotations.'],
+  ['pf-bom', 'catalogue', 'PhoneFuturist BOM planning catalogue', 'Cost estimates from docs/archive/labs-component-pricing.md. Planning values, not supplier quotations.'],
   ['design-input', 'user', 'Your studio settings', 'Chassis dimensions, finishes and openings set in the 3D device studio.'],
   ['fitted-geometry', 'derivation', 'Derived from chassis geometry', 'Sized by the studio to fit the chassis you defined.'],
   ['material-density', 'standard', 'Published material densities',
