@@ -8,6 +8,7 @@ import android.os.Build
 import com.phonefuturist.labs.bench.BenchDb
 import com.phonefuturist.labs.bench.SITE
 import com.phonefuturist.labs.device.BatteryMonitor
+import com.phonefuturist.labs.device.DeviceNames
 import com.phonefuturist.labs.device.DeviceReader
 import com.phonefuturist.labs.shared.Reading
 import kotlinx.coroutines.Dispatchers
@@ -199,7 +200,9 @@ object Passport {
 
         PassportCheck(
             createdAt = System.currentTimeMillis(),
-            maker = p.maker, model = p.model, modelCode = p.modelCode,
+            maker = p.maker,
+            model = DeviceNames.lookup(context)?.removePrefix(p.maker)?.trim()?.ifEmpty { null } ?: p.model,
+            modelCode = p.model,
             chip = (p.chip as? Reading.Available)?.value, android = p.android, securityPatch = patch,
             checks = checks, metrics = metrics,
         )
