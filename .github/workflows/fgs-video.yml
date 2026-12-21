@@ -41,6 +41,7 @@ jobs:
       - name: Preview frames
         if: always()
         run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
           f=/tmp/video/pf-labs-foreground-service-demo.mp4
           ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" || true
           for t in 5 16 24 32 60; do
