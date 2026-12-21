@@ -343,9 +343,13 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
             val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "PF Bench Full")
             _state.value = try {
                 val r = withContext(Dispatchers.Default) {
-                    runner.run(warn.warnings(), onStage = { s, p -> flight.mark(s); _state.value = FullState.Running(s, p) }, cancelled = { cancel })
+                    runner.run(warn.warnings(), onStage = { s, p ->
+                        flight.mark(s); _state.value = FullState.Running(s, p)
+                        com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench Full", s, p, "Full")
+                    }, cancelled = { cancel })
                 }
                 com.phonefuturist.labs.fingerprint.LabStore.saveFull(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Full(r.singleCore, r.multiCore, r.timestamp))
+                com.phonefuturist.labs.run.LiveRun.end("%,d single-core · %,d multi-core".format(r.singleCore, r.multiCore))
                 if (com.phonefuturist.labs.settings.AppSettings.autoPost) postResult(r)
                 FullState.Done(r)
             } catch (e: InterruptedException) {
@@ -354,6 +358,7 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                 FullState.Failed(e.message ?: "The test stopped unexpectedly.")
             } finally {
                 flight.stop()
+                com.phonefuturist.labs.run.LiveRun.end()
             }
         }
     }

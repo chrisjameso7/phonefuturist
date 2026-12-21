@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
 
     /** phonefuturistlabs://auth?code=… from Google sign-in in the browser or the sign-up confirmation email. */
     private fun handleLink(intent: Intent?) {
+        // From the live progress notification: back to the running test.
+        intent?.getStringExtra("pf.live")?.takeIf { it == "Bench" || it == "Full" }?.let { AuthLinks.openScreen.value = it }
         if (intent != null && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         {
             intent.getStringExtra("pf.screen")?.let { AuthLinks.openScreen.value = it }
