@@ -23,16 +23,24 @@ object AppSettings {
         private set
     var themeMode by mutableStateOf(ThemeMode.System)
         private set
+    /** Post PF Bench, PF Bench Full and PF Volume results as soon as a run finishes. */
+    var autoPost by mutableStateOf(true)
+        private set
 
     fun init(context: Context) {
         appContext = context.applicationContext
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         glassStyle = runCatching { GlassStyle.valueOf(p.getString("glass", GlassStyle.Blur.name)!!) }.getOrDefault(GlassStyle.Blur)
         themeMode = runCatching { ThemeMode.valueOf(p.getString("theme", ThemeMode.System.name)!!) }.getOrDefault(ThemeMode.System)
+        autoPost = p.getBoolean("auto_post", true)
     }
 
     fun setGlass(style: GlassStyle) { glassStyle = style; save("glass", style.name) }
     fun setTheme(mode: ThemeMode) { themeMode = mode; save("theme", mode.name) }
+    fun setAutoPost(on: Boolean) {
+        autoPost = on
+        appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("auto_post", on)?.apply()
+    }
 
     private fun save(key: String, value: String) {
         appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putString(key, value)?.apply()

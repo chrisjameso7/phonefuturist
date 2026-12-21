@@ -346,6 +346,7 @@ class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
                     runner.run(warn.warnings(), onStage = { s, p -> flight.mark(s); _state.value = FullState.Running(s, p) }, cancelled = { cancel })
                 }
                 com.phonefuturist.labs.fingerprint.LabStore.saveFull(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Full(r.singleCore, r.multiCore, r.timestamp))
+                if (com.phonefuturist.labs.settings.AppSettings.autoPost) postResult(r)
                 FullState.Done(r)
             } catch (e: InterruptedException) {
                 FullState.Idle

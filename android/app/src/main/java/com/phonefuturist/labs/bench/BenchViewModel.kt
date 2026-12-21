@@ -65,6 +65,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 dao.insert(BenchRun.of(result))
                 _state.value = BenchState.Done(result)
+                if (com.phonefuturist.labs.settings.AppSettings.autoPost) post(result)
             } catch (e: InvalidRunException) {
                 _state.value = BenchState.Failed(e.message ?: "The run failed a check")
             } catch (e: InterruptedException) {
