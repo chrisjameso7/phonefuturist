@@ -1,0 +1,23 @@
+name: Fetch demo video into the repo
+on:
+  push:
+    branches: ['ci/fgs-fetch']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pf-labs-foreground-service-demo
+          run-id: 50849172888
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: public/video
+      - run: |
+          ls -la public/video
+          git config user.name "James Adebayo Adebajo"
+          git config user.email "119596307+chrisjameso7@users.noreply.github.com"
+          git add public/video && git commit -m "Add foreground service demo video" && git push
