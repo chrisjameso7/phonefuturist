@@ -72,7 +72,7 @@ fun SettingsScreen(open: (Screen) -> Unit) {
         }
 
         item { SectionLabel("Results", Modifier.padding(start = 4.dp, top = 12.dp)) }
-        item { OptionRow(I18n.t("Post results automatically"), "", AppSettings.autoPost, onClick = { AppSettings.setAutoPost(!AppSettings.autoPost) }) }
+        item { OptionRow(I18n.t("Post results automatically"), "", AppSettings.autoPost, onClick = { AppSettings.changeAutoPost(!AppSettings.autoPost) }) }
         item {
             Text(
                 "Results go to the public leaderboard without your name. Turn this off to choose each time.",

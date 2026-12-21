@@ -37,7 +37,7 @@ object AppSettings {
 
     fun setGlass(style: GlassStyle) { glassStyle = style; save("glass", style.name) }
     fun setTheme(mode: ThemeMode) { themeMode = mode; save("theme", mode.name) }
-    fun setAutoPost(on: Boolean) {
+    fun changeAutoPost(on: Boolean) {
         autoPost = on
         appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("auto_post", on)?.apply()
     }
