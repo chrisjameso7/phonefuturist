@@ -6,11 +6,14 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
- * PF Volume: a ray-marched Mandelbulb, drawn [passes] times per frame at a fixed internal resolution,
- * so every phone does the same work per pass. Throughput = frames per second × passes.
+ * PF Volume 2: one scene that keeps changing. A ray-marched object morphs through five shapes every
+ * 30 seconds, lit by a sun with soft shadows and 14 orbiting particles that are lights themselves,
+ * with ambient occlusion and a traced reflection bounce on every pixel. Drawn [passes] times per
+ * frame at a fixed internal resolution, so every phone does the same work per pass and sees the
+ * same part of the animation. Throughput = frames per second × passes.
  */
 class VolumeRenderer(
-    /** Ray-march steps per pixel. 56 is the PF Volume benchmark; stress levels go higher. */
+    /** Ray-march steps per pixel. 96 is the PF Volume benchmark; stress levels go higher. */
     private val steps: Int = BENCHMARK_STEPS,
     private val onFrame: (nanos: Long) -> Unit,
 ) : GLSurfaceView.Renderer {
@@ -25,7 +28,7 @@ class VolumeRenderer(
     private val start = System.nanoTime()
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        program = link(VERTEX, FRAGMENT.replace("56", steps.toString()))
+        program = link(VERTEX, FRAGMENT.replace("#define STEPS 56", "#define STEPS $steps"))
         uRes = GLES30.glGetUniformLocation(program, "uRes")
         uTime = GLES30.glGetUniformLocation(program, "uTime")
         val vao = IntArray(1)
@@ -76,7 +79,7 @@ class VolumeRenderer(
     companion object {
         /** Long side of the fixed internal resolution; the image is scaled up to the screen. */
         const val INTERNAL_LONG_SIDE = 720
-        const val BENCHMARK_STEPS = 56
+        const val BENCHMARK_STEPS = 96
 
         private const val VERTEX = """#version 300 es
 void main() {
@@ -90,43 +93,186 @@ uniform vec2 uRes;
 uniform float uTime;
 out vec4 color;
 
-float de(vec3 p, out float trap) {
-    vec3 z = p; float dr = 1.0; float r = 0.0; trap = 1e9;
-    for (int i = 0; i < 7; i++) {
-        r = length(z);
-        if (r > 2.0) break;
-        float th = acos(clamp(z.z / r, -1.0, 1.0)) * 8.0;
-        float ph = atan(z.y, z.x) * 8.0;
-        dr = pow(r, 7.0) * 8.0 * dr + 1.0;
-        z = pow(r, 8.0) * vec3(sin(th) * cos(ph), sin(ph) * sin(th), cos(th)) + p;
-        trap = min(trap, r);
+#define STEPS 56
+#define SHADOW_STEPS 32
+#define REFLECT_STEPS 40
+#define PARTICLES 14
+
+const float PERIOD = 6.0;
+
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+float sdRoundBox(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float sdTorus(vec3 p, vec2 t) { vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }
+float sdOcta(vec3 p, float s) { p = abs(p); return (p.x + p.y + p.z - s) * 0.57735027; }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+
+// Five shapes the object morphs through.
+float shape(int k, vec3 p, float t) {
+    if (k == 0) { // blob of three spheres
+        float a = length(p - vec3(0.45 * sin(t), 0.2, 0.0)) - 0.55;
+        float b = length(p + vec3(0.4 * cos(t * 1.3), 0.15, 0.3)) - 0.5;
+        float c = length(p - vec3(0.0, -0.35, 0.45 * sin(t * 0.7))) - 0.45;
+        return smin(smin(a, b, 0.35), c, 0.35);
     }
-    return 0.5 * log(r) * r / dr;
+    if (k == 1) { // twisted rounded box
+        vec3 q = p; q.xz *= rot(q.y * 1.6 + t * 0.5);
+        return sdRoundBox(q, vec3(0.45, 0.75, 0.45), 0.12);
+    }
+    if (k == 2) { // torus with a ripple
+        vec3 q = p; q.yz *= rot(1.1);
+        return sdTorus(q, vec2(0.75, 0.26)) + 0.04 * sin(10.0 * q.x + t * 3.0) * sin(10.0 * q.z);
+    }
+    if (k == 3) { // octahedron carved by a gyroid
+        float o = sdOcta(p, 1.05) - 0.05;
+        vec3 g = p * 6.0;
+        float gy = abs(dot(sin(g), cos(g.yzx))) / 6.0 - 0.03;
+        return max(o, gy);
+    }
+    // k == 4: sphere with a breathing gyroid shell
+    float s = length(p) - 0.85;
+    vec3 g = p * (5.0 + sin(t));
+    float gy = abs(dot(sin(g), cos(g.zxy))) / 5.0 - 0.025;
+    return max(abs(s) - 0.08, gy);
+}
+
+vec2 map(vec3 p) {
+    float t = uTime;
+    float cycle = t / PERIOD;
+    int k = int(mod(floor(cycle), 5.0));
+    float f = smoothstep(0.55, 1.0, fract(cycle));
+    vec3 q = p - vec3(0.0, 0.1 + 0.08 * sin(t * 1.4), 0.0);
+    q.xz *= rot(t * 0.4);
+    q.xy *= rot(0.25 * sin(t * 0.3));
+    float d = mix(shape(k, q, t), shape(int(mod(float(k + 1), 5.0)), q, t), f);
+    float floorD = p.y + 1.1;
+    return d < floorD ? vec2(d * 0.8, 1.0) : vec2(floorD, 2.0);
+}
+
+vec3 normalAt(vec3 p) {
+    vec2 e = vec2(0.0015, 0.0);
+    return normalize(vec3(map(p + e.xyy).x - map(p - e.xyy).x, map(p + e.yxy).x - map(p - e.yxy).x, map(p + e.yyx).x - map(p - e.yyx).x));
+}
+
+vec2 march(vec3 ro, vec3 rd, float maxT) {
+    float t = 0.02;
+    for (int i = 0; i < STEPS; i++) {
+        vec2 h = map(ro + rd * t);
+        if (h.x < 0.001 * t) return vec2(t, h.y);
+        t += h.x;
+        if (t > maxT) break;
+    }
+    return vec2(-1.0);
+}
+
+vec2 marchShort(vec3 ro, vec3 rd, float maxT) {
+    float t = 0.03;
+    for (int i = 0; i < REFLECT_STEPS; i++) {
+        vec2 h = map(ro + rd * t);
+        if (h.x < 0.002 * t) return vec2(t, h.y);
+        t += h.x;
+        if (t > maxT) break;
+    }
+    return vec2(-1.0);
+}
+
+// Soft shadow: how much of the light is blocked along the way.
+float shadow(vec3 ro, vec3 rd) {
+    float res = 1.0, t = 0.04;
+    for (int i = 0; i < SHADOW_STEPS; i++) {
+        float h = map(ro + rd * t).x;
+        res = min(res, 10.0 * h / t);
+        t += clamp(h, 0.02, 0.25);
+        if (res < 0.002 || t > 5.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+float occlusion(vec3 p, vec3 n) {
+    float o = 0.0, w = 1.0;
+    for (int i = 1; i <= 5; i++) {
+        float h = 0.03 * float(i * i);
+        o += w * (h - map(p + n * h).x);
+        w *= 0.7;
+    }
+    return clamp(1.0 - 2.0 * o, 0.0, 1.0);
+}
+
+vec3 particle(int i) {
+    float fi = float(i);
+    float a = uTime * (0.5 + 0.07 * fi) + fi * 2.399;
+    float r = 1.35 + 0.25 * sin(uTime * 0.8 + fi);
+    return vec3(r * cos(a), 0.15 + 0.55 * sin(uTime * 0.9 + fi * 1.7), r * sin(a));
+}
+
+// Ray against all particles (analytic spheres): nearest hit distance or -1.
+float hitParticles(vec3 ro, vec3 rd, out float glow) {
+    float best = -1.0; glow = 0.0;
+    for (int i = 0; i < PARTICLES; i++) {
+        vec3 oc = ro - particle(i);
+        float b = dot(oc, rd);
+        float c = dot(oc, oc) - 0.0036;
+        float h = b * b - c;
+        float closest = max(c + 0.0036 - b * b, 0.0);
+        if (b < 0.0) glow += 0.0009 / (closest + 0.0009);
+        if (h > 0.0) { float t = -b - sqrt(h); if (t > 0.0 && (best < 0.0 || t < best)) best = t; }
+    }
+    return best;
+}
+
+const vec3 BLUE = vec3(0.07, 0.56, 1.0);
+const vec3 SUN = vec3(0.55, 0.75, -0.35);
+
+vec3 shade(vec3 p, vec3 rd, float mat) {
+    vec3 n = normalAt(p);
+    vec3 l = normalize(SUN);
+    float dif = max(dot(n, l), 0.0) * shadow(p + n * 0.01, l);
+    float ao = occlusion(p, n);
+    vec3 base = mat < 1.5 ? vec3(0.82, 0.86, 0.9) : vec3(0.06, 0.065, 0.07);
+    if (mat > 1.5) { vec2 g = abs(fract(p.xz * 1.5) - 0.5); base += 0.025 * step(0.48, max(g.x, g.y)); }
+    vec3 col = base * (0.06 * ao + 0.95 * dif);
+    // Every particle is a small blue light.
+    for (int i = 0; i < PARTICLES; i++) {
+        vec3 d = particle(i) - p;
+        float dd = dot(d, d);
+        col += base * BLUE * max(dot(n, d * inversesqrt(dd)), 0.0) * 0.06 / (dd + 0.05);
+    }
+    float spec = pow(max(dot(reflect(rd, n), l), 0.0), 48.0) * dif;
+    return col + spec * (mat < 1.5 ? 0.8 : 0.3);
 }
 
 void main() {
     vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / min(uRes.x, uRes.y);
-    float a = uTime * 0.25;
-    vec3 ro = vec3(2.5 * sin(a), 0.7 * sin(a * 0.6), 2.5 * cos(a));
-    vec3 f = normalize(-ro);
+    float a = uTime * 0.12;
+    vec3 ro = vec3(3.3 * sin(a), 0.65, 3.3 * cos(a));
+    vec3 f = normalize(vec3(0.0, -0.1, 0.0) - ro);
     vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), f));
     vec3 u = cross(f, r);
-    vec3 rd = normalize(f * 1.7 + uv.x * r + uv.y * u);
-    float t = 0.0; float trap = 0.0; float steps = 0.0; bool hit = false;
-    for (int i = 0; i < 56; i++) {
-        float d = de(ro + rd * t, trap);
-        if (d < 0.0015 * t) { hit = true; break; }
-        t += d; steps += 1.0;
-        if (t > 6.0) break;
+    vec3 rd = normalize(f * 1.8 + uv.x * r + uv.y * u);
+
+    vec3 col = vec3(0.012, 0.014, 0.018);
+    vec2 h = march(ro, rd, 12.0);
+    float glow;
+    float pt = hitParticles(ro, rd, glow);
+    if (h.x > 0.0) {
+        vec3 p = ro + rd * h.x;
+        vec3 n = normalAt(p);
+        col = shade(p, rd, h.y);
+        // One reflection bounce, traced through the scene and the particles.
+        vec3 rr = reflect(rd, n);
+        float fres = h.y < 1.5 ? 0.15 + 0.85 * pow(1.0 - max(dot(-rd, n), 0.0), 4.0) : 0.35;
+        vec2 h2 = marchShort(p + n * 0.01, rr, 8.0);
+        vec3 refl = vec3(0.012, 0.014, 0.018);
+        if (h2.x > 0.0) refl = shade(p + n * 0.01 + rr * h2.x, rr, h2.y);
+        float g2; float p2 = hitParticles(p + n * 0.01, rr, g2);
+        if (p2 > 0.0 && (h2.x < 0.0 || p2 < h2.x)) refl = BLUE * 2.0;
+        col = mix(col, refl, fres);
+        col *= exp(-0.04 * h.x * h.x * 0.1);
     }
-    vec3 col = vec3(0.035, 0.05, 0.07) + vec3(0.03, 0.07, 0.14) * (1.0 - 0.5 * length(uv));
-    if (hit) {
-        vec3 deep = vec3(0.07, 0.36, 1.0);
-        vec3 glow = vec3(0.30, 0.86, 1.0);
-        col = mix(deep, glow, clamp(trap * 0.7, 0.0, 1.0));
-        col *= 0.3 + 0.7 * (1.0 - steps / 56.0);
-        col += vec3(0.9) * pow(clamp(1.0 - trap, 0.0, 1.0), 6.0);
-    }
+    if (pt > 0.0 && (h.x < 0.0 || pt < h.x)) col = vec3(0.75, 0.9, 1.0);
+    col += BLUE * glow * 0.12;
+    col = col / (1.0 + col);           // tone map
+    col = pow(col, vec3(0.4545));      // gamma
     color = vec4(col, 1.0);
 }"""
     }
