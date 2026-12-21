@@ -247,7 +247,7 @@ vec3 shade(vec3 p, vec3 rd, float mat) {
 void main() {
     vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / min(uRes.x, uRes.y);
     float a = uTime * 0.12;
-    vec3 ro = vec3(3.3 * sin(a), 0.65, 3.3 * cos(a));
+    vec3 ro = vec3(2.8 * sin(a), 0.55, 2.8 * cos(a));
     vec3 f = normalize(vec3(0.0, -0.1, 0.0) - ro);
     vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), f));
     vec3 u = cross(f, r);
