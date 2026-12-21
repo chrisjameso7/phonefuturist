@@ -144,9 +144,9 @@ private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onOpen:
         Text("How good is this camera, really?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 6.dp)) {
             listOf(
-                (bestVideo ?: "–") to "Best video",
+                (bestVideo?.replace(" · ", "")?.replace(" fps", "") ?: "–") to "Best video",
                 "${back.size}" to (if (back.size == 1) "Back camera" else "Back cameras"),
-                (slow?.substringAfter("· ")?.trim() ?: "–") to "Slow motion",
+                (slow?.substringAfter("· ")?.replace(" fps", " fps")?.trim() ?: "None") to "Slow motion",
             ).forEachIndexed { i, (v, l) ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
                 Column(Modifier.weight(1f).padding(start = if (i > 0) 14.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
