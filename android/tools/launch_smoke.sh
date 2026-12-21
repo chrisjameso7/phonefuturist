@@ -54,6 +54,13 @@ open_screen() { adb shell am start -n $PKG/.MainActivity -e pf.screen "$1" >/dev
 relaunch; shot 01-home
 adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
 open_screen Volume; shot 03-volume
+# Run the PF Volume scene for a few seconds to prove the shader compiles and draws.
+adb logcat -c
+if tap_text "Start benchmark"; then sleep 14; shot 03b-volume-drawing
+  if adb logcat -d | grep -E "FATAL EXCEPTION|glCompileShader|ERROR: 0:" | head -5 | grep -q .; then echo "::error::PF Volume shader failed"; adb logcat -d | grep -E -A8 "FATAL EXCEPTION|ERROR: 0:" | head -30; fail=1; fi
+  adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+fi
+relaunch; open_screen Volume
 tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
 tap_text "Start stress test"; sleep 14; shot 05-volume-running
 relaunch; open_screen Camera; shot 06-camera

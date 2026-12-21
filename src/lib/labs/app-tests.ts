@@ -9,7 +9,7 @@ import { APP_FORM_FACTORS, type AppFormFactor, sha256Hex } from './app-results';
 /** Each test's version and the scores it posts, in the order they go into the integrity nonce. */
 export const APP_TESTS = {
   full: { version: 'pf-bench-full-3', scores: ['multiCore', 'singleCore', 'physics', 'text', 'photo', 'wiki', 'document', 'map', 'gpu'] as const, optional: ['photo', 'wiki', 'map', 'gpu'] as const },
-  volume: { version: 'pf-volume-1', scores: ['score', 'stability'] as const, optional: [] as const },
+  volume: { version: 'pf-volume-2', scores: ['score', 'stability'] as const, optional: [] as const },
 } as const;
 export type AppTest = keyof typeof APP_TESTS;
 export const APP_TEST_IDS = Object.keys(APP_TESTS) as AppTest[];

@@ -76,7 +76,7 @@ import java.util.concurrent.atomic.AtomicInteger
 private data class Level(val name: String, val longSide: Int?, val steps: Int) {
     val spec get() = tr("{0} · {1} steps", if (longSide == null) com.phonefuturist.labs.i18n.I18n.t("Native") else "${longSide}p", steps)
 }
-private val LEVELS = listOf(Level("Light", 720, 64), Level("Standard", 1080, 128), Level("Heavy", 1440, 256), Level("Extreme", null, 512))
+private val LEVELS = listOf(Level("Light", 720, 96), Level("Standard", 1080, 128), Level("Heavy", 1440, 256), Level("Extreme", null, 512))
 private const val QUICK_SECONDS = 60
 private const val STRESS_SECONDS = 1200
 
@@ -148,7 +148,7 @@ fun VolumeScreen() {
                     post = PostState.Posting
                     scope.launch {
                         val outcome = ResultPoster(context).postTest(
-                            "volume", "pf-volume-1", at,
+                            "volume", "pf-volume-2", at,
                             listOf("score" to r.score(), "stability" to Math.round(r.stability() * 100)),
                             complete = true, charging = BenchRunner(context).charging(),
                         )
@@ -185,7 +185,7 @@ fun VolumeScreen() {
                     post = PostState.Posting
                     scope.launch {
                         val outcome = ResultPoster(context).postTest(
-                            "volume", "pf-volume-1", resultAt,
+                            "volume", "pf-volume-2", resultAt,
                             listOf("score" to r.score(), "stability" to Math.round(r.stability() * 100)),
                             complete = true, charging = charging,
                         )
@@ -213,7 +213,7 @@ fun VolumeScreen() {
             }
             return@LazyColumn
         }
-        item { VolumeHero(hero, Modifier.fillMaxWidth().aspectRatio(1.32f)) { MonoCaps("Ray-marched fractal · GLES 3", color = Color(0xFFC4CED5)) } }
+        item { VolumeHero(hero, Modifier.fillMaxWidth().aspectRatio(1.32f)) { MonoCaps("Morph · shadows · reflections · particles", color = Color(0xFFC4CED5)) } }
         item { Segmented(listOf("Quick · 60 s", "Stress · 20 min"), if (stress) 1 else 0, { stress = it == 1 }) }
         if (stress) LEVELS.forEachIndexed { i, l ->
             item { OptionRow(l.name, l.spec, selected = i == levelIndex, onClick = { levelIndex = i }) }

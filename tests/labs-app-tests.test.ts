@@ -34,10 +34,10 @@ describe('PF Bench Full and PF Volume submissions', () => {
   });
 
   it('checks PF Volume stability is a percentage', () => {
-    const ok = parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-1', scores: { score: 512, stability: 93 } }, now);
+    const ok = parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-2', scores: { score: 512, stability: 93 } }, now);
     if (typeof ok === 'string') throw new Error(ok);
-    expect(testCanonical(ok)).toBe(`volume|pf-volume-1|${base.installId}|${base.timestamp}|512|93`);
-    expect(parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-1', scores: { score: 512, stability: 140 } }, now)).toBe('These scores look invalid.');
+    expect(testCanonical(ok)).toBe(`volume|pf-volume-2|${base.installId}|${base.timestamp}|512|93`);
+    expect(parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-2', scores: { score: 512, stability: 140 } }, now)).toBe('These scores look invalid.');
   });
 
   it('rejects old app versions and unknown tests', () => {
