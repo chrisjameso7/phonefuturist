@@ -115,7 +115,19 @@ fun PfApp(windowSize: WindowSizeClass) {
     val crashContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
     val openScreen by AuthLinks.openScreen.collectAsState()
-    LaunchedEffect(openScreen) { openScreen?.let { n -> Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null } }
+    LaunchedEffect(openScreen) {
+        openScreen?.let { n -> if (n == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
+    }
+    // Ask once, the first time a test starts, so the live progress can show outside the app.
+    val live by com.phonefuturist.labs.run.LiveRun.live.collectAsState()
+    val notifyAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(live != null) {
+        if (live != null && android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notifyAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     LaunchedEffect(openAccount) { if (openAccount) { open(Screen.Account); AuthLinks.openAccount.value = false } }
     val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
@@ -166,6 +178,17 @@ fun PfApp(windowSize: WindowSizeClass) {
                         .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
                         .background(MaterialTheme.colorScheme.background).statusBarsPadding()
                 ) { Content(tab, screen, stack.size, open, back, bench, runBench, large = false) }
+                // The island: a test running somewhere else in the app.
+                val l = live
+                val onRunScreen = l != null && ((l.screen == "Bench" && tab == Tab.Bench && screen == null) || screen?.name == l.screen)
+                AnimatedVisibility(
+                    visible = l != null && !onRunScreen,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
+                    enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
+                    exit = fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.6f),
+                ) {
+                    if (l != null) RunIsland(l) { if (l.screen == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == l.screen }?.let(open) }
+                }
                 // The pill hides while a test runs so nothing competes with it.
                 AnimatedVisibility(
                     visible = screen == null && benchState !is BenchState.Running,
@@ -193,6 +216,22 @@ fun PfApp(windowSize: WindowSizeClass) {
             }
         }
     }
+    }
+}
+
+/** Black capsule at the top while a test runs in the background: progress ring, test and percent. */
+@Composable
+private fun RunIsland(l: com.phonefuturist.labs.run.LiveRun.Live, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).background(Color.Black).clickable(onClick = onClick)
+            .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            progress = { l.progress }, modifier = Modifier.size(18.dp), strokeWidth = 2.5.dp,
+            color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = 0.15f),
+        )
+        Text("${com.phonefuturist.labs.i18n.I18n.t(l.test)} · ${Math.round(l.progress * 100)}%", color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

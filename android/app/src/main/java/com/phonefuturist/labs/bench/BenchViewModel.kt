@@ -59,12 +59,16 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                 val result = withContext(Dispatchers.Default) {
                     val scope = this
                     BenchRunner(getApplication()).run(
-                        onStage = { s, p -> flight.mark(s.label); _state.value = BenchState.Running(s, p) },
+                        onStage = { s, p ->
+                            flight.mark(s.label); _state.value = BenchState.Running(s, p)
+                            com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench", s.label, (s.ordinal + p) / Stage.entries.size, "Bench")
+                        },
                         cancelled = { !scope.isActive },
                     )
                 }
                 dao.insert(BenchRun.of(result))
                 _state.value = BenchState.Done(result)
+                com.phonefuturist.labs.run.LiveRun.end("%,d single-core · %,d multi-core".format(result.singleCore, result.multiCore))
                 if (com.phonefuturist.labs.settings.AppSettings.autoPost) post(result)
             } catch (e: InvalidRunException) {
                 _state.value = BenchState.Failed(e.message ?: "The run failed a check")
@@ -77,6 +81,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                 _state.value = BenchState.Failed("The run stopped: ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 flight.stop()
+                com.phonefuturist.labs.run.LiveRun.end()
             }
         }
     }
