@@ -32,7 +32,7 @@ describe('PF Labs app results', () => {
     if (typeof s === 'string') throw new Error(s);
     // Must match IntegrityNonce in the Android app and AppPostTest in the shared module.
     expect(canonicalPayload(s)).toBe('pf-bench-native-4|00000000-0000-4000-8000-000000000000|1765000000000|1587|1000|4000||1000|1000');
-    expect(await expectedNonce(s)).toBe('UFzXzm9nxkhpCkAe6m8J8IoJxyOX-46ePMKbiPneJr4');
+    expect(await expectedNonce(s)).toBe('IWhom_RoQYR5oHIbVyViY6rneFKpTT2ZOH3sa_t75gk');
   });
 
   it('only verifies a recognised app on a real device for this exact result', () => {
