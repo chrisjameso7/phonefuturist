@@ -58,7 +58,7 @@ class ResultPoster(private val context: Context) {
             put("version", BenchScoring.version.id)
             put("installId", id)
             put("timestamp", r.timestamp)
-            put("device", "${p.maker} ${p.model}")
+            put("device", com.phonefuturist.labs.device.DeviceNames.label(context))
             put("modelCode", p.model)
             put("chip", (p.chip as? Reading.Available)?.value ?: JSONObject.NULL)
             put("formFactor", p.formFactor.name.lowercase())
@@ -129,7 +129,7 @@ class ResultPoster(private val context: Context) {
         val p = DeviceReader(context).profile()
         val body = JSONObject().apply {
             put("test", test); put("version", version); put("installId", id); put("timestamp", timestamp)
-            put("device", "${p.maker} ${p.model}")
+            put("device", com.phonefuturist.labs.device.DeviceNames.label(context))
             put("modelCode", p.model)
             put("chip", (p.chip as? Reading.Available)?.value ?: JSONObject.NULL)
             put("formFactor", p.formFactor.name.lowercase())

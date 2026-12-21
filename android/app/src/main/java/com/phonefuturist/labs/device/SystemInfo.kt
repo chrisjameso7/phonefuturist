@@ -78,7 +78,7 @@ data class SystemInfo(
                 m.totalMem / 1_073_741_824.0
             }.getOrNull()
             return SystemInfo(
-                name = marketName(context) ?: Build.MODEL,
+                name = DeviceNames.lookup(context) ?: marketName(context) ?: Build.MODEL,
                 maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
                 modelId = Build.MODEL,
                 android = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",

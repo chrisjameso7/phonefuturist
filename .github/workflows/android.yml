@@ -49,6 +49,9 @@ jobs:
         run: python3 tools/i18n_extract.py
       - name: Shared logic tests
         run: gradle --no-daemon :shared:testDebugUnitTest
+      - name: Phone names (Google Play supported devices)
+        working-directory: android
+        run: python3 tools/fetch_device_names.py app/src/main/assets/devices.tsv.gz || echo "::warning::Phone name table not downloaded; the app will use model codes"
       - name: Debug build
         run: gradle --no-daemon :app:assembleDebug
       - name: Native library is 16 KB aligned

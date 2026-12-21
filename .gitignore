@@ -164,3 +164,4 @@ recovery/
 *.dump
 *.backup
 *.clixml
+android/app/src/main/assets/devices.tsv.gz
