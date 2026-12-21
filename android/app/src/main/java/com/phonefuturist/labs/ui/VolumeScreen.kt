@@ -143,6 +143,18 @@ fun VolumeScreen() {
                 result = it; resultAt = System.currentTimeMillis()
                 LabStore.saveVolume(context, LabStore.Volume(it.score(), it.stability().toDouble(), it.seconds, resultAt))
                 post = PostState.Idle; running = false
+                if (it.level == null && com.phonefuturist.labs.settings.AppSettings.autoPost) {
+                    val r = it; val at = resultAt
+                    post = PostState.Posting
+                    scope.launch {
+                        val outcome = ResultPoster(context).postTest(
+                            "volume", "pf-volume-1", at,
+                            listOf("score" to r.score(), "stability" to Math.round(r.stability() * 100)),
+                            complete = true, charging = BenchRunner(context).charging(),
+                        )
+                        post = PostState.Done(outcome)
+                    }
+                }
             },
             onCancel = { running = false },
         )
@@ -225,12 +237,10 @@ fun VolumeScreen() {
 private fun VolumeHero(image: Bitmap?, modifier: Modifier, overlay: @Composable () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(24.dp))
-            .background(Brush.radialGradient(listOf(Color(0xFF123A73), Color(0xFF0A1420), Color(0xFF07090C))))
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp)),
+            .background(Color(0xFF070708)),
     ) {
         if (image != null) Image(image.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xCC07090C))))
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(18.dp)) { overlay() }
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0xB3070708)).padding(18.dp)) { overlay() }
     }
 }
 

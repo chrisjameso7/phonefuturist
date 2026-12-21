@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon foreground: the loop mark in the Instrument colours, flat, with the PF blue strokes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="25" android:translateY="40.95" android:scaleX="0.3625" android:scaleY="0.3625">
+        <path android:pathData="M35 56C19 56 9 45 9 33C9 20 19 10 34 10C47 10 58 17 69 30L82 45C91 55 99 60 111 60C128 60 151 49 151 32C151 17 139 8 124 8C109 8 98 15 86 29L74 43C64 54 54 56 43 56H35Z"
+            android:strokeColor="#FFF2F2F3" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M67 34L85 34L74 48"
+            android:strokeColor="#FFF2F2F3" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M33 48C22 48 17 41 17 33C17 25 23 18 34 18C43 18 50 23 59 33L73 49" android:strokeColor="#FF128FFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M87 24C97 13 106 8 124 8" android:strokeColor="#FF128FFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+</vector>

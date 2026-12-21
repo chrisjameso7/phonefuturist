@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,50 +39,22 @@ import kotlin.math.sin
  * Android 12+, a frosted tint on older versions). Used for the floating nav and hero cards.
  */
 
-/** Slowly drifting colour light, meant to sit behind frosted glass. */
+/** Instrument look: a flat surface. Kept under the old name so existing screens need no change. */
 @Composable
-fun Aurora(modifier: Modifier = Modifier, colors: List<Color> = auroraColors()) {
-    val t by rememberInfiniteTransition(label = "aurora").animateFloat(
-        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart), label = "t",
-    )
-    Canvas(modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-        val r = size.maxDimension * 0.55f
-        colors.forEachIndexed { i, c ->
-            val phase = t + i * 2.1f
-            val center = Offset(
-                size.width * (0.5f + 0.38f * cos(phase * (1 + i * 0.3f))),
-                size.height * (0.5f + 0.42f * sin(phase * (1.2f - i * 0.2f))),
-            )
-            drawCircle(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), center, r), r, center)
-        }
-    }
+fun Aurora(modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainer))
 }
 
-@Composable
-fun auroraColors(): List<Color> = with(MaterialTheme.colorScheme) {
-    listOf(primary.copy(alpha = 0.55f), tertiary.copy(alpha = 0.45f), secondary.copy(alpha = 0.4f))
-}
-
-/** A card of frosted glass over drifting colour. Content sits on the glass. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
+/** The lead card on a screen: a flat surface with generous padding. No glow, no gradient. */
 @Composable
 fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    if (com.phonefuturist.labs.ui.liquid.LiquidGlassSupported) {
-        // Android 13+: real Liquid Glass that refracts the drifting aurora behind it.
-        com.phonefuturist.labs.ui.liquid.LiquidHero(modifier, background = { m -> Aurora(m) }, content = content)
-        return
-    }
-    val state = remember { HazeState() }
-    val shape = RoundedCornerShape(28.dp)
-    Box(modifier.clip(shape).border(1.dp, Color.White.copy(alpha = 0.10f), shape)) {
-        Aurora(Modifier.matchParentSize().haze(state))
-        Column(
-            Modifier.fillMaxWidth()
-                .hazeChild(state, HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer))
-                .padding(20.dp),
-            content = content,
-        )
-    }
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }
 
 /** Frosted material for bars that float over scrolling content. */

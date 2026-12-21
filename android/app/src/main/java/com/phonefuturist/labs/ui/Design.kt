@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -102,9 +103,8 @@ fun MonoCaps(text: String, modifier: Modifier = Modifier, color: Color = Materia
 @Composable
 fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
@@ -119,23 +119,23 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "pill")
     val bg = when {
         !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
-        primary -> MaterialTheme.colorScheme.primary
+        primary -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val fg = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        primary -> MaterialTheme.colorScheme.onPrimary
+        primary -> MaterialTheme.colorScheme.surface
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(
-        modifier.height(56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(bg)
-            .then(if (!primary) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
+        modifier.height(54.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(16.dp)).background(bg)
+            .then(if (!primary) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)) else Modifier)
             .clickable(enabled = enabled, interactionSource = press, indication = ripple(), onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = fg); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -245,27 +245,47 @@ fun Sparkline(values: List<Float>, modifier: Modifier = Modifier, color: Color =
     }
 }
 
-/** Green → amber → red bar with a white marker at [value] (0..100). */
+/** A flat track with a blue marker at [value] (0..100) and ticks at the quarters. */
 @Composable
 fun GradientGauge(value: Int, modifier: Modifier = Modifier) {
-    val x = LocalPfExtras.current
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val tick = MaterialTheme.colorScheme.onSurfaceVariant
+    val mark = MaterialTheme.colorScheme.primary
     Canvas(modifier.fillMaxWidth().height(22.dp)) {
-        val h = 10.dp.toPx(); val top = (size.height - h) / 2
-        drawRoundRect(
-            Brush.horizontalGradient(listOf(x.good, x.warn, Color(0xFFF07A3A), x.bad)),
-            topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(size.width, h),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2),
-        )
+        val h = 6.dp.toPx(); val top = (size.height - h) / 2
+        drawRoundRect(track, topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(size.width, h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2))
+        for (q in 1..3) drawRect(tick.copy(alpha = 0.5f), topLeft = Offset(size.width * q / 4f - 1f, top - 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(2f, h + 8.dp.toPx()))
         val mx = (value.coerceIn(0, 100) / 100f) * size.width
-        drawRoundRect(Color.White, topLeft = Offset(mx - 2.5.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(5.dp.toPx(), size.height),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5.dp.toPx()))
+        drawRoundRect(mark, topLeft = Offset(mx - 2.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
     }
 }
 
 /** Horizontal meter used for result breakdowns. */
 @Composable
-fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.secondary) {
+fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(color))
+    }
+}
+
+
+/** Home's opening: each block rises into place a beat after the one above, once per app launch. */
+object Entrance { var played = false }
+
+fun Modifier.entrance(index: Int): Modifier = composed {
+    val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (Entrance.played) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (anim.value < 1f) {
+            kotlinx.coroutines.delay(90L + index * 70L)
+            anim.animateTo(1f, androidx.compose.animation.core.tween(560, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
+    graphicsLayer {
+        alpha = anim.value
+        translationY = (1f - anim.value) * 36.dp.toPx()
+        val s = 0.97f + 0.03f * anim.value
+        scaleX = s; scaleY = s
     }
 }

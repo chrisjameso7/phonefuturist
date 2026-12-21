@@ -267,8 +267,8 @@ private fun FloatingPill(haze: HazeState, current: Tab, onSelect: (Tab) -> Unit,
                 val press = remember { MutableInteractionSource() }
                 val pressed by press.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "press")
-                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f) else Color.Transparent, spring(stiffness = 400f), label = "bg")
-                val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, spring(stiffness = 400f), label = "tint")
+                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, spring(stiffness = 400f), label = "bg")
+                val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant, spring(stiffness = 400f), label = "tint")
                 Row(
                     modifier = Modifier
                         .graphicsLayer { scaleX = scale; scaleY = scale }
