@@ -221,16 +221,19 @@ float hitParticles(vec3 ro, vec3 rd, out float glow) {
 }
 
 const vec3 BLUE = vec3(0.07, 0.56, 1.0);
-const vec3 SUN = vec3(0.55, 0.75, -0.35);
+// The key light follows the camera round, a little to one side, so the lit face is always in view.
+vec3 sunDir() { float a = uTime * 0.12 + 0.9; return normalize(vec3(0.75 * sin(a), 0.85, 0.75 * cos(a))); }
 
 vec3 shade(vec3 p, vec3 rd, float mat) {
     vec3 n = normalAt(p);
-    vec3 l = normalize(SUN);
+    vec3 l = sunDir();
     float dif = max(dot(n, l), 0.0) * shadow(p + n * 0.01, l);
     float ao = occlusion(p, n);
     vec3 base = mat < 1.5 ? vec3(0.82, 0.86, 0.9) : vec3(0.06, 0.065, 0.07);
     if (mat > 1.5) { vec2 g = abs(fract(p.xz * 1.5) - 0.5); base += 0.025 * step(0.48, max(g.x, g.y)); }
-    vec3 col = base * (0.06 * ao + 0.95 * dif);
+    float sky = 0.5 + 0.5 * n.y;
+    vec3 col = base * (0.22 * ao * sky + 1.05 * dif);
+    col += (mat < 1.5 ? 0.35 : 0.0) * BLUE * pow(1.0 - max(dot(-rd, n), 0.0), 3.0) * ao;  // blue rim
     // Every particle is a small blue light.
     for (int i = 0; i < PARTICLES; i++) {
         vec3 d = particle(i) - p;
