@@ -104,6 +104,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
                 (context as? android.app.Activity)?.let { vm.google(it) }
             }
             if (ui.source == "google") ui.message?.let { AccountMessage(it, ui.error) }
+            if (ui.source == "google" && ui.error) TextButton(onClick = { (context as? android.app.Activity)?.let { vm.googleInBrowser(it) } }) { Text("Use the browser instead") }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
                 Text("or with email", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
