@@ -38,3 +38,12 @@ jobs:
         with:
           name: pf-labs-foreground-service-demo
           path: /tmp/video/*.mp4
+      - name: Preview frames
+        if: always()
+        run: |
+          f=/tmp/video/pf-labs-foreground-service-demo.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" || true
+          for t in 5 16 24 32 60; do
+            ffmpeg -v error -ss $t -i "$f" -frames:v 1 -vf scale=270:-1 -q:v 5 /tmp/f$t.jpg || continue
+            echo "SHOT-BEGIN f$t"; base64 -w 0 /tmp/f$t.jpg; echo; echo "SHOT-END f$t"
+          done
