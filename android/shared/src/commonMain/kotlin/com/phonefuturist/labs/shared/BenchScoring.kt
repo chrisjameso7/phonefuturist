@@ -11,8 +11,9 @@ import kotlin.math.roundToInt
  * and never share a board with PF Bench Lite.
  */
 object BenchScoring {
-    /** native-3: every core found and ranked by speed (phones that hide clocks), GPU dispatches chained so none can be skipped. */
-    val version = ScoringVersion(id = "pf-bench-native-3", published = "2026-12")
+    /** native-4: single-core runs repeat until two agree within 2% and use the median of the two fastest; multi-core takes the better of two all-core passes against the higher one-core rate; GPU best of two.
+     *  native-3: every core found and ranked by speed (phones that hide clocks), GPU dispatches chained so none can be skipped. */
+    val version = ScoringVersion(id = "pf-bench-native-4", published = "2026-12")
 
     data class Workload(val id: String, val label: String, val detail: String, val referenceMs: Double)
 

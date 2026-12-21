@@ -96,12 +96,24 @@ class BenchRunner(private val context: Context) {
                     val warmUntil = System.nanoTime() + (if (gi == 0) 1_500L else 1_000L) * 1_000_000
                     do { NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum") } while (System.nanoTime() < warmUntil)
                     sampling.set(true)
-                    (0 until if (gi == 0) 3 else 2).map { NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum") }
+                    // Measure until two runs agree within 2% (at least 3 on the fast cluster, 2 elsewhere,
+                    // at most 6), so a background hiccup or a late clock ramp can't set the score.
+                    val minRuns = if (gi == 0) 3 else 2
+                    val out = mutableListOf<DoubleArray>()
+                    while (out.size < 6) {
+                        out += NativeEngine.runSuite() ?: throw InvalidRunException("A CPU result failed its checksum")
+                        if (out.size >= minRuns) {
+                            val sorted = out.map { it.sum() }.sorted()
+                            if ((sorted[1] - sorted[0]) / sorted[0] <= 0.02) break
+                        }
+                    }
+                    out
                 }
             } finally {
                 sampler.interrupt(); sampler.join()
             }
-            val ms = List(5) { i -> runs.minOf { it[i] } }
+            // Per workload: the median of the two fastest runs, which is less optimistic than the single best.
+            val ms = List(5) { i -> runs.map { it[i] }.sorted().take(2).average() }
             if (gi == 0) {
                 bestMs = ms
                 val totals = runs.map { it.sum() }
@@ -116,18 +128,28 @@ class BenchRunner(private val context: Context) {
         //    multi = single × scaling, so the score reflects how well the chip scales across its cores.
         check(); onStage(Stage.MultiCore, 0f)
         val all = groups.flatMap { it.second }.sorted().toIntArray()
-        val oneRate = NativeEngine.throughput(intArrayOf(groups.first().second.first()), 2500.0)?.firstOrNull()
+        fun one() = NativeEngine.throughput(intArrayOf(groups.first().second.first()), 2000.0)?.firstOrNull()
             ?: throw InvalidRunException("A multi-core result failed its checksum")
-        onStage(Stage.MultiCore, 0.35f)
+        // The one-core rate is measured before and after the all-core run and the higher is used,
+        // so heat built up during the run can't flatter the scaling.
+        val oneBefore = one()
+        onStage(Stage.MultiCore, 0.25f)
         val samples = mutableListOf<List<Int?>>()
         val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
         val sampler = thread(name = "pfbench-clocks") {
             while (sampling.get()) { samples += reader.currentMhz(); Thread.sleep(250) }
         }
-        val rates = NativeEngine.throughput(all, 5000.0)
+        // Two all-core passes; the better one counts (a background task can only slow a pass down).
+        val passA = NativeEngine.throughput(all, 3500.0)
+        onStage(Stage.MultiCore, 0.55f)
+        val passB = NativeEngine.throughput(all, 3500.0)
         sampling.set(false)
         sampler.join()
-        if (rates == null || oneRate <= 0) throw InvalidRunException("A multi-core result failed its checksum")
+        onStage(Stage.MultiCore, 0.8f)
+        val oneRate = maxOf(oneBefore, one())
+        val rates = listOfNotNull(passA, passB).maxByOrNull { it.sum() }
+        if (rates == null || passA == null || passB == null || oneRate <= 0) throw InvalidRunException("A multi-core result failed its checksum")
+        if (kotlin.math.abs(passA.sum() - passB.sum()) / maxOf(passA.sum(), passB.sum()) > 0.15) spread = maxOf(spread, 0.16)
         val scaling = rates.sum() / oneRate
         val multi = BenchScoring.multiCore(single, scaling)
         val clusterClocks = groups.map { (_, cpus) ->
@@ -138,7 +160,8 @@ class BenchRunner(private val context: Context) {
 
         // 3. GPU.
         check(); onStage(Stage.Gpu, 0f)
-        val gpu = GpuBench.run()
+        // GPU: two timed runs, the better counts.
+        val gpu = listOf(GpuBench.run(), GpuBench.run()).maxByOrNull { (it as? GpuBench.Result.Ok)?.gflops ?: -1.0 }!!
         onStage(Stage.Gpu, 1f)
 
         // 4. Memory.
@@ -168,7 +191,7 @@ class BenchRunner(private val context: Context) {
         return BenchResult(
             timestamp = System.currentTimeMillis(),
             version = BenchScoring.version.id,
-            device = "${profile.maker} ${profile.model}",
+            device = com.phonefuturist.labs.device.DeviceNames.label(context),
             overall = card.overall ?: 0,
             singleCore = single, multiCore = multi, gpu = gpuScore, memory = memScore, storage = storageScore,
             coverage = card.coverage,
