@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTestSubmission, testCanonical } from '../src/lib/labs/app-tests';
+import { boardScores, cameraScores, parseTestSubmission, testCanonical } from '../src/lib/labs/app-tests';
 
 const now = 1_800_000_000_000;
 const base = {
@@ -38,6 +38,22 @@ describe('PF Bench Full and PF Volume submissions', () => {
     if (typeof ok === 'string') throw new Error(ok);
     expect(testCanonical(ok)).toBe(`volume|pf-volume-2|${base.installId}|${base.timestamp}|512|93`);
     expect(parseTestSubmission({ ...base, test: 'volume', version: 'pf-volume-2', scores: { score: 512, stability: 140 } }, now)).toBe('These scores look invalid.');
+  });
+
+  it('recomputes the camera score the app posts', () => {
+    // The same phone as CameraScoringTest.kt in the app.
+    const scores = { score: 867, speed: 753, video: 999, start: 742, focus: 388, photo: 512, burst: 634, quality: 1480, width: 1920, height: 1080, target: 30, fpsX100: 2996, p99X100: 3412 };
+    expect(cameraScores(scores)).toEqual({ score: 867, speed: 753, video: 999 });
+    const post = (over: object) => parseTestSubmission({ ...base, test: 'camera', version: 'pf-camera-1', scores: { ...scores, ...over } }, now);
+    const ok = post({});
+    if (typeof ok === 'string') throw new Error(ok);
+    expect(boardScores(ok)).toEqual({ a: 867, b: 753 });
+    expect(testCanonical(ok)).toBe(`camera|pf-camera-1|${base.installId}|${base.timestamp}|867|753|999|742|388|512|634|1480|1920|1080|30|2996|3412`);
+    expect(post({ score: 1500 })).toBe('These scores look invalid.');
+    expect(post({ focus: null })).toBe('These scores look invalid.');
+    expect(post({ start: null })).toBe('These scores look invalid.');
+    const fixed = cameraScores({ ...scores, focus: null });
+    expect(typeof post({ focus: null, ...fixed })).not.toBe('string');
   });
 
   it('rejects old app versions and unknown tests', () => {

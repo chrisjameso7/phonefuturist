@@ -12,6 +12,7 @@ const TESTS = {
   bench: { name: 'PF Bench', columns: [['overall', 'Overall'], ['single_core', 'Single-core'], ['multi_core', 'Multi-core'], ['gpu', 'GPU']] },
   full: { name: 'PF Bench Full', columns: [['score_a', 'Multi-core'], ['score_b', 'Single-core']] },
   volume: { name: 'PF Volume', columns: [['score_a', 'Score'], ['score_b', 'Stability %']] },
+  camera: { name: 'PF Camera', columns: [['score_a', 'Score'], ['score_b', 'Speed']] },
 } as const;
 type TestId = keyof typeof TESTS;
 const FORMS: Record<AppFormFactor, string> = { phone: 'Phones', foldable: 'Foldables', tablet: 'Tablets' };
@@ -45,6 +46,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=60');
       <p class="eyebrow"><a href="/labs">PF Labs</a> · Leaderboard</p>
       <h1>{TESTS[test].name}</h1>
       <p>Median score per model. Each phone counts once however many runs it posts; runs on a charger don’t count.</p>
+      {test === 'camera' && <p>PF Camera scores how fast the main back camera opens, focuses and shoots, and how much video it records without dropping frames. It doesn’t score photo quality.</p>}
     </header>
 
     <nav class="pf-board-tabs" aria-label="Test">

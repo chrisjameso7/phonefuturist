@@ -74,6 +74,14 @@ relaunch; open_screen Inspector; shot 12-inspector
 adb shell pm grant $PKG android.permission.CAMERA || true
 relaunch; open_screen CameraLab; shot 14-camera-lab
 relaunch; open_screen CameraSpecs; shot 15-camera-specs
+# Camera score: the whole run, on a camera that may be too dark or fixed focus; it must finish either way.
+relaunch; open_screen CameraScore; shot 14b-camera-score-start
+for i in 1 2 3; do tap_text "Start" && break; adb shell input swipe 540 1500 540 1100 300; sleep 1; done
+for i in $(seq 1 40); do sleep 6; screen_text | grep -q 'text="Camera start-up"\|stopped' && break; done; echo "camera score took $i checks"
+shot 14c-camera-score; screen_text | head -40
+if screen_text | grep -q 'text="Camera start-up"'; then echo "ok: camera score finished"; else echo "::warning::Camera score didn't finish on the emulator"; fi
+read -r W H <<< "$(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /')"
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot 14d-camera-score-more
 relaunch; open_screen CameraSpeed
 adb shell input swipe 540 1600 540 700 300; sleep 1
 if tap_text "Run speed test"; then sleep 75; shot 16-camera-speed; fi

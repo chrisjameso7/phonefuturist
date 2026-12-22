@@ -1,6 +1,7 @@
 package com.phonefuturist.labs.fingerprint
 
 import android.content.Context
+import com.phonefuturist.labs.shared.CameraScoring
 import org.json.JSONObject
 
 /**
@@ -32,6 +33,33 @@ object LabStore {
     }
 
     fun full(context: Context): Full? = get(context, "full")?.let { Full(it.getInt("singleCore"), it.getInt("multiCore"), it.getLong("at")) }
+
+    /** The last PF chart result, in line pairs per picture height. Shown beside the camera score, never part of it. */
+    fun saveSharpness(context: Context, lpPerPictureHeight: Int) = put(context, "sharpness", JSONObject().put("lpph", lpPerPictureHeight))
+    fun sharpness(context: Context): Int? = get(context, "sharpness")?.optInt("lpph")?.takeIf { it > 0 }
+
+    /** The last camera score run that counted. */
+    data class Camera(val measured: CameraScoring.Measured, val ev: Double?, val codec: String, val at: Long)
+
+    fun saveCamera(context: Context, c: Camera) = put(context, "camera", JSONObject().apply {
+        val m = c.measured
+        put("v", CameraScoring.VERSION)
+        put("start", m.startMs); put("focus", m.focusMs ?: JSONObject.NULL); put("photo", m.photoMs); put("burst", m.burstMs); put("quality", m.qualityMs)
+        put("width", m.width); put("height", m.height); put("target", m.targetFps); put("fps", m.fpsX100); put("p99", m.p99X100)
+        put("ev", c.ev ?: JSONObject.NULL); put("codec", c.codec); put("at", c.at)
+    })
+
+    fun camera(context: Context): Camera? = get(context, "camera")?.takeIf { it.optString("v") == CameraScoring.VERSION }?.let {
+        runCatching {
+            Camera(
+                CameraScoring.Measured(
+                    it.getInt("start"), if (it.isNull("focus")) null else it.getInt("focus"), it.getInt("photo"), it.getInt("burst"), it.getInt("quality"),
+                    it.getInt("width"), it.getInt("height"), it.getInt("target"), it.getInt("fps"), it.getInt("p99"),
+                ),
+                if (it.isNull("ev")) null else it.getDouble("ev"), it.getString("codec"), it.getLong("at"),
+            )
+        }.getOrNull()
+    }
 
     private fun put(context: Context, key: String, value: JSONObject) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, value.toString()).apply()

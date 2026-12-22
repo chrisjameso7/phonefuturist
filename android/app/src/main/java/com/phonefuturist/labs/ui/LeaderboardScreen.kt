@@ -71,6 +71,7 @@ fun LeaderboardScreen() {
                 when (test) {
                     1 -> "Median multi-core per model."
                     2 -> "Median 1-minute score per model."
+                    3 -> "Median camera score per model: speed and video, not photo quality."
                     else -> "Median score per model."
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -87,7 +88,7 @@ fun LeaderboardScreen() {
                     }
                 }
                 t.getOrThrow().isEmpty() -> item { Text("No results yet. Run the test and post yours to start the board.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                else -> itemsIndexed(t.getOrThrow()) { i, row -> TestBoardItem(i + 1, row, volume = test == 2) }
+                else -> itemsIndexed(t.getOrThrow()) { i, row -> TestBoardItem(i + 1, row, second = when (test) { 2 -> tr("Stability {0}%", row.b); 3 -> tr("Speed {0}", "%,d".format(row.b)); else -> tr("Single-core {0}", "%,d".format(row.b)) }) }
             }
             return@LazyColumn
         }
@@ -106,10 +107,10 @@ fun LeaderboardScreen() {
     }
 }
 
-private val tests = listOf("bench" to "PF Bench", "full" to "Full", "volume" to "Volume")
+private val tests = listOf("bench" to "PF Bench", "full" to "Full", "volume" to "Volume", "camera" to "Camera")
 
 @Composable
-private fun TestBoardItem(rank: Int, row: com.phonefuturist.labs.bench.TestBoardRow, volume: Boolean) {
+private fun TestBoardItem(rank: Int, row: com.phonefuturist.labs.bench.TestBoardRow, second: String) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +122,7 @@ private fun TestBoardItem(rank: Int, row: com.phonefuturist.labs.bench.TestBoard
             Text(
                 listOfNotNull(
                     row.chip,
-                    if (volume) tr("Stability {0}%", row.b) else tr("Single-core {0}", "%,d".format(row.b)),
+                    second,
                     tr("{0} runs", row.runs),
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
