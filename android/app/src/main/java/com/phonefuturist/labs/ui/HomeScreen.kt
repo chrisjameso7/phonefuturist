@@ -125,9 +125,9 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
             }
         }
         item { UpdateBanner() }
-        item { Box(Modifier.entrance(0)) { CameraHero(specs) { open(Screen.CameraScore) } } }
+        item { Box(Modifier.entrance(0)) { CameraHero(specs, onLab = { open(Screen.CameraLab) }, onScore = { open(Screen.CameraScore) }) } }
         item { Box(Modifier.entrance(1)) { BenchStrip(last.firstOrNull(), onRunBench) } }
-        item { Box(Modifier.entrance(2)) { Group("Camera Lab", cameraTools, open) } }
+        item { Box(Modifier.entrance(2)) { Group("Camera Lab", cameraTools.filter { it.screen != Screen.CameraScore }, open) } }
         item { Box(Modifier.entrance(3)) { Group("Tests", testTools, open) } }
         item { Box(Modifier.entrance(4)) { Group("Your phone", phoneTools, open) } }
     }
@@ -136,15 +136,18 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
 
 /** The lead: what this phone's cameras can do, and the way into Camera Lab. */
 @Composable
-private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onOpen: () -> Unit) {
+private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onLab: () -> Unit, onScore: () -> Unit) {
     val back = specs.cameras.filter { it.facing == "Back" }
     val main = back.firstOrNull()
     val bestVideo = main?.videoModes?.firstOrNull()
     val slow = main?.slowMotion?.firstOrNull()
     val context = LocalContext.current
     val score = remember { com.phonefuturist.labs.fingerprint.LabStore.camera(context)?.let { com.phonefuturist.labs.shared.CameraScoring.score(it.measured) } }
-    GlassHero(Modifier.fillMaxWidth()) {
-        MonoCaps("Camera Lab")
+    GlassHero(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onLab)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            MonoCaps("Camera Lab", Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (score == null) Text("How good is this camera, really?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("%,d".format(score.overall), style = Mono.copy(fontSize = 44.sp))
@@ -163,7 +166,7 @@ private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onOpen:
                 }
             }
         }
-        PillButton(if (score == null) "Get your camera score" else "See your camera score", Modifier.fillMaxWidth(), onClick = onOpen)
+        PillButton(if (score == null) "Get your camera score" else "See your camera score", Modifier.fillMaxWidth(), onClick = onScore)
     }
 }
 

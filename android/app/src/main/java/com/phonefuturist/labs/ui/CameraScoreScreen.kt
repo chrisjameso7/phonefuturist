@@ -165,9 +165,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
     val s = CameraScoring.score(m)
     item {
         val info = rememberSystemInfo()
-        GlassHero(Modifier.fillMaxWidth()) {
-            MonoCaps(info.name)
-            Text("%,d".format(s.overall), style = Mono.copy(fontSize = 64.sp))
+        Panel(padding = PaddingValues(0.dp), spacing = 0.dp) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 20.dp)) {
+                MonoCaps(info.name)
+                Text("%,d".format(s.overall), style = Mono.copy(fontSize = 64.sp))
+            }
             StatStrip(listOf(Stat("%,d".format(s.speed), "Speed"), Stat("%,d".format(s.video), "Video")), valueSize = 26)
         }
     }
@@ -176,7 +178,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
         Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
             SectionLabel("Speed", Modifier.padding(top = 12.dp, bottom = 4.dp))
             InfoRow("Camera start-up", ms(m.startMs), divider = false)
-            InfoRow("Focus", m.focusMs?.let { ms(it) } ?: "Fixed focus")
+            InfoRow("Focus", m.focusMs?.let { ms(it) } ?: if (problem == null) "Fixed focus" else "Not measured")
             InfoRow("Tap to photo, fast mode", ms(m.photoMs))
             InfoRow("Shot to shot", ms(m.burstMs))
             InfoRow("Tap to photo, quality mode", ms(m.qualityMs))
