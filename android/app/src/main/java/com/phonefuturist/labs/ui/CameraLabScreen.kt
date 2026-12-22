@@ -2,24 +2,14 @@ package com.phonefuturist.labs.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.SystemClock
-import android.util.Range
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
-import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
-import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
-import androidx.camera.video.VideoCapture
-import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,8 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -56,28 +44,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.phonefuturist.labs.camera.CameraSpecs
 import com.phonefuturist.labs.camera.ChartPhoto
+import com.phonefuturist.labs.camera.CameraTests
 import com.phonefuturist.labs.camera.SpeedResult
-import com.phonefuturist.labs.camera.VideoAnalysis
 import com.phonefuturist.labs.camera.VideoResult
 import com.phonefuturist.labs.camera.await
-import com.phonefuturist.labs.camera.median
 import com.phonefuturist.labs.i18n.tr
 import com.phonefuturist.labs.shared.SlantedEdge
 import com.phonefuturist.labs.ui.theme.LocalPfExtras
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Locale
-import kotlin.coroutines.resume
 
 private fun f0(v: Double) = String.format(Locale.US, "%.0f", v)
 private fun f1(v: Double) = String.format(Locale.US, "%.1f", v)
@@ -96,6 +78,7 @@ fun CameraLabScreen(open: (Screen) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("Camera Lab") }
         item { Text("Measured with the camera as apps use it. Your camera app can process photos differently; Camera X-ray shows how.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+        item { CameraScoreCard { open(Screen.CameraScore) } }
         items(tests) { (title, text, screen) ->
             Panel(Modifier.clickable { open(screen) }, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +135,7 @@ fun CameraSpecsScreen() {
 // ---------------------------------------------------------------- shared camera plumbing
 
 @Composable
-private fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
+internal fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) onGranted() }
     return {
@@ -162,40 +145,12 @@ private fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
 }
 
 @Composable
-private fun PreviewCard(view: PreviewView, ratio: Float = 1f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
+internal fun PreviewCard(view: PreviewView, ratio: Float = 1f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
     Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))) {
         AndroidView(factory = { view.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }, modifier = Modifier.fillMaxSize())
         overlay()
     }
 }
-
-private suspend fun awaitStreaming(view: PreviewView, timeoutMs: Long = 8000): Boolean {
-    val until = SystemClock.elapsedRealtime() + timeoutMs
-    while (SystemClock.elapsedRealtime() < until) {
-        if (view.previewStreamState.value == PreviewView.StreamState.STREAMING) return true
-        delay(5)
-    }
-    return false
-}
-
-/** Takes one photo; returns (tap → exposure start or null, tap → image ready) in ms, or -1 if it failed or took over 15 s. */
-private suspend fun timedShot(capture: ImageCapture, context: android.content.Context, keep: ((ImageProxy) -> Unit)? = null): Pair<Double?, Double> =
-    kotlinx.coroutines.withTimeoutOrNull(15_000) { shot(capture, context, keep) } ?: (null to -1.0)
-
-private suspend fun shot(capture: ImageCapture, context: android.content.Context, keep: ((ImageProxy) -> Unit)?): Pair<Double?, Double> =
-    suspendCancellableCoroutine { c ->
-        val t0 = SystemClock.elapsedRealtimeNanos()
-        var started: Double? = null
-        capture.takePicture(ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageCapturedCallback() {
-            override fun onCaptureStarted() { started = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6 }
-            override fun onCaptureSuccess(image: ImageProxy) {
-                val done = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
-                if (keep != null) keep(image) else image.close()
-                if (c.isActive) c.resume(started to done)
-            }
-            override fun onError(exception: ImageCaptureException) { if (c.isActive) c.resume(null to -1.0) }
-        })
-    }
 
 // ---------------------------------------------------------------- speed
 
@@ -215,60 +170,7 @@ fun CameraSpeedScreen() {
         scope.launch {
             error = null; result = null
             runCatching {
-                val provider = ProcessCameraProvider.getInstance(context).await()
-                fun bind(mode: Int): ImageCapture {
-                    val capture = ImageCapture.Builder().setCaptureMode(mode).build()
-                    val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
-                    provider.unbindAll()
-                    provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
-                    return capture
-                }
-                // 1. Start-up: three cold opens, median.
-                stage = "Opening the camera"
-                val starts = mutableListOf<Double>()
-                var fast: ImageCapture? = null
-                repeat(3) {
-                    provider.unbindAll(); delay(600)
-                    val t0 = SystemClock.elapsedRealtimeNanos()
-                    fast = bind(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                    if (awaitStreaming(view)) starts += (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
-                }
-                val capture = fast!!
-                delay(800)
-                // 2. Focus: centre tap-to-focus, five times.
-                stage = "Focusing"
-                val cam = provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA)
-                val point = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
-                val focus = mutableListOf<Double>(); var focusOk = 0
-                repeat(5) {
-                    cam.cameraControl.cancelFocusAndMetering().await(); delay(400)
-                    val t0 = SystemClock.elapsedRealtimeNanos()
-                    val r = runCatching { cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF).disableAutoCancel().build()).await() }.getOrNull()
-                    val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
-                    if (r?.isFocusSuccessful == true) { focusOk++; focus += ms }
-                }
-                cam.cameraControl.cancelFocusAndMetering()
-                // 3. Shutter lag, fastest mode, five photos with pauses.
-                stage = "Shutter lag"
-                val lag = mutableListOf<Double>(); val total = mutableListOf<Double>()
-                repeat(5) {
-                    delay(700)
-                    val (started, done) = timedShot(capture, context)
-                    if (done > 0) { total += done; started?.let { lag += it } }
-                }
-                // 4. Back to back: five photos, each taken as soon as the last is ready.
-                stage = "Shot to shot"
-                delay(700)
-                val t0 = SystemClock.elapsedRealtimeNanos(); var shots = 0
-                repeat(5) { if (timedShot(capture, context).second > 0) shots++ }
-                val burst = if (shots == 5) (SystemClock.elapsedRealtimeNanos() - t0) / 1e6 / 5 else null
-                // 5. Quality mode.
-                stage = "Quality mode"
-                val quality = bind(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                awaitStreaming(view); delay(1000)
-                val q = mutableListOf<Double>()
-                repeat(3) { delay(700); timedShot(quality, context).second.takeIf { it > 0 }?.let { q += it } }
-                result = SpeedResult(median(starts), median(focus), focusOk, 5, median(lag), median(total), burst, median(q))
+                result = CameraTests.speed(context, lifecycle, view) { stage = it }
             }.onFailure { error = tr("The camera test stopped: {0}", it.message ?: it.javaClass.simpleName) }
             stage = null
         }
@@ -352,27 +254,10 @@ fun CameraVideoScreen() {
             error = null; result = null
             val quality = qualities.getOrNull(pickQ) ?: Quality.FHD
             val fps = fpsOptions.getOrElse(pickF) { 30 }
-            val file = File(context.cacheDir, "pf-video-test.mp4").apply { delete() }
             runCatching {
-                val provider = ProcessCameraProvider.getInstance(context).await()
-                val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(quality)).build()
-                val video = VideoCapture.Builder(recorder).setTargetFrameRate(Range(fps, fps)).build()
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
-                provider.unbindAll()
-                provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, preview, video)
-                awaitStreaming(view); delay(800)
-                val finished = kotlinx.coroutines.CompletableDeferred<VideoRecordEvent.Finalize>()
-                val rec = video.output.prepareRecording(context, FileOutputOptions.Builder(file).build())
-                    .start(ContextCompat.getMainExecutor(context)) { e -> if (e is VideoRecordEvent.Finalize) finished.complete(e) }
-                for (s in 10 downTo 1) { seconds = s; delay(1000) }
-                rec.stop()
-                val fin = finished.await()
-                seconds = null
-                if (fin.hasError() && fin.error != VideoRecordEvent.Finalize.ERROR_NONE) error("recording error ${fin.error}")
-                result = withContext(Dispatchers.IO) { VideoAnalysis.analyze(file, fps) } ?: error("the video couldn't be read")
+                result = CameraTests.video(context, lifecycle, view, quality, fps) { seconds = it }
             }.onFailure { error = tr("The video test stopped: {0}", it.message ?: it.javaClass.simpleName) }
             seconds = null
-            file.delete()
         }
     }
 
@@ -464,11 +349,12 @@ fun CameraSharpnessScreen() {
                 busy = true; result = null
                 scope.launch {
                     var bmp: android.graphics.Bitmap? = null; var rot = 0
-                    timedShot(ic, context) { img -> rot = img.imageInfo.rotationDegrees; bmp = runCatching { img.toBitmap() }.getOrNull(); img.close() }
+                    CameraTests.shot(ic, context) { img -> rot = img.imageInfo.rotationDegrees; bmp = runCatching { img.toBitmap() }.getOrNull(); img.close() }
                     val b = bmp
                     result = if (b == null) SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo couldn't be read. Try again."))
                     else withContext(Dispatchers.Default) { runCatching { ChartPhoto.analyze(b, rot) }.getOrElse { SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo was too large to analyse.")) } }
                     b?.recycle()
+                    (result as? SlantedEdge.Chart.Ok)?.let { com.phonefuturist.labs.fingerprint.LabStore.saveSharpness(context, it.lpPerPictureHeight) }
                     busy = false
                 }
             }

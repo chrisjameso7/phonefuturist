@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Camera
 import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.collectAsState
@@ -68,6 +69,7 @@ data class Tool(val name: String, val sub: String, val icon: ImageVector, val sc
 
 /** Camera Lab is the flagship: it leads Home, and its tests come first. */
 val cameraTools = listOf(
+    Tool("Camera score", "Speed and video in one number", Icons.Rounded.Speed, Screen.CameraScore),
     Tool("Camera speed", "Start-up, focus, shutter lag, shot to shot", Icons.Rounded.CameraAlt, Screen.CameraSpeed),
     Tool("Video", "Real frame rate, dropped frames, bitrate", Icons.Rounded.Videocam, Screen.CameraVideo),
     Tool("Sharpness and noise", "Resolution from the PF chart", Icons.Rounded.CenterFocusStrong, Screen.CameraSharpness),
@@ -123,7 +125,7 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
             }
         }
         item { UpdateBanner() }
-        item { Box(Modifier.entrance(0)) { CameraHero(specs) { open(Screen.CameraLab) } } }
+        item { Box(Modifier.entrance(0)) { CameraHero(specs) { open(Screen.CameraScore) } } }
         item { Box(Modifier.entrance(1)) { BenchStrip(last.firstOrNull(), onRunBench) } }
         item { Box(Modifier.entrance(2)) { Group("Camera Lab", cameraTools, open) } }
         item { Box(Modifier.entrance(3)) { Group("Tests", testTools, open) } }
@@ -139,9 +141,15 @@ private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onOpen:
     val main = back.firstOrNull()
     val bestVideo = main?.videoModes?.firstOrNull()
     val slow = main?.slowMotion?.firstOrNull()
+    val context = LocalContext.current
+    val score = remember { com.phonefuturist.labs.fingerprint.LabStore.camera(context)?.let { com.phonefuturist.labs.shared.CameraScoring.score(it.measured) } }
     GlassHero(Modifier.fillMaxWidth()) {
         MonoCaps("Camera Lab")
-        Text("How good is this camera, really?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        if (score == null) Text("How good is this camera, really?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("%,d".format(score.overall), style = Mono.copy(fontSize = 44.sp))
+            Text("Camera score", Modifier.padding(bottom = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 6.dp)) {
             listOf(
                 (bestVideo?.replace(" · ", "")?.replace(" fps", "") ?: "–") to "Best video",
@@ -155,7 +163,7 @@ private fun CameraHero(specs: com.phonefuturist.labs.camera.CameraSpecs, onOpen:
                 }
             }
         }
-        PillButton("Test your camera", Modifier.fillMaxWidth(), onClick = onOpen)
+        PillButton(if (score == null) "Get your camera score" else "See your camera score", Modifier.fillMaxWidth(), onClick = onOpen)
     }
 }
 

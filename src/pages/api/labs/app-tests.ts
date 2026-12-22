@@ -28,7 +28,7 @@ function secrets() {
   return { secretKey, serviceAccount: sa, requireVerified: e.PLAY_INTEGRITY_REQUIRED === 'true' };
 }
 
-// Public board for PF Bench Full or PF Volume: GET ?test=full|volume&form=phone
+// Public board for PF Bench Full, PF Volume or PF Camera: GET ?test=full|volume|camera&form=phone
 export const GET: APIRoute = async context => {
   const client = labClient(context);
   if (!client) return json({ error: 'Labs storage unavailable.' }, 503);
