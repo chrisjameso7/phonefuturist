@@ -1,0 +1,37 @@
+---
+import Page from '../../layouts/Page.astro';
+import { PHONE_TESTS, PHONE_TEST_IDS, isPublic, loadPhones } from '../../lib/labs/phones';
+import '../../styles/phones.css';
+
+export const prerender = false;
+
+const all = await loadPhones();
+const phones = (all ?? []).filter(isPublic).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+if (!all) Astro.response.status = 503;
+else Astro.response.headers.set('cache-control', 'public, max-age=300');
+const fmt = (n: number) => n.toLocaleString('en-US');
+---
+<Page title="Phone benchmark scores" description="Benchmark, graphics and camera speed scores for every phone tested with PF Labs." privatePage={phones.length === 0}>
+  <section class="ph">
+    <header>
+      <p class="eyebrow"><a href="/labs">PF Labs</a></p>
+      <h1>Phone scores</h1>
+      <p>Middle scores from real phones, measured by the people who own them.</p>
+    </header>
+    {phones.length > 0
+      ? <div class="ph-table" tabindex="0" role="region" aria-label="Phone scores">
+          <table>
+            <thead><tr><th scope="col">Phone</th>{PHONE_TEST_IDS.map(t => <th scope="col">{PHONE_TESTS[t].name}</th>)}</tr></thead>
+            <tbody>{phones.map(p => <tr>
+              <th scope="row"><a href={`/phones/${p.slug}`}>{p.name}</a><span>{p.chip}</span></th>
+              {PHONE_TEST_IDS.map(t => <td>{p.scores[t] ? fmt(p.scores[t]!.score) : '–'}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+      : <p class="ph-empty">{all ? 'No phone has enough results yet. Yours could be the first.' : 'Scores are unavailable right now. Try again in a minute.'}</p>}
+    <aside class="ph-cta">
+      <p>Add your phone with the PF Labs app for Android.</p>
+      <a class="button" href="/labs">Get PF Labs</a>
+    </aside>
+  </section>
+</Page>
