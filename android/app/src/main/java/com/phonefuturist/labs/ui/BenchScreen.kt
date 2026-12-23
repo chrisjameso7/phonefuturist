@@ -157,7 +157,7 @@ private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(ve
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Running · ${s.stage.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             LinearProgressIndicator(progress = { total }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
-            Text("Keep PF Labs open.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Text("You can leave the app. The test keeps running.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
     }

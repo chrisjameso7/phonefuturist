@@ -9,6 +9,7 @@ import InlineContent from '../../components/InlineContent.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { safeHttps, articleConfidence } from '../../lib/editorial';
 import { publishedArticles } from '../../lib/publication';
+import { isPublic, loadPhones, mentions } from '../../lib/labs/phones';
 const {section,slug}=Astro.params;
 const {articles,unavailable}=await publishedArticles(section && slug ? `/${section}/${slug}` : null);
 const article=articles[0] ?? null;
@@ -26,6 +27,10 @@ const related = article
   ? await publishedArticles(null, 0, article.section)
       .then(({ articles: pool }) => pool.filter(item => item.id !== article.id && !item.withdrawn).slice(0, 3))
       .catch(() => [])
+  : [];
+// Phones in this story that have a score page. Failure only hides the links.
+const scored = article && !article.withdrawn
+  ? ((await loadPhones().catch(() => null)) ?? []).filter(p => isPublic(p) && mentions(`${article.title} ${article.summary}`, p.name)).slice(0, 3)
   : [];
 const confidence = article ? articleConfidence(article) : null;
 const confidenceText = confidence==='confirmed' ? 'Confirmed: official, or verified by us from a primary source.'
@@ -93,6 +98,8 @@ const heroImage = article && !article.withdrawn
           })();return index===adAfter?<>{node}<AdSlot placement="inArticle"/></>:node;})}
         </div>
 
+        {scored.length > 0 && <p class="story-scores">Scores measured with PF Labs: {scored.map((p, i) => <>{i > 0 && ', '}<a href={`/phones/${p.slug}`}>{p.name}</a></>)}</p>}
+
         <AdSlot placement="articleEnd"/>
 
         <ArticleEngagement articleId={article.id} title={article.title} canonicalPath={article.canonical_path} client:load/>
@@ -123,6 +130,7 @@ const heroImage = article && !article.withdrawn
 </Page>
 
 <style>
+  .story-scores{width:var(--col);margin:24px auto 0;padding-top:16px;border-top:1px solid var(--pf-border)}
   .reading-page{--ease:cubic-bezier(.22,1,.36,1);--col:min(100%,720px);width:min(100%,1320px);margin:0 auto;padding:clamp(16px,3vw,40px) clamp(16px,4vw,48px) 80px;box-sizing:border-box}
   .story{display:grid}
   .story-header{width:var(--col);margin:clamp(16px,4vw,56px) auto clamp(28px,4vw,48px)}

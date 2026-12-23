@@ -4,6 +4,8 @@ import { env } from 'cloudflare:workers';
 import { labClient } from '../../lib/labs/http';
 import { APP_BENCHMARK_VERSION, APP_FORM_FACTORS, type AppFormFactor } from '../../lib/labs/app-results';
 import { APP_TESTS } from '../../lib/labs/app-tests';
+import { deviceKey } from '../../lib/labs/benchmark';
+import { isPublic, loadPhones } from '../../lib/labs/phones';
 
 export const prerender = false;
 
@@ -34,6 +36,7 @@ else {
   if (error) failed = true;
   else rows = (data ?? []) as Row[];
 }
+const pages = new Set(((await loadPhones()) ?? []).filter(isPublic).map(p => p.slug));
 const columns = TESTS[test].columns;
 const top = Math.max(1, ...rows.map(r => Number(r[columns[0][0]] ?? 0)));
 const fmt = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('en-US') : '–');
@@ -47,6 +50,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=60');
       <h1>{TESTS[test].name}</h1>
       <p>Median score per model. Each phone counts once however many runs it posts; runs on a charger don’t count.</p>
       {test === 'camera' && <p>PF Camera scores how fast the main back camera opens, focuses and shoots, and how much video it records without dropping frames. It doesn’t score photo quality.</p>}
+    {pages.size > 0 && <p><a href="/phones">All scores by phone</a></p>}
     </header>
 
     <nav class="pf-board-tabs" aria-label="Test">
@@ -64,7 +68,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=60');
           <li>
             <span class="pf-board-rank">{i + 1}</span>
             <div class="pf-board-device">
-              <strong>{r.device_label}</strong>
+              <strong>{pages.has(deviceKey(String(r.device_label))) ? <a href={`/phones/${deviceKey(String(r.device_label))}`}>{r.device_label}</a> : r.device_label}</strong>
               <span>{[r.chip, `${r.runs} ${Number(r.runs) === 1 ? 'run' : 'runs'}`].filter(Boolean).join(' · ')}</span>
               <div class="pf-board-bar"><i style={`width:${Math.max(2, Math.round(Number(r[columns[0][0]] ?? 0) / top * 100))}%`}></i></div>
             </div>

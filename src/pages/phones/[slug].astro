@@ -1,0 +1,88 @@
+---
+import Page from '../../layouts/Page.astro';
+import { publishedArticles } from '../../lib/publication';
+import { MIN_RUNS, PHONE_TESTS, PHONE_TEST_IDS, isPublic, loadPhones, mentions, similarPhones } from '../../lib/labs/phones';
+import '../../styles/phones.css';
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? '';
+const all = await loadPhones();
+const found = all?.find(p => p.slug === slug) ?? null;
+const phone = found && isPublic(found) ? found : null;
+if (!phone) Astro.response.status = all ? 404 : 503;
+else Astro.response.headers.set('cache-control', 'public, max-age=300');
+
+const similar = phone && all ? similarPhones(phone, all) : [];
+const stories = phone
+  ? (await Promise.all([0, 30, 60].map(offset => publishedArticles(null, offset).then(r => r.articles).catch(() => []))))
+      .flat().filter(a => !a.withdrawn && mentions(`${a.title} ${a.summary}`, phone.name)).slice(0, 4)
+  : [];
+const tests = phone ? PHONE_TEST_IDS.filter(t => phone.scores[t]) : [];
+const fmt = (n: number) => n.toLocaleString('en-US');
+const kind = { phone: 'phones', foldable: 'foldables', tablet: 'tablets' };
+const lead = phone ? tests.find(t => phone.scores[t]!.runs >= MIN_RUNS)! : null;
+const description = phone && lead
+  ? `${phone.name} benchmark scores: ${tests.map(t => `${PHONE_TESTS[t].name} ${fmt(phone.scores[t]!.score)}`).join(', ')}. Medians from real phones, measured with PF Labs.`
+  : undefined;
+---
+<Page title={phone ? `${phone.name} benchmark scores` : 'No results for this phone yet'} description={description} privatePage={!phone}>
+  <section class="ph">
+    {phone ? <>
+      <header>
+        <p class="eyebrow"><a href="/phones">Phones</a></p>
+        <h1>{phone.name}</h1>
+        <p>{[phone.chip, phone.models.join(', ')].filter(Boolean).join(' · ')}</p>
+      </header>
+
+      <div class="ph-scores">
+        {tests.map(t => {
+          const s = phone.scores[t]!;
+          return <article>
+            <h2>{PHONE_TESTS[t].name}</h2>
+            <p class="ph-score">{fmt(s.score)}</p>
+            <p class="ph-rank">{s.rank ? `${PHONE_TESTS[t].main} · ${s.of > 1 ? `#${s.rank} of ${s.of} ${kind[phone.form]}` : 'first on the board'}` : `${PHONE_TESTS[t].main} · early result`}</p>
+            {s.details.length > 0 && <dl>{s.details.map(([label, value]) => <div><dt>{label}</dt><dd>{fmt(value)}</dd></div>)}</dl>}
+            <p class="ph-note">{PHONE_TESTS[t].about} {s.runs === 1 ? '1 run.' : `${fmt(s.runs)} runs.`}</p>
+          </article>;
+        })}
+      </div>
+
+      {similar.length > 0 && <section>
+        <h2>Compared with similar phones</h2>
+        <div class="ph-table" tabindex="0" role="region" aria-label="Comparison table">
+          <table>
+            <thead><tr><th scope="col">Phone</th>{tests.map(t => <th scope="col">{PHONE_TESTS[t].name}</th>)}</tr></thead>
+            <tbody>
+              {[phone, ...similar].map((p, i) => <tr class={i === 0 ? 'ph-this' : undefined}>
+                <th scope="row">{i === 0 ? p.name : <a href={`/phones/${p.slug}`}>{p.name}</a>}<span>{p.chip}</span></th>
+                {tests.map(t => <td>{p.scores[t] ? fmt(p.scores[t]!.score) : '–'}</td>)}
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </section>}
+
+      {stories.length > 0 && <section>
+        <h2>Our reporting on the {phone.name}</h2>
+        <ul class="ph-stories">{stories.map(a => <li>
+          <a href={a.canonical_path}>{a.title}</a>
+          <time datetime={a.published_at}>{new Date(a.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</time>
+        </li>)}</ul>
+      </section>}
+
+      <section class="ph-how">
+        <h2>How we get these scores</h2>
+        <p>People run the tests on their own {phone.name} in the PF Labs app. We show the middle score, so one unusual phone can’t skew it. Runs on a charger don’t count, and Google Play has to confirm the app and phone are genuine. Higher is better.</p>
+      </section>
+    </> : <header>
+      <h1>{all ? 'No results for this phone yet' : 'Scores are unavailable right now'}</h1>
+      <p>{all ? `A phone gets its page after ${MIN_RUNS} counted runs of the same test in PF Labs.` : 'Try again in a minute.'}</p>
+    </header>}
+
+    <aside class="ph-cta">
+      <p>{phone ? `Have a ${phone.name}? See how yours compares.` : 'Add your phone with the PF Labs app for Android.'}</p>
+      <a class="button" href="/labs">Get PF Labs</a>
+    </aside>
+  </section>
+</Page>
