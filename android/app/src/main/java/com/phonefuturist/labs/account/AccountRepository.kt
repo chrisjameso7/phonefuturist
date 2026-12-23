@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.phonefuturist.labs.shared.GoogleSignIn
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -148,7 +149,13 @@ class AccountRepository private constructor(private val context: Context) {
         val credential = try {
             androidx.credentials.CredentialManager.create(activity).getCredential(activity, request).credential
         } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-            return GoogleStart.Cancelled
+            if (GoogleSignIn.isUserCancel(e.errorMessage)) return GoogleStart.Cancelled
+            // Google turned the app down after the account was picked. Forget the half-finished
+            // sign-in so the next try starts clean, and finish in the browser.
+            try {
+                androidx.credentials.CredentialManager.create(activity).clearCredentialState(androidx.credentials.ClearCredentialStateRequest())
+            } catch (_: androidx.credentials.exceptions.ClearCredentialException) {}
+            return GoogleStart.UseBrowser(e.errorMessage?.toString() ?: "refused")
         } catch (e: androidx.credentials.exceptions.GetCredentialException) {
             return GoogleStart.UseBrowser(e.type + ": " + (e.errorMessage ?: ""))
         }
