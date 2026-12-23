@@ -55,8 +55,7 @@ class AccountViewModel(app: Application) : AndroidViewModel(app) {
                     is AccountRepository.Result.Error -> AccountUi(message = x.message, error = true, source = "google")
                     else -> AccountUi(source = "google")
                 }
-                // Credential Manager also reports "cancelled" when Google refuses the app (for example a
-                // signing-key mismatch), so say so and offer the browser instead of failing silently.
+                // The person closed the picker. Refusals by Google go to the browser below.
                 AccountRepository.GoogleStart.Cancelled -> AccountUi(message = "Google sign-in didn't finish. Try again, or sign in with Google in your browser.", error = true, source = "google")
                 is AccountRepository.GoogleStart.UseBrowser -> {
                     repo.startGoogle(activity)
