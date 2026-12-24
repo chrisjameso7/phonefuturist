@@ -54,7 +54,7 @@ const organization = {
   name: 'PhoneFuturist',
   url: SITE,
   logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 },
-  parentOrganization: { '@type': 'Organization', name: 'Lumière Media & Entertainment' },
+  parentOrganization: { '@type': 'Organization', name: 'Lumiere Media' },
 };
 const structuredData = privatePage ? null : ogType === 'article'
   ? { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: title.slice(0, 110), description, image: [shareImage], datePublished: publishedTime, mainEntityOfPage: canonical, ...(author ? { author: { '@type': 'Person', name: author } } : {}), publisher: organization }

@@ -1,3 +1,4 @@
+import { emailBlock, emailButton, emailHeading, emailLayout, emailText, EMAIL_LEGAL, escapeEmail } from './email-layout';
 export type NewsletterConfig = { apiKey: string; from: string; segmentId: string; topicId?: string };
 const encoder = new TextEncoder();
 
@@ -66,7 +67,13 @@ export async function requestNewsletterConfirmation(config: NewsletterConfig, em
       'Confirm your newsletter signup at the link below.',
       url.href,
       'The link expires within 24 hours. If you did not request this, you can ignore this email.',
+      EMAIL_LEGAL.join('\n'),
     ].join('\n\n'),
+    html: emailLayout({
+      title: 'Confirm your newsletter signup', preview: 'One tap and you’re in.',
+      blocks: emailBlock(emailHeading('Confirm your signup', 1) + emailText('Tap the button to start getting the PhoneFuturist newsletter.') +
+        emailButton(escapeEmail(url.href), 'Confirm signup') + emailText('The link expires within 24 hours. If you didn’t ask for this, you can ignore this email.')),
+    }),
   }, 'newsletter-confirm-' + encode(new Uint8Array(digest)));
   if (!response.ok) throw new Error('Confirmation email could not be sent. Please try again later.');
 }
