@@ -24,7 +24,7 @@ it('uses only explicit stored confidence or the existing news/leaks category map
  expect(newsletterStory({...article,confidence:'rumor'}).status).toBe('rumor');
  expect(()=>newsletterStory({...article,withdrawn:true})).toThrow();
  expect(()=>newsletterStory({...article,canonical_path:'https://foreign.example/story'})).toThrow();
- expect(renderNewsletter({...issue,stories:[newsletterStory({...article,confidence:'rumor'})]}).html).toContain('#F87171');
+ expect(renderNewsletter({...issue,stories:[newsletterStory({...article,confidence:'rumor'})]}).html).toContain('Rumor');
 });
 it('creates only an unsent draft with fixed segment, topic and sender; never calls a send endpoint',async()=>{
  const id='00000000-0000-4000-8000-000000000001';
@@ -49,4 +49,8 @@ it('restricts test delivery to the approved address and gives it a signed test u
 it('rejects subject injection and escapes optional notes',()=>{
  expect(()=>newsletterSubject('subject\nBcc: other@example.test')).toThrow();
  expect(renderNewsletter({...issue,note:'<script>alert(1)</script>'}).html).not.toContain('<script>');
+});
+it('keeps the Supabase templates in step with the shared email design',async()=>{
+ const {readFileSync}=await import('node:fs');const {authEmail}=await import('../src/lib/email-layout');
+ for(const kind of ['confirmation','recovery'] as const) expect(readFileSync(`supabase/templates/${kind}.html`,'utf8')).toBe(authEmail(kind));
 });
