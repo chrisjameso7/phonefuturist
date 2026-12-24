@@ -73,9 +73,9 @@ export async function forwardReceivedEmail(config: InboundConfig, emailId: strin
   if (!emailResponse.ok) return { status: 502, message: 'Could not load the received email.' };
   const email = await emailResponse.json() as ReceivedEmail;
 
-  // Never forward our own forwards back to ourselves.
+  // Never forward our own forwards back to ourselves. Mail from the owner is fine: that's how they test it.
   const sender = addressOnly(email.from ?? '');
-  if (!sender || sender === addressOnly(config.from) || sender === addressOnly(config.forwardTo)) {
+  if (!sender || sender === addressOnly(config.from)) {
     return { status: 200, message: 'Skipped loop.' };
   }
 
@@ -120,4 +120,28 @@ export async function forwardReceivedEmail(config: InboundConfig, emailId: strin
   });
   if (!send.ok) return { status: 502, message: 'Could not forward the email.' };
   return { status: 200, message: 'Forwarded.' };
+}
+
+let secretCache: { at: number; key: string; secret: string | null } | null = null;
+
+/**
+ * The webhook's signing secret, read from Resend with the API key the site already has, so there is no
+ * second secret to copy and keep in step. Found secrets are kept for five minutes, failures for one.
+ */
+export async function webhookSigningSecret(apiKey: string, endpoint: string, now = Date.now()): Promise<string | null> {
+  const key = apiKey + '|' + endpoint;
+  if (secretCache?.key === key && now - secretCache.at < (secretCache.secret ? 5 : 1) * 60_000) return secretCache.secret;
+  const read = async (path: string) => {
+    const response = await fetch(RESEND + path, { headers: { authorization: 'Bearer ' + apiKey }, signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error('Resend webhook lookup failed: ' + response.status);
+    return response.json();
+  };
+  let secret: string | null = null;
+  try {
+    const list = await read('/webhooks') as { data?: { id: string; endpoint: string }[] };
+    const hook = list.data?.find(item => item.endpoint === endpoint);
+    if (hook) secret = (await read('/webhooks/' + encodeURIComponent(hook.id)) as { signing_secret?: string }).signing_secret || null;
+  } catch (error) { console.warn('inbound_secret_failure', { message: error instanceof Error ? error.message : 'unknown' }); }
+  secretCache = { at: now, key, secret };
+  return secret;
 }

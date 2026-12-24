@@ -40,3 +40,7 @@ The site runs on the free Workers plan. Set the same three variables in the Work
 - [ ] Sign-up, verification email, password reset, Google sign-in and MFA all work on the live site
 - [ ] Signing out ends the session; suspended accounts are locked out straight away
 - [ ] Pages work with the keyboard and on a phone
+
+## Incoming email
+
+Mail to any phonefuturist.com address arrives at Resend (the domain's MX record) and Resend calls `/api/inbound-email`, which forwards it to the owner's Gmail with replies going to the sender. The endpoint reads its signing secret from Resend with `RESEND_API_KEY`, so it needs no other setup. `INBOUND_FORWARD_TO` changes where mail goes.
