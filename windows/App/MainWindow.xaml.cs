@@ -40,8 +40,9 @@ public sealed partial class MainWindow : Window
         Nav.PointerMoved += OnPointerOverSidebar;
         AppWindow.Changed += (_, _) => App.Monitor.Paused = !App.Session.Running && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
 
-        if (App.Options.Page == "settings") Nav.SelectedItem = Nav.SettingsItem;
-        else Nav.SelectedItem = App.Options.Page == "bench" || App.Options.RunNow ? BenchItem : HomeItem;
+        // The settings item only exists once the sidebar has loaded, so its highlight waits until then.
+        Nav.Loaded += (_, _) => Highlight(Pages.CurrentSourcePageType);
+        Go(App.Options.Page switch { "settings" => typeof(SettingsPage), "bench" => typeof(BenchPage), _ => typeof(HomePage) });
     }
 
     /// <summary>1280 × 800 in the middle of the screen, or less when the screen is smaller.</summary>
@@ -126,8 +127,13 @@ public sealed partial class MainWindow : Window
     void OnNavigated(object sender, NavigationEventArgs e)
     {
         Bar.IsBackButtonEnabled = Pages.CanGoBack;
+        Highlight(e.SourcePageType);
+    }
+
+    void Highlight(Type page)
+    {
         following = true;
-        Nav.SelectedItem = e.SourcePageType == typeof(SettingsPage) ? Nav.SettingsItem : e.SourcePageType == typeof(BenchPage) ? BenchItem : HomeItem;
+        Nav.SelectedItem = page == typeof(SettingsPage) ? Nav.SettingsItem : page == typeof(BenchPage) ? BenchItem : HomeItem;
         following = false;
     }
 

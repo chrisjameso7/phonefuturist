@@ -135,6 +135,7 @@ public sealed partial class HomePage : Page
         var stacked = e.NewSize.Width < 860;
         SideColumn.Width = new GridLength(stacked ? 0 : 300);
         Middle.ColumnSpacing = stacked ? 0 : 16;
+        Middle.RowSpacing = stacked ? 16 : 0;
         Grid.SetColumn(NowCard, stacked ? 0 : 1);
         Grid.SetRow(NowCard, stacked ? 1 : 0);
     }

@@ -51,7 +51,12 @@ public sealed class RunStore
     public BenchRun? Find(Guid id) => data.Runs.FirstOrDefault(r => r.Id == id);
 
     /// <summary>The run made just before this one, for "change since last run".</summary>
-    public BenchRun? Before(BenchRun run) => data.Runs.FirstOrDefault(r => r.At < run.At && r.Version == run.Version && r.Platform == run.Platform);
+    public BenchRun? Before(BenchRun run)
+    {
+        var earlier = data.Runs.Where(r => r.At < run.At && r.Version == run.Version && r.Platform == run.Platform).ToList();
+        // A battery run would make the next one look like a huge gain, so clean runs come first.
+        return earlier.FirstOrDefault(r => r.Counts) ?? earlier.FirstOrDefault();
+    }
 
     public void Add(BenchRun run) => Update(d => d with { Runs = [.. d.Runs.Append(run).OrderByDescending(r => r.At)] });
     public void Delete(Guid id) => Update(d => d with { Runs = [.. d.Runs.Where(r => r.Id != id)] });
@@ -90,11 +95,11 @@ public sealed class RunStore
 
     public static string Csv(IEnumerable<BenchRun> runs)
     {
-        var text = new StringBuilder("date,device,processor,single_core,multi_core,graphics,memory,storage,counts,plugged_in,power_mode,other_apps_percent,duration_s,version\r\n");
+        var text = new StringBuilder("date,device,processor,single_core,multi_core,graphics,memory,storage,real_single,real_multi,counts,plugged_in,power_mode,other_apps_percent,duration_s,version\r\n");
         foreach (var r in runs)
             text.AppendJoin(',', new object?[]
             {
-                r.At.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture), r.Device, r.Processor, r.SingleCore, r.MultiCore, r.Graphics, r.Memory, r.Storage,
+                r.At.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture), r.Device, r.Processor, r.SingleCore, r.MultiCore, r.Graphics, r.Memory, r.Storage, r.RealSingle, r.RealMulti,
                 r.Counts ? "yes" : "no", r.Conditions.PluggedIn switch { true => "yes", false => "no", null => "no battery" }, r.Conditions.PowerMode,
                 r.Conditions.OtherAppsPercent?.ToString("0.#", CultureInfo.InvariantCulture), r.DurationS.ToString("0.#", CultureInfo.InvariantCulture), r.Version + "/" + r.Platform,
             }.Select(Cell)).Append("\r\n");

@@ -2,7 +2,8 @@
 <Page
     x:Class="PFLabs.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:PFLabs.Services">
     <ScrollViewer>
         <StackPanel Padding="32,22,32,28" Spacing="16" MaxWidth="824" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PfTitle}" />
@@ -46,6 +47,24 @@
                     <TextBlock Text="A Lumiere publication." Style="{StaticResource PfSmall}" />
                 </StackPanel>
             </Border>
+            <Expander Header="Test data credits" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource PfText}" TextWrapping="Wrap" Text="PF Bench searches real Wikipedia articles and plans routes on a real map." />
+                    <StackPanel>
+                        <TextBlock x:Name="MapCredit" Style="{StaticResource PfText}" TextWrapping="Wrap" />
+                        <HyperlinkButton x:Name="MapLink" Padding="0,4" />
+                    </StackPanel>
+                    <TextBlock x:Name="WikiCredit" Style="{StaticResource PfText}" TextWrapping="Wrap" />
+                    <ItemsRepeater x:Name="Articles">
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="services:Article">
+                                <HyperlinkButton Content="{x:Bind Title}" NavigateUri="{x:Bind Url}" Padding="0,3" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                    <TextBlock Style="{StaticResource PfSmall}" TextWrapping="Wrap" Text="The score numbers use IBM Plex Mono, under the SIL Open Font License 1.1." />
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </Page>

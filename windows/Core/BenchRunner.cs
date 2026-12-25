@@ -20,9 +20,11 @@ public interface IEngine
     double MemoryLatency();
     /// <summary>The result, or null and why not.</summary>
     (StorageResult? Result, string? Skipped) Storage();
+    /// <summary>Wall time in ms for <paramref name="threads"/> copies of a real-world test, or null when a checksum was wrong.</summary>
+    double? Real(int test, int threads);
 }
 
-public enum Stage { SingleCore, MultiCore, Graphics, Memory, Storage }
+public enum Stage { SingleCore, MultiCore, Graphics, Memory, Storage, RealWork }
 
 public readonly record struct Progress(Stage Stage, double Overall);
 
@@ -37,10 +39,14 @@ public sealed class BenchRunner(IEngine engine, Func<double>? clockMs = null)
 
     public sealed record Measured(
         int SingleCore, int MultiCore, double Scaling, double Spread, IReadOnlyList<double> WorkloadMs, int Threads,
-        GraphicsResult Graphics, double MemoryGbps, double LatencyNs, StorageResult? Storage, string? StorageSkipped);
+        GraphicsResult Graphics, double MemoryGbps, double LatencyNs, StorageResult? Storage, string? StorageSkipped, IReadOnlyList<RealScore> Real);
 
-    public Measured Run(Action<Progress> report, CancellationToken cancel)
+    /// <summary>Where the real-world work starts on the progress bar.</summary>
+    const double CoreShare = 0.7;
+
+    public Measured Run(Action<Progress> send, CancellationToken cancel)
     {
+        void report(Progress p) => send(p with { Overall = p.Overall * CoreShare });
         engine.Prepare();
         var cpus = engine.Topology();
         if (cpus.Count == 0) throw new InvalidRunException("Windows didn't list any processors");
@@ -111,9 +117,28 @@ public sealed class BenchRunner(IEngine engine, Func<double>? clockMs = null)
         cancel.ThrowIfCancellationRequested();
         report(new(Stage.Storage, 0.93));
         var (storage, skipped) = engine.Storage();
-        report(new(Stage.Storage, 1));
 
-        return new Measured(single, BenchScoring.MultiCore(single, scaling), scaling, spread, ms, all.Count, graphics, bandwidth, latency, storage, skipped);
+        // 6. Real-world work, last so its heat can't touch the scores above.
+        var real = new List<RealScore>();
+        for (var t = 0; t < BenchScoring.RealWork.Count; t++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            send(new(Stage.RealWork, CoreShare + (1 - CoreShare) * t / BenchScoring.RealWork.Count));
+            // As on the phone: a warm-up, then the average of two, or the middle of five for the short search test.
+            var times = engine.Pinned(fastest, () =>
+            {
+                double Once() => engine.Real(t, 1) ?? throw new InvalidRunException(WrongCpu);
+                _ = Once();
+                return Enumerable.Range(0, BenchScoring.RealWork[t].Id == "wiki" ? 5 : 2).Select(_ => Once()).Order().ToList();
+            });
+            var oneCore = times.Count == 5 ? times[2] : times.Average();
+            cancel.ThrowIfCancellationRequested();
+            var together = engine.Real(t, all.Count) ?? throw new InvalidRunException(WrongCpu);
+            real.Add(new RealScore(BenchScoring.RealWork[t].Id, BenchScoring.RealScore(t, oneCore), BenchScoring.RealScore(t, together / all.Count), oneCore));
+        }
+        send(new(Stage.RealWork, 1));
+
+        return new Measured(single, BenchScoring.MultiCore(single, scaling), scaling, spread, ms, all.Count, graphics, bandwidth, latency, storage, skipped, real);
     }
 
     int FastestCpu(IReadOnlyList<Cpu> cpus)

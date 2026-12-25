@@ -1,0 +1,2 @@
+# Test data is checksummed, so Git must never touch its line endings.
+android/benchdata/** -text

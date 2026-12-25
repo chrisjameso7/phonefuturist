@@ -13,6 +13,11 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         Theme.SelectedItem = Theme.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == App.Store.Settings.Theme);
         About.Text = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3)}";
+        MapCredit.Text = $"{TestData.Map.Attribution}, {TestData.Map.Licence}";
+        MapLink.Content = "Map licence";
+        MapLink.NavigateUri = new Uri(TestData.Map.CopyrightUrl);
+        WikiCredit.Text = $"{TestData.Wiki.Articles.Count} Wikipedia articles, {TestData.Wiki.Articles[0].Licence}, shortened to plain text:";
+        Articles.ItemsSource = TestData.Wiki.Articles;
         ready = true;
         Loaded += (_, _) => { App.Store.Changed += ShowSaved; ShowSaved(); };
         Unloaded += (_, _) => App.Store.Changed -= ShowSaved;

@@ -53,6 +53,17 @@ public sealed class WorkloadRow
     public string Text => $"{Name}\t{Score}\t{Time}\t{Change}".TrimEnd();
 }
 
+public sealed class RealRow
+{
+    public required string Name { get; init; }
+    public string Detail { get; init; } = "";
+    public string Time { get; init; } = "";
+    public required string Single { get; init; }
+    public required string Multi { get; init; }
+    public bool Total { get; init; }
+    public FontWeight Weight => Total ? FontWeights.SemiBold : FontWeights.Normal;
+}
+
 public sealed partial class BenchPage : Page
 {
     static readonly (Stage Stage, string Name, string Doing)[] StageNames =
@@ -62,6 +73,7 @@ public sealed partial class BenchPage : Page
         (Stage.Graphics, "Graphics", "Testing the graphics processor"),
         (Stage.Memory, "Memory", "Testing memory speed"),
         (Stage.Storage, "Storage", "Testing the drive"),
+        (Stage.RealWork, "Real work", "Physics, text, search and navigation"),
     ];
 
     BenchRun? shown;
@@ -113,8 +125,8 @@ public sealed partial class BenchPage : Page
         var c = ThisPc.Conditions(App.Monitor.RecentLoad);
         var rows = new List<CheckRow>();
         if (c.PluggedIn is { } plugged) rows.Add(new() { Name = "Plugged in", Now = plugged ? "Yes" : "On battery", Ok = plugged });
-        rows.Add(new() { Name = "Battery saver off", Now = c.BatterySaver ? "It's on" : "Off", Ok = !c.BatterySaver });
-        rows.Add(new() { Name = "Other apps quiet", Now = c.OtherAppsPercent is { } o ? $"Using {o:0}% of the processor" : "Checking", Ok = !(c.OtherAppsPercent > RunRules.MaxOtherApps) });
+        rows.Add(new() { Name = "Battery saver", Now = c.BatterySaver ? "On" : "Off", Ok = !c.BatterySaver });
+        rows.Add(new() { Name = "Other apps", Now = c.OtherAppsPercent is { } o ? $"Using {o:0}% of the processor" : "Checking", Ok = !(c.OtherAppsPercent > RunRules.MaxOtherApps) });
         if (c.PowerMode is { } mode) rows.Add(new() { Name = "Power mode", Now = mode, Ok = mode != "Best power efficiency" });
         Checks.ItemsSource = rows;
     }
@@ -198,6 +210,13 @@ public sealed partial class BenchPage : Page
             var change = before is null ? null : Wording.ChangePercent(run.WorkloadScore(i), before.WorkloadScore(i));
             return new WorkloadRow { Name = w.Label, Detail = w.Detail, Score = Wording.Number(run.WorkloadScore(i)), Time = $"{run.WorkloadMs[i].ToString("0.0", CultureInfo.CurrentCulture)} ms", Percent = change ?? 0, Change = change is { } p ? Wording.Signed(p) : "" };
         }).ToList();
+
+        RealCard.Visibility = run.Real.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Real.ItemsSource = run.Real.Count == 0 ? null : run.Real.Select(r =>
+        {
+            var w = BenchScoring.RealWork.First(x => x.Id == r.Id);
+            return new RealRow { Name = w.Label, Detail = w.Detail, Time = $"{r.Ms.ToString("0", CultureInfo.CurrentCulture)} ms", Single = Wording.Number(r.Single), Multi = Wording.Number(r.Multi) };
+        }).Append(new RealRow { Name = "All four", Single = Wording.Number(run.RealSingle), Multi = Wording.Number(run.RealMulti), Total = true }).ToList();
 
         var clocks = run.ClockMhz;
         ClockCard.Visibility = clocks.Count > 4 ? Visibility.Visible : Visibility.Collapsed;

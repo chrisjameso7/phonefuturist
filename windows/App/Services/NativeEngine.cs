@@ -18,6 +18,26 @@ public sealed partial class NativeEngine(string workFolder, bool allowSoftwareGr
     [LibraryImport(Dll, StringMarshalling = StringMarshalling.Utf8)] private static partial int pf_storage(string path, int megabytes, [Out] double[] result);
     [LibraryImport(Dll, StringMarshalling = StringMarshalling.Utf16)] private static partial int pf_gpu(int allowSoftware, double budgetMs, out double gflops, [Out] char[] name, int nameCapacity, [Out] char[] reason, int reasonCapacity);
 
+    [LibraryImport(Dll)] private static unsafe partial double pf_real(int test, byte* data, int length, uint checksum, int threads);
+
+    readonly byte[]?[] data = new byte[]?[BenchScoring.RealWork.Count];
+    readonly uint[] checksums = new uint[BenchScoring.RealWork.Count];
+
+    public unsafe double? Real(int test, int threads)
+    {
+        if (data[test] is null)
+        {
+            data[test] = BenchScoring.RealWork[test].Id switch
+            {
+                "wiki" => File.ReadAllBytes(TestData.Path("wiki", "corpus.txt")),
+                "map" => File.ReadAllBytes(TestData.Path("map", "toronto.graph")),
+                _ => [],
+            };
+            checksums[test] = BenchScoring.RealWork[test].Id switch { "wiki" => TestData.Wiki.Checksum, "map" => TestData.Map.Checksum, _ => 0 };
+        }
+        fixed (byte* p = data[test]) return pf_real(test, p, data[test]!.Length, checksums[test], threads) is var ms and > 0 ? ms : null;
+    }
+
     public void Prepare() => pf_prepare();
 
     public IReadOnlyList<Cpu> Topology()

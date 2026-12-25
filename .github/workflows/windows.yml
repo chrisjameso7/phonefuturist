@@ -3,9 +3,9 @@ name: Windows app
 on:
   push:
     branches: [main]
-    paths: ['windows/**', 'android/engine/**', 'android/shared/**/BenchScoring.kt', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'android/engine/**', 'android/benchdata/**', 'android/**/BenchScoring.kt', 'android/**/FullBench.kt', '.github/workflows/windows.yml']
   pull_request:
-    paths: ['windows/**', 'android/engine/**', 'android/shared/**/BenchScoring.kt', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'android/engine/**', 'android/benchdata/**', 'android/**/BenchScoring.kt', 'android/**/FullBench.kt', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,8 @@ jobs:
       - name: Engine checks (same checksums as the phone)
         run: |
           windows/Engine/build/x64/Release/pf_selftest.exe
+          if ($LASTEXITCODE) { exit 1 }
+          windows/Engine/build/x64/Release/pf_full_selftest.exe
           if ($LASTEXITCODE) { exit 1 }
           windows/Engine/build/x64/Release/pf_check.exe
           if ($LASTEXITCODE) { exit 1 }
@@ -58,7 +60,7 @@ jobs:
             windows/tools/shot.ps1 -App $app -Out shots/result-light.png -With '--data', "`"$full`"", '--page', 'bench', '--theme', 'light' -Wait 6
             windows/tools/shot.ps1 -App $app -Out shots/home-narrow.png -With '--data', "`"$full`"" -Wait 8 -Width 800 -Height 800
             windows/tools/shot.ps1 -App $app -Out shots/settings.png -With '--data', "`"$full`"", '--page', 'settings' -Wait 4
-            windows/tools/shot.ps1 -App $app -Out shots/running.png -With '--data', "`"$empty`"", '--run', '--theme', 'dark', '--software-graphics' -Wait 22 -KeepOpen | Out-Null
+            windows/tools/shot.ps1 -App $app -Out shots/running.png -With '--data', "`"$empty`"", '--run', '--theme', 'dark', '--software-graphics' -Wait 14 -KeepOpen | Out-Null
             # Let the real run finish, then look at the real result.
             for ($i = 0; $i -lt 100 -and -not (Test-Path data/empty/pf-labs.json); $i++) { Start-Sleep -Seconds 3 }
             if (-not (Test-Path data/empty/pf-labs.json)) { throw 'The PF Bench run never finished' }

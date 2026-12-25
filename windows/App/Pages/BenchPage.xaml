@@ -20,7 +20,7 @@
             <StackPanel Padding="32,22,32,28" Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
                 <StackPanel Spacing="4">
                     <TextBlock Text="PF Bench" Style="{StaticResource PfTitle}" />
-                    <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="Tests the processor, graphics, memory and storage in about two minutes. The scores use the same scale as PF Labs on your phone." />
+                    <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="Tests the processor, graphics, memory and storage, then real work like search and navigation. It takes about a minute. The scores use the same scale as PF Labs on your phone." />
                 </StackPanel>
                 <InfoBar x:Name="FailureBar" Severity="Error" IsClosable="True" Title="The last run didn't finish" />
                 <Border Style="{StaticResource PfCardStyle}" Padding="20,8">
@@ -207,6 +207,34 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="RealCard" Style="{StaticResource PfCardStyle}">
+                        <StackPanel>
+                            <Grid Height="44" Padding="16,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="Real work" Style="{StaticResource PfHeading}" />
+                                <TextBlock Grid.Column="1" Text="Time" Style="{StaticResource PfSmall}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="2" Text="One core" Style="{StaticResource PfSmall}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="Every core" Style="{StaticResource PfSmall}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                            <ItemsControl x:Name="Real">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:RealRow">
+                                        <Grid Height="36" Padding="16,0" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <TextBlock Text="{x:Bind Name}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{x:Bind Detail}" Style="{StaticResource PfSmall}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{x:Bind Time}" Style="{StaticResource PfQuiet}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Text="{x:Bind Single}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Text="{x:Bind Multi}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
 

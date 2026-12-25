@@ -23,6 +23,10 @@ PF_API double pf_memory_latency(int megabytes, int steps);
 // out: write MB/s, read MB/s, random 4K reads a second, 1 when the file cache was bypassed.
 PF_API int pf_storage(const char *utf8_path, int megabytes, double out[4]);
 
+// Real-world work. test: 0 physics, 1 text and data, 2 Wikipedia search, 3 navigation. The last two read `data`.
+// ms on this thread, or for `threads` copies at once. Negative when the checksum was wrong.
+PF_API double pf_real(int test, const uint8_t *data, int length, uint32_t checksum, int threads);
+
 // 1 and the best GFLOPS, or 0 and a reason. `name` gets the graphics chip's name.
 PF_API int pf_gpu(int allow_software, double budget_ms, double *gflops, wchar_t *name, int name_capacity, wchar_t *reason, int reason_capacity);
 

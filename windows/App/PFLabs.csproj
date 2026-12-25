@@ -49,6 +49,9 @@
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- Built first by CMake: see windows/README.md. -->
     <Content Include="..\Engine\build\$(Platform)\Release\pfbench.dll" Link="pfbench.dll" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same Wikipedia text and road map the phone app uses. Credits are shown in Settings. -->
+    <Content Include="..\..\android\benchdata\wiki\*" LinkBase="Data\wiki" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\android\benchdata\map\*" LinkBase="Data\map" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="EngineBuilt" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('..\Engine\build\$(Platform)\Release\pfbench.dll')" Text="Build the engine for $(Platform) first. The commands are in windows/README.md." />

@@ -1,6 +1,9 @@
 #include <windows.h>
 #include <vector>
 #include "pf_bench.h"
+#include "pf_full.h"
+#include "pf_map.h"
+#include "pf_wiki.h"
 #include "pf_windows.h"
 
 PF_API void pf_prepare() {
@@ -48,4 +51,15 @@ PF_API int pf_storage(const char *utf8_path, int megabytes, double out[4]) {
   out[2] = r.rand_read_iops;
   out[3] = r.direct_io ? 1.0 : 0.0;
   return 1;
+}
+
+PF_API double pf_real(int test, const uint8_t *data, int length, uint32_t checksum, int threads) {
+  const auto size = static_cast<size_t>(length);
+  const auto *text = reinterpret_cast<const char *>(data);
+  switch (test) {
+    case 0: case 1: return threads == 1 ? pffull::run_single(test) : pffull::run_parallel(test, threads);
+    case 2: return threads == 1 ? pfwiki::run_single(text, size, checksum) : pfwiki::run_parallel(text, size, checksum, threads);
+    case 3: return threads == 1 ? pfmap::run_single(data, size, checksum) : pfmap::run_parallel(data, size, checksum, threads);
+    default: return -1;
+  }
 }

@@ -21,6 +21,17 @@ public static class BenchScoring
         new("sieve", "Primes", "Sieve up to 12 million", 140.0),
     ];
 
+    /// <summary>Real-world work. Reference times come from the phone app's FullScoring; 2000 is the reference machine there.</summary>
+    public static readonly IReadOnlyList<Workload> RealWork =
+    [
+        new("physics", "Game physics", "Hundreds of objects colliding", 367.0),
+        new("text", "Text and data", "Counting, searching and JSON", 212.0),
+        new("wiki", "Wikipedia search", "Finding answers in real articles", 46.0),
+        new("map", "Navigation", "Planning routes across Toronto", 400.0),
+    ];
+
+    public static int RealScore(int test, double msPerCopy) => Math.Max(1, Round(2000 * RealWork[test].ReferenceMs / Math.Max(msPerCopy, 0.01)));
+
     const double MemoryReferenceGbps = 10.0;
     const double GpuPointsPerGflops = 10.0;
     const double StorageReadReferenceMbps = 1500.0;

@@ -25,6 +25,7 @@ For the Store package, add `-p:Store=true` to `dotnet build`. CI builds it for x
 
 ## Rules worth knowing
 
+- **One PF Bench.** The quick tests come first, then the real-world work (physics, text, search, navigation) that used to be PF Bench Full on phones. The phone also tests documents and photos, which use Android's own code, so those two stay there.
 - **Clang only.** The phone app is built with Clang, and a different compiler would move the scores.
 - **Plugged in counts.** Phones are the opposite. A laptop on battery slows itself down, so battery runs are saved but marked.
 - **Change scoring in both places.** `Core/BenchScoring.cs` and the phone's `BenchScoring.kt` have to match.

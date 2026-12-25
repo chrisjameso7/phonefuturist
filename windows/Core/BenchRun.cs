@@ -2,6 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace PFLabs.Core;
 
+/// <summary>One real-world test: its score on one core, on every core, and the time for one.</summary>
+public sealed record RealScore(string Id, int Single, int Multi, double Ms);
+
 /// <summary>One finished PF Bench run, as saved on the PC.</summary>
 public sealed record BenchRun
 {
@@ -19,6 +22,7 @@ public sealed record BenchRun
     public int? Storage { get; init; }
 
     public required IReadOnlyList<double> WorkloadMs { get; init; }
+    public IReadOnlyList<RealScore> Real { get; init; } = [];
     public required int Threads { get; init; }
     public double Scaling { get; init; }
     /// <summary>How far apart the single-core runs were, as a fraction. Above 0.15 the run doesn't count.</summary>
@@ -39,6 +43,8 @@ public sealed record BenchRun
     /// <summary>Processor speed in MHz, sampled twice a second through the run.</summary>
     public IReadOnlyList<double> ClockMhz { get; init; } = [];
 
+    [JsonIgnore] public int? RealSingle => Real.Count == 0 ? null : BenchScoring.GeometricMean(Real.Select(r => (double)r.Single));
+    [JsonIgnore] public int? RealMulti => Real.Count == 0 ? null : BenchScoring.GeometricMean(Real.Select(r => (double)r.Multi));
     [JsonIgnore] public IReadOnlyList<string> Problems => RunRules.Problems(this);
     [JsonIgnore] public bool Counts => Problems.Count == 0;
 

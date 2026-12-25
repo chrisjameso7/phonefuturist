@@ -65,7 +65,7 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <FontFamily x:Key="PfMono">ms-appx:///Assets/Fonts/IBMPlexMono-Medium.ttf#IBM Plex Mono</FontFamily>
+    <FontFamily x:Key="PfMono">ms-appx:///Assets/Fonts/IBMPlexMono-Medium.ttf#IBM Plex Mono Medium</FontFamily>
 
     <Style x:Key="PfCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource PfCard}" />

@@ -27,6 +27,9 @@ public class BenchScoringTests
             Assert.Matches($"Workload\\(\"{w.Id}\", \"{w.Label}\", \"[^\"]+\", {w.ReferenceMs.ToString("0.0", CultureInfo.InvariantCulture)}\\)", kotlin);
         foreach (var line in new[] { "MEMORY_REFERENCE_GBPS = 10.0", "GPU_POINTS_PER_GFLOPS = 10.0", "STORAGE_READ_REFERENCE_MBPS = 1500.0", "STORAGE_WRITE_REFERENCE_MBPS = 1000.0", "STORAGE_IOPS_REFERENCE = 20000.0" })
             Assert.Contains(line, kotlin);
+        var real = File.ReadAllText(Path.Combine(folder, "android/app/src/main/java/com/phonefuturist/labs/bench/FullBench.kt"));
+        foreach (var w in BenchScoring.RealWork) Assert.Contains($"\"{w.Id}\" to {w.ReferenceMs.ToString("0.0", CultureInfo.InvariantCulture)}", real);
+        Assert.Contains("2000.0 * referenceMs", real);
     }
 }
 
@@ -34,7 +37,7 @@ sealed class FakeEngine : IEngine
 {
     public double Clock;
     public Queue<double> SuiteFactors = new();
-    public bool WrongChecksum, NoGraphics;
+    public bool WrongChecksum, WrongReal, NoGraphics;
     public double SecondPass = 1;
     public List<int> PinnedTo = [];
     int allCorePasses;
@@ -62,6 +65,7 @@ sealed class FakeEngine : IEngine
     public double MemoryBandwidth() => 20;
     public double MemoryLatency() => 90;
     public (StorageResult?, string?) Storage() => (new StorageResult(1000, 1500, 20000), null);
+    public double? Real(int test, int threads) => WrongReal ? null : BenchScoring.RealWork[test].ReferenceMs * (threads == 1 ? 1 : 2);
 }
 
 public class BenchRunnerTests
@@ -72,11 +76,27 @@ public class BenchRunnerTests
     {
         var (runner, engine) = Make();
         var r = runner.Run(_ => { }, default);
-        Assert.Equal([4], engine.PinnedTo);
+        Assert.All(engine.PinnedTo, cpu => Assert.Equal(4, cpu));
         Assert.Equal(2000, r.SingleCore);
         Assert.Equal(6, r.Threads);
         Assert.Equal(3.0, r.Scaling, 6);
         Assert.Equal(6000, r.MultiCore);
+    }
+
+    [Fact] public void RealWorkIsScoredPerCopy()
+    {
+        var (runner, _) = Make();
+        var real = runner.Run(_ => { }, default).Real;
+        Assert.Equal(["physics", "text", "wiki", "map"], real.Select(r => r.Id));
+        // Six copies in twice the time of one is three times the work.
+        Assert.All(real, r => Assert.Equal((2000, 6000), (r.Single, r.Multi)));
+    }
+
+    [Fact] public void AWrongRealWorkChecksumThrowsTheRunAway()
+    {
+        var (runner, engine) = Make();
+        engine.WrongReal = true;
+        Assert.Throws<InvalidRunException>(() => runner.Run(_ => { }, default));
     }
 
     [Fact] public void OneSlowRunDoesNotSetTheScore()
@@ -150,6 +170,17 @@ public class RunStoreTests : IDisposable
         Assert.Equal(1900, again.Before(again.Latest!)!.SingleCore);
         Assert.Equal("dark", again.Settings.Theme);
         Assert.Equal(2000, again.Latest!.WorkloadScore(0));
+    }
+
+    [Fact] public void ChangesSkipRunsThatDidNotCount()
+    {
+        var store = new RunStore(folder);
+        var now = DateTimeOffset.UtcNow;
+        var battery = Run(1500, now.AddDays(-1));
+        store.Add(Run(2000, now.AddDays(-2)));
+        store.Add(battery with { Conditions = battery.Conditions with { PluggedIn = false } });
+        store.Add(Run(2100, now));
+        Assert.Equal(2000, store.Before(store.Latest!)!.SingleCore);
     }
 
     [Fact] public void ADamagedFileIsKeptAside()

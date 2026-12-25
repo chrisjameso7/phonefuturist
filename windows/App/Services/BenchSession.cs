@@ -38,8 +38,8 @@ public sealed class BenchSession(RunStore store)
         ThisPc.StayAwake(true);
         try
         {
-            // Two quiet seconds first, to see what other apps are using before the test adds its own load.
-            await Task.Delay(2000, cancel.Token);
+            // Three quiet seconds first, to see what other apps are using before the test adds its own load.
+            await Task.Delay(3000, cancel.Token);
             var conditions = ThisPc.Conditions(App.Monitor.RecentLoad is { } load ? Math.Round(load, 1) : null);
             clocks.Clear();
             var started = DateTimeOffset.Now;
@@ -53,7 +53,7 @@ public sealed class BenchSession(RunStore store)
                 Graphics = m.Graphics.Gflops is { } g ? BenchScoring.Graphics(g) : null,
                 Memory = BenchScoring.Memory(m.MemoryGbps),
                 Storage = m.Storage is { } s ? BenchScoring.Storage(s.ReadMbps, s.WriteMbps, s.Iops) : null,
-                WorkloadMs = m.WorkloadMs, Threads = m.Threads, Scaling = m.Scaling, Spread = m.Spread,
+                WorkloadMs = m.WorkloadMs, Real = m.Real, Threads = m.Threads, Scaling = m.Scaling, Spread = m.Spread,
                 Gflops = m.Graphics.Gflops, GraphicsName = m.Graphics.Name, GraphicsSkipped = m.Graphics.Skipped,
                 MemoryGbps = m.MemoryGbps, LatencyNs = m.LatencyNs,
                 StorageReadMbps = m.Storage?.ReadMbps, StorageWriteMbps = m.Storage?.WriteMbps, StorageIops = m.Storage?.Iops, StorageSkipped = m.StorageSkipped,

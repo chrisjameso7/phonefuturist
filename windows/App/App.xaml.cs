@@ -28,7 +28,7 @@ public partial class App : Application
             Monitor = new LiveMonitor();
             Window = new MainWindow();
             Window.Activate();
-            if (Options.RunNow) Session.Start();
+            if (Options.RunNow) Window.RunBench();
         }
         catch (Exception e)
         {

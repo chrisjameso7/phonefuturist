@@ -28,7 +28,7 @@
             <Border x:Name="FirstCard" Style="{StaticResource PfCardStyle}" Padding="20,18" Visibility="Collapsed">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Find out how fast this PC is" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PfInk}" />
-                    <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="PF Bench tests the processor, graphics, memory and storage in about two minutes. Plug in and close other apps first. The scores use the same scale as PF Labs on your phone." />
+                    <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="PF Bench tests the processor, graphics, memory and storage, then real work like search and navigation. It takes about a minute. Plug in and close other apps first. The scores use the same scale as PF Labs on your phone." />
                 </StackPanel>
             </Border>
 
@@ -70,7 +70,7 @@
                 </Grid>
             </Border>
 
-            <Grid x:Name="Middle" ColumnSpacing="16" RowSpacing="16">
+            <Grid x:Name="Middle" ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="SideColumn" Width="300" />
