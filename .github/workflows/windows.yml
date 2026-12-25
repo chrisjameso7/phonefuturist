@@ -23,7 +23,13 @@ jobs:
             Write-Host "== $name :: $(($o | Select-String 'error (WMC|CS|XLS)\w*' -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique) -join ', ')"
             $o | Select-String 'error CS' | Select-Object -First 4 | ForEach-Object { Write-Host "   $($_.Line.Substring(0, [Math]::Min(260, $_.Line.Length)))" }
           }
-          Try-Build 'as is'
-          foreach ($f in 'Pages/HomePage.xaml', 'Pages/BenchPage.xaml', 'Pages/SettingsPage.xaml', 'Theme.xaml', 'PFLabs.csproj') {
-            git checkout -q $good -- windows/App/$f; Try-Build "old $f"; git checkout -q HEAD -- windows/App/$f
-          }
+          $all = 'windows/App', 'windows/Core'
+          git checkout -q $good -- $all; Try-Build 'all old'; git checkout -q HEAD -- $all
+          git checkout -q $good -- windows/Core; Try-Build 'old Core'; git checkout -q HEAD -- windows/Core
+          git checkout -q $good -- windows/App/Pages; Try-Build 'old Pages'; git checkout -q HEAD -- windows/App/Pages
+          git checkout -q $good -- windows/App/Services; Try-Build 'old Services'; git checkout -q HEAD -- windows/App/Services
+          $o = dotnet build windows/App/PFLabs.csproj -c Release -r win-x64 -p:Platform=x64 -p:UseXamlCompilerExecutable=false 2>&1
+          $o | Select-String 'error' | Select-Object -First 6 | ForEach-Object { Write-Host "== inproc :: $($_.Line)" }
+          Get-ChildItem windows/App/obj -Recurse -Filter output.json | ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_ | Select-String -Pattern 'Error|Message|File|Line' | Select-Object -First 30 }
+          $x = Get-ChildItem "$env:USERPROFILE/.nuget/packages/microsoft.windowsappsdk.winui" -Recurse -Filter XamlCompiler.exe | Select-Object -First 1
+          Write-Host "== exe $($x.FullName)"; Get-ChildItem windows/App/obj -Recurse -Filter input.json | ForEach-Object { & $x.FullName $_.FullName ($_.FullName + '.out'); Get-Content ($_.FullName + '.out') -Raw | ForEach-Object { $_.Substring(0, [Math]::Min(1500, $_.Length)) } }
