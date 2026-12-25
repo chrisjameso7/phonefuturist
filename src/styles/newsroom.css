@@ -156,7 +156,7 @@ article:hover .nr-pic img{transform:scale(1.03)}
    /* Stay below the 56px mobile masthead and its menu drawer. */
    position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:110;
    display:flex;align-items:center;margin:0 -3px 18px;padding:6px;overflow:hidden;
-   border:1px solid var(--pf-border);border-radius:999px;
+   border:1px solid var(--pf-border);border-radius:0;
    background:var(--pf-surface);
    background:color-mix(in srgb,var(--pf-surface) 90%,transparent);
    -webkit-backdrop-filter:blur(18px);
@@ -180,7 +180,7 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-section-track::-webkit-scrollbar{display:none}
  .nr-section-track a{
    display:inline-flex;flex:none;align-items:center;justify-content:center;
-   min-height:44px;padding:0 12px;scroll-snap-align:start;border-radius:999px;
+   min-height:44px;padding:0 12px;scroll-snap-align:start;border-radius:0;
    color:var(--pf-primary);font:600 14px/1.2 var(--font-ui);text-decoration:none;
  }
  .nr-section-track a[aria-current="page"]{background:#075BCF;color:white}

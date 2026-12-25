@@ -99,9 +99,9 @@ const groups = [
 
 <style>
   @media (max-width: 760px) {
-    /* Limit the exceptions to the newsroom's square-corner reset to this component. */
+    /* Keep rounded corners inside the drawer and square corners on the toggle. */
     @layer mobile-menu {
-      .menu-toggle, .nr-mmenu-panel a, .nr-mmenu-panel form button { border-radius: 999px !important; }
+      .nr-mmenu-panel a, .nr-mmenu-panel form button { border-radius: 999px !important; }
       .nr-mmenu-panel { border-radius: 24px !important; }
     }
 
@@ -126,7 +126,7 @@ const groups = [
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .menu-toggle svg { width: 22px; height: 22px; }
+    .menu-toggle svg { width: 22px; height: 22px; stroke-linecap: square; }
     /* The transparent dialog catches outside taps. Its close button sits over the opener. */
     .nr-mmenu {
       position: fixed;
