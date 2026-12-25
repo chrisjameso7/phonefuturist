@@ -224,3 +224,61 @@
  .site-header .brand-word{color:var(--pf-primary)}
 }
 @media(max-width:760px){.pf-mobile-cover{width:100%;min-width:0;aspect-ratio:auto}.pf-mobile-destination{min-width:0}.mobile-tabbar>a>span:not(.mobile-lab-orb){display:block!important;font-size:10px!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;position:static!important}}
+
+/* Article pages only. Match the article template's phone breakpoint. */
+@media (max-width: 700px) {
+  #main .story .nr-story-top .story-header :is(.story-section, .confidence-tag) {
+    min-height: 28px;
+    padding: 4px 9px !important;
+    margin: 0 0 12px !important;
+    font: 500 .75rem/1.4 var(--font-data) !important;
+    letter-spacing: .06em;
+    vertical-align: middle;
+  }
+  #main .story .nr-story-top .story-header .story-section {
+    margin-right: 8px !important;
+    background: var(--pf-raised) !important;
+    color: var(--nr-link);
+  }
+  #main .story .nr-story-top .story-deck {
+    margin-top: 14px;
+    line-height: 1.55;
+  }
+  #main .story .nr-story-top .story-meta {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+
+  #main .story .article-body {
+    font-size: 1.125rem !important;
+    line-height: 1.65 !important;
+  }
+  #main .story .article-body :is(p, li) { line-height: inherit !important; }
+  #main .story .article-body > p { margin-bottom: 1.15em; }
+  #main .story .article-body > p:first-of-type { font-style: normal; }
+  #main .story .article-body :is(h2, h3) { margin: 1.5em 0 .5em !important; }
+  #main .story .article-body h2 { font-size: 1.5rem !important; }
+  #main .story .article-body h3 { font-size: 1.25rem !important; }
+
+  #main .story .article-sources {
+    min-width: 0;
+    padding: 18px 14px;
+    overflow-wrap: anywhere;
+  }
+  #main .story .article-sources ol { padding-left: 1.5rem; }
+  #main .story .article-sources li {
+    margin: 0;
+    padding: 12px;
+    background: var(--pf-raised);
+    border: 1px solid var(--pf-border);
+    color: var(--pf-primary);
+    font: 500 1rem/1.5 var(--font-ui);
+  }
+  #main .story .article-sources li + li { margin-top: 10px; }
+  #main .story .article-sources li a { color: var(--nr-link); text-underline-offset: .18em; }
+  #main .story .article-sources li p {
+    margin-top: 6px;
+    color: var(--pf-secondary);
+    font: 400 .9375rem/1.5 var(--font-body);
+  }
+}
