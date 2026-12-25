@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PF Labs for Windows: WinUI 3.
+    Default build: a folder you can run straight away (PFLabs.exe).
+    Store build:   add -p:Store=true for the MSIX that goes to Partner Center.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>PFLabs</RootNamespace>
+    <AssemblyName>PFLabs</AssemblyName>
+    <AssemblyTitle>PF Labs</AssemblyTitle>
+    <Product>PF Labs</Product>
+    <Company>PhoneFuturist Labs</Company>
+    <Copyright>© 2026 PhoneFuturist. All rights reserved.</Copyright>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <SelfContained>true</SelfContained>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableDefaultWindowsAppSdkContentItems>false</EnableDefaultWindowsAppSdkContentItems>
+    <!-- The Windows App SDK travels with the app, so there is nothing else to install. -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Store)' != 'true'">
+    <WindowsPackageType>None</WindowsPackageType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <!-- Microsoft signs the package after it passes certification. -->
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <GenerateTestArtifacts>false</GenerateTestArtifacts>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
+    <ProjectReference Include="..\Core\PFLabs.Core.csproj" />
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Built first by CMake: see windows/README.md. -->
+    <Content Include="..\Engine\build\$(Platform)\Release\pfbench.dll" Link="pfbench.dll" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same Wikipedia text and road map the phone app uses. Credits are shown in Settings. -->
+    <Content Include="..\..\android\benchdata\wiki\*" LinkBase="Data\wiki" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\android\benchdata\map\*" LinkBase="Data\map" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="EngineBuilt" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('..\Engine\build\$(Platform)\Release\pfbench.dll')" Text="Build the engine for $(Platform) first. The commands are in windows/README.md." />
+  </Target>
+</Project>

@@ -1,0 +1,142 @@
+name: Windows app
+# Builds PF Labs for Windows, runs its tests, then opens the real app and takes pictures of it.
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'android/engine/**', 'android/benchdata/**', 'android/**/BenchScoring.kt', 'android/**/FullBench.kt', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', 'android/engine/**', 'android/benchdata/**', 'android/**/BenchScoring.kt', 'android/**/FullBench.kt', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  VERSION: 1.0.${{ github.run_number }}
+jobs:
+  app:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Engine
+        run: |
+          cmake -S windows/Engine -B windows/Engine/build/x64 -A x64 -T ClangCL
+          cmake --build windows/Engine/build/x64 --config Release
+      - name: Engine checks (same checksums as the phone)
+        run: |
+          windows/Engine/build/x64/Release/pf_selftest.exe
+          if ($LASTEXITCODE) { exit 1 }
+          windows/Engine/build/x64/Release/pf_full_selftest.exe
+          if ($LASTEXITCODE) { exit 1 }
+          windows/Engine/build/x64/Release/pf_check.exe
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Tests
+        run: dotnet test windows/Core.Tests -c Release
+      - name: App
+        run: dotnet publish windows/App/PFLabs.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=$env:VERSION -o out/PFLabs
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pf-labs-windows-test-${{ env.VERSION }}
+          path: out/PFLabs
+          retention-days: 30
+      - name: Pictures
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue
+          New-Item -ItemType Directory shots, data/empty, data/full -Force | Out-Null
+          Copy-Item windows/tools/sample-data.json data/full/pf-labs.json
+          $app = (Resolve-Path out/PFLabs/PFLabs.exe).Path
+          $full = (Resolve-Path data/full).Path; $empty = (Resolve-Path data/empty).Path
+          try {
+            windows/tools/shot.ps1 -App $app -Out shots/first-run.png -With '--data', "`"$empty`"", '--theme', 'dark' -Wait 12
+            windows/tools/shot.ps1 -App $app -Out shots/home.png -With '--data', "`"$full`"" -Wait 25
+            windows/tools/shot.ps1 -App $app -Out shots/home-light.png -With '--data', "`"$full`"", '--theme', 'light' -Wait 15
+            windows/tools/shot.ps1 -App $app -Out shots/result.png -With '--data', "`"$full`"", '--page', 'bench' -Wait 6
+            windows/tools/shot.ps1 -App $app -Out shots/result-light.png -With '--data', "`"$full`"", '--page', 'bench', '--theme', 'light' -Wait 6
+            foreach ($page in 'volume', 'throttle', 'display', 'keyboard', 'sound', 'leaderboard', 'compare') {
+              windows/tools/shot.ps1 -App $app -Out shots/$page.png -With '--data', "`"$full`"", '--page', $page -Wait 6
+            }
+            windows/tools/shot.ps1 -App $app -Out shots/passport.png -With '--data', "`"$full`"", '--page', 'passport', '--run' -Wait 10
+            windows/tools/shot.ps1 -App $app -Out shots/display-full.png -With '--data', "`"$full`"", '--page', 'display', '--run' -Wait 2 -Screen
+            windows/tools/shot.ps1 -App $app -Out shots/inspector.png -With '--data', "`"$full`"", '--page', 'inspector' -Wait 40
+            windows/tools/shot.ps1 -App $app -Out shots/mini.png -With '--data', "`"$full`"", '--page', 'mini', '--run' -Wait 15 -Screen
+            windows/tools/shot.ps1 -App $app -Out shots/volume-running.png -With '--data', "`"$full`"", '--page', 'volume', '--run', '--software-graphics' -Wait 9 -KeepOpen | Out-Null
+            Start-Sleep -Seconds 14
+            Get-Process PFLabs | Stop-Process -Force
+            windows/tools/shot.ps1 -App $app -Out shots/volume-result.png -With '--data', "`"$full`"", '--page', 'volume', '--software-graphics' -Wait 5
+            windows/tools/shot.ps1 -App $app -Out shots/throttle-running.png -With '--data', "`"$full`"", '--page', 'throttle', '--run' -Wait 46
+            windows/tools/shot.ps1 -App $app -Out shots/home-narrow.png -With '--data', "`"$full`"" -Wait 8 -Width 800 -Height 800
+            windows/tools/shot.ps1 -App $app -Out shots/settings.png -With '--data', "`"$full`"", '--page', 'settings' -Wait 4
+            windows/tools/shot.ps1 -App $app -Out shots/running.png -With '--data', "`"$empty`"", '--run', '--theme', 'dark', '--software-graphics' -Wait 14 -KeepOpen | Out-Null
+            # Let the real run finish, then look at the real result.
+            for ($i = 0; $i -lt 100 -and -not (Test-Path data/empty/pf-labs.json); $i++) { Start-Sleep -Seconds 3 }
+            if (-not (Test-Path data/empty/pf-labs.json)) { throw 'The PF Bench run never finished' }
+            Start-Sleep -Seconds 2
+            Get-Process PFLabs | Stop-Process -Force
+            Get-Content data/empty/pf-labs.json | Select-Object -First 60
+            windows/tools/shot.ps1 -App $app -Out shots/real-result.png -With '--data', "`"$empty`"", '--page', 'bench', '--theme', 'dark' -Wait 6
+          } finally {
+            Get-ChildItem data -Recurse -Filter crash.log | ForEach-Object { Write-Host "::error::crash.log"; Get-Content $_ }
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error' } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          }
+          if (Get-ChildItem data -Recurse -Filter crash.log) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-pictures-${{ github.run_id }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
+  store:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { platform: x64, rid: win-x64 }
+          - { platform: ARM64, rid: win-arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Engine
+        run: |
+          cmake -S windows/Engine -B windows/Engine/build/${{ matrix.platform }} -A ${{ matrix.platform }} -T ClangCL
+          cmake --build windows/Engine/build/${{ matrix.platform }} --config Release
+      - name: Store package
+        run: |
+          $m = 'windows/App/Package.appxmanifest'
+          (Get-Content $m -Raw).Replace('Version="1.0.0.0" />', "Version=`"$env:VERSION.0`" />") | Set-Content $m
+          dotnet build windows/App/PFLabs.csproj -c Release -r ${{ matrix.rid }} -p:Platform=${{ matrix.platform }} -p:Version=$env:VERSION -p:Store=true "-p:AppxPackageDir=$pwd\out\"
+          Get-ChildItem out -Recurse -Filter *.msix | Format-Table FullName, Length
+          if (-not (Get-ChildItem out -Recurse -Filter *.msix)) { exit 1 }
+      - name: Install it and open it
+        if: matrix.platform == 'x64'
+        shell: pwsh
+        run: |
+          # Signed with a throwaway certificate here only, to prove the package installs and starts.
+          $msix = (Get-ChildItem out -Recurse -Filter *.msix | Select-Object -First 1).FullName
+          Copy-Item $msix test.msix
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=FA01EE82-7653-45C6-8374-6048126D1BDD' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath test.cer | Out-Null
+          Import-Certificate -FilePath test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint test.msix
+          Add-AppxPackage test.msix
+          Get-AppxPackage PhoneFuturistLabs.PFLabsbyPhoneFuturist | Format-List Name, Version, PackageFamilyName
+          Start-Process 'shell:AppsFolder\PhoneFuturistLabs.PFLabsbyPhoneFuturist_4qcet6nbd72gg!App'
+          Start-Sleep -Seconds 12
+          $p = Get-Process PFLabs -ErrorAction SilentlyContinue
+          if (-not $p -or $p.MainWindowHandle -eq 0) { throw 'The installed app did not open' }
+          Write-Host "Opened: $($p.MainWindowTitle)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pf-labs-store-${{ env.VERSION }}-${{ matrix.platform }}
+          path: out/**/*.msix
+          retention-days: 30

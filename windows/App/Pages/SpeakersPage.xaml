@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PFLabs.Pages.SpeakersPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollMode="Disabled">
+        <StackPanel Padding="32,22,32,28" Spacing="16">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Speakers" Style="{StaticResource PfTitle}" />
+                    <TextBlock x:Name="About" Style="{StaticResource PfQuiet}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <Button x:Name="FaultButton" Content="Something's wrong" Height="32" IsEnabled="False" Click="OnFault" />
+                    <Button x:Name="GoodButton" Content="Sounds right" Height="32" IsEnabled="False" Style="{StaticResource AccentButtonStyle}" Click="OnGood" />
+                </StackPanel>
+            </Grid>
+            <Border Style="{StaticResource PfCardStyle}" Padding="20,4">
+                <StackPanel>
+                    <Grid MinHeight="64" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Left side" Style="{StaticResource PfText}" /><TextBlock Text="A tone from the left speaker only" Style="{StaticResource PfSmall}" /></StackPanel>
+                        <Button Grid.Column="1" Content="Play left" Tag="left" Click="OnPlay" VerticalAlignment="Center" MinWidth="110" />
+                    </Grid>
+                    <Grid MinHeight="64" ColumnSpacing="16" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Right side" Style="{StaticResource PfText}" /><TextBlock Text="A tone from the right speaker only" Style="{StaticResource PfSmall}" /></StackPanel>
+                        <Button Grid.Column="1" Content="Play right" Tag="right" Click="OnPlay" VerticalAlignment="Center" MinWidth="110" />
+                    </Grid>
+                    <Grid MinHeight="64" ColumnSpacing="16" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center"><TextBlock Text="Low to high" Style="{StaticResource PfText}" /><TextBlock Text="Eight seconds, both sides. Listen for buzzing, rattling or silent gaps" Style="{StaticResource PfSmall}" /></StackPanel>
+                        <Button Grid.Column="1" Content="Play sweep" Tag="sweep" Click="OnPlay" VerticalAlignment="Center" MinWidth="110" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <TextBlock Text="Set the volume to about half first. The sounds are never louder than your own setting." Style="{StaticResource PfSmall}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

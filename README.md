@@ -1,8 +1,8 @@
 # PhoneFuturist
 
-Phone news, leaks and hardware analysis at [phonefuturist.com](https://phonefuturist.com), plus **PF Labs**, our Android app for testing your own phone.
+Phone news, leaks and hardware analysis at [phonefuturist.com](https://phonefuturist.com), plus **PF Labs**, our app for testing your own phone or PC.
 
-This repo holds both: the website and the app, sharing one Supabase database.
+This repo holds the website and both apps. The website and the Android app share one Supabase database.
 
 ## What's in here
 
@@ -12,6 +12,7 @@ This repo holds both: the website and the app, sharing one Supabase database.
 | `src/pages/studio/` | Studio, where the team writes, reviews and publishes stories |
 | `src/pages/api/labs/` | Endpoints the app posts benchmark results to |
 | `android/` | PF Labs, a native Kotlin + Jetpack Compose app ([details](docs/android-app.md)) |
+| `windows/` | PF Labs for Windows, a WinUI 3 app that shares the benchmark engine ([details](windows/README.md)) |
 | `supabase/migrations/` | Database schema, row-level security and functions, in order |
 | `wasm/` | The C source for the browser version of PF Bench |
 | `tests/` | Vitest tests for the site and API |

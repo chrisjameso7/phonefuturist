@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PFLabs.Pages.KeyboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:PFLabs.Controls">
+    <ScrollViewer HorizontalScrollMode="Disabled">
+        <StackPanel Padding="32,22,32,28" Spacing="16">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Keyboard" Style="{StaticResource PfTitle}" />
+                    <TextBlock x:Name="About" Style="{StaticResource PfQuiet}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <Button x:Name="FaultButton" Content="A key is faulty" Height="32" Click="OnFault" Visibility="Collapsed" />
+                    <Button x:Name="GoodButton" Content="Every key works" Height="32" Click="OnGood" Visibility="Collapsed" />
+                    <Button x:Name="StartButton" Style="{StaticResource AccentButtonStyle}" Height="32" Padding="14,0" Content="Start" Click="OnStart" />
+                </StackPanel>
+            </Grid>
+            <Border Style="{StaticResource PfCardStyle}" Padding="16">
+                <Viewbox Stretch="Uniform" MaxHeight="380" HorizontalAlignment="Center">
+                    <StackPanel x:Name="Board" Spacing="6" />
+                </Viewbox>
+            </Border>
+            <Border Style="{StaticResource PfCardStyle}" Padding="20,14">
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="Count" Style="{StaticResource PfText}" />
+                    <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="Press each key once and it turns blue. Skip any your keyboard doesn't have. Fn and the Windows key belong to Windows, so they can't be checked here." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
