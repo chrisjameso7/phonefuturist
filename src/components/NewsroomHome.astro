@@ -55,6 +55,11 @@ const hasScores = boards.some(b => b.rows.length > 0);
 ---
 <div class="nr-home">
   <nav class="nr-mobile-sections" aria-label="Sections">
+    <button type="button" class="nr-section-arrow nr-section-prev" aria-label="Show previous sections" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
     <div class="nr-section-track">
       <a href="/" aria-current="page">Top</a>
       <a href="/articles?section=news">News</a>
@@ -64,7 +69,7 @@ const hasScores = boards.some(b => b.rows.length > 0);
       <a href="/labs" class="nr-accent-link">PF Labs</a>
       <a href="/interactive-leaks">Interactive Leaks</a>
     </div>
-    <button type="button" class="nr-section-next" aria-label="Show more sections" hidden>
+    <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
@@ -163,25 +168,22 @@ const hasScores = boards.some(b => b.rows.length > 0);
 
 <script>
   const track = document.querySelector<HTMLElement>('.nr-section-track');
+  const prev = document.querySelector<HTMLButtonElement>('.nr-section-prev');
   const next = document.querySelector<HTMLButtonElement>('.nr-section-next');
-  if (track && next) {
+  if (track && prev && next) {
     const links = Array.from(track.querySelectorAll('a'));
     const update = () => {
-      const { left, right, width } = track.getBoundingClientRect();
-      if (!width) return;
-      // Keep edge fragments out of view without removing links from keyboard navigation.
-      const bounds = links.map(link => link.getBoundingClientRect());
-      bounds.forEach((rect, index) => {
-        links[index].classList.toggle('is-partial', rect.left < left - 1 || rect.right > right + 1);
-      });
-      next.hidden = track.scrollWidth <= track.clientWidth;
-      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+      if (!track.clientWidth) return;
+      // Include the space occupied by the arrows when checking whether all tabs fit.
+      const available = track.clientWidth + prev.offsetWidth + next.offsetWidth;
+      const overflow = track.scrollWidth > available;
+      const remaining = track.scrollWidth - track.clientWidth - track.scrollLeft;
+      prev.hidden = !overflow || track.scrollLeft <= 1;
+      next.hidden = !overflow;
+      next.disabled = remaining <= 1;
     };
-    next.addEventListener('click', () => {
-      const right = track.getBoundingClientRect().right;
-      const target = links.find(link => link.getBoundingClientRect().right > right + 1);
-      target?.scrollIntoView({ block: 'nearest', inline: 'start' });
-    });
+    prev.addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * .8 }));
+    next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * .8 }));
     track.addEventListener('scroll', update, { passive: true });
     const observer = new ResizeObserver(update);
     observer.observe(track);

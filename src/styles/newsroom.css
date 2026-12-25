@@ -171,18 +171,19 @@ article:hover .nr-pic img{transform:scale(1.03)}
    /* Stay below the 56px mobile masthead and its menu drawer. */
    position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:110;
    display:flex;align-items:center;margin:0 -3px 18px;padding:6px;overflow:hidden;
-   border:1px solid #ffffffc9;border-radius:999px;
-   background:linear-gradient(110deg,#ffffff12,#32dbff1a 55%,#479fff14),rgba(255,255,255,.78);
-   -webkit-backdrop-filter:blur(18px) saturate(160%);
-   backdrop-filter:blur(18px) saturate(160%);
-   box-shadow:0 5px 16px #04152c24,0 0 20px #20cfff22;
+   border:1px solid var(--pf-border);border-radius:999px;
+   background:var(--pf-surface);
+   background:color-mix(in srgb,var(--pf-surface) 90%,transparent);
+   -webkit-backdrop-filter:blur(18px);
+   backdrop-filter:blur(18px);
+   box-shadow:0 4px 14px rgb(0 0 0 / 14%);
  }
  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-   .nr-mobile-sections{background:#e5f6ff}
+   .nr-mobile-sections{background:var(--pf-surface)}
  }
  @media(prefers-reduced-transparency:reduce){
    .nr-mobile-sections{
-     background:#e5f6ff;
+     background:var(--pf-surface);
      -webkit-backdrop-filter:none;
      backdrop-filter:none;
    }
@@ -195,23 +196,18 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-section-track a{
    display:inline-flex;flex:none;align-items:center;justify-content:center;
    min-height:44px;padding:0 12px;scroll-snap-align:start;border-radius:999px;
-   color:#10243e;font:600 14px/1.2 var(--font-ui);text-decoration:none;
+   color:var(--pf-primary);font:600 14px/1.2 var(--font-ui);text-decoration:none;
  }
- .nr-section-track a[aria-current="page"]{
-   background:var(--nr-accent);color:white;box-shadow:0 0 10px #128fff66;
- }
- .nr-section-track a.nr-accent-link{color:#004b9c!important}
- .nr-section-track a.is-partial:not(:focus-visible){opacity:0;pointer-events:none}
- .nr-section-track a:focus-visible{outline:2px solid #10243e;outline-offset:-3px}
- .nr-mobile-sections .nr-section-next[hidden]{display:none!important}
- .nr-mobile-sections .nr-section-next:not([hidden]){
+ .nr-section-track a[aria-current="page"]{background:#075BCF;color:white}
+ .nr-section-track a:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+ .nr-mobile-sections .nr-section-arrow[hidden]{display:none!important}
+ .nr-mobile-sections .nr-section-arrow:not([hidden]){
    display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;
-   background:linear-gradient(90deg,transparent,#e1edff66 80%);color:#10243e;cursor:pointer;
+   background:transparent;color:var(--pf-primary);cursor:pointer;
  }
- .nr-mobile-sections .nr-section-next:disabled{visibility:hidden}
+ .nr-mobile-sections .nr-section-arrow:disabled{opacity:.35;cursor:default}
  @media(prefers-reduced-motion:no-preference){
    .nr-section-track{scroll-behavior:smooth}
-   .nr-section-track a{transition:opacity .12s ease}
  }
  .nr-pic-wide{aspect-ratio:16/10}
  .nr-lead h1{font-size:1.65rem!important;line-height:1.12!important}
