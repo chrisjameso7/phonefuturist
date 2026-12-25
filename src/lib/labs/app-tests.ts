@@ -1,5 +1,5 @@
 /**
- * PF Labs app: posting PF Bench Full, PF Volume and PF Camera results (PF Bench itself uses app-results.ts).
+ * PF Labs app: posting PF Bench real work ("full"), PF Volume and PF Camera results (the core of PF Bench uses app-results.ts).
  * Same trust model: no account needed, Play Integrity when configured, one row per install per
  * test version, a per-network rate limit in the database and medians on the board.
  */
@@ -112,7 +112,7 @@ export async function testNonce(s: TestSubmission) {
   return b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testCanonical(s))));
 }
 
-/** Board ranking: PF Bench Full by multi-core, PF Volume and PF Camera by their score. */
+/** Board ranking: real work by multi-core, PF Volume and PF Camera by their score. */
 export const boardScores = (s: TestSubmission) =>
   s.test === 'full' ? { a: s.scores.multiCore as number, b: s.scores.singleCore as number }
     : { a: s.scores.score as number, b: (s.test === 'camera' ? s.scores.speed : s.scores.stability) as number };

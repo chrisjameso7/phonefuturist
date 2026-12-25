@@ -23,7 +23,7 @@ object AppSettings {
         private set
     var themeMode by mutableStateOf(ThemeMode.System)
         private set
-    /** Post PF Bench, PF Bench Full and PF Volume results as soon as a run finishes. */
+    /** Post PF Bench and PF Volume results as soon as a run finishes. */
     var autoPost by mutableStateOf(true)
         private set
 

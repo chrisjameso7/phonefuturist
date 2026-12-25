@@ -121,7 +121,7 @@ class ResultPoster(private val context: Context) {
         }.getOrNull()
     }
 
-    /** Posts a PF Bench Full or PF Volume result. [scores] are in the order the website hashes them. */
+    /** Posts PF Bench real work or a PF Volume result. [scores] are in the order the website hashes them. */
     suspend fun postTest(test: String, version: String, timestamp: Long, scores: List<Pair<String, Int?>>, complete: Boolean, charging: Boolean): Outcome {
         val id = installId()
         val canonical = (listOf(test, version, id, timestamp.toString()) + scores.map { it.second?.toString() ?: "" }).joinToString("|")
@@ -141,7 +141,7 @@ class ResultPoster(private val context: Context) {
     }
 }
 
-/** A PF Bench Full or PF Volume board row: a = headline score, b = second score. */
+/** A PF Volume or PF Camera board row: a = headline score, b = second score. */
 data class TestBoardRow(val device: String, val modelCode: String?, val chip: String?, val runs: Int, val a: Int, val b: Int)
 
 suspend fun fetchTestBoard(test: String, form: String): Result<List<TestBoardRow>> = withContext(Dispatchers.IO) {

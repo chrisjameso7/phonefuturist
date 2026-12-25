@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Thermostat
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.DeviceThermostat
@@ -78,7 +77,6 @@ val cameraTools = listOf(
 )
 
 val testTools = listOf(
-    Tool("PF Bench Full", "Physics, text, 12 MP photos, maps", Icons.Rounded.Insights, Screen.Full),
     Tool("PF Volume", "Heavy GPU stress test", Icons.Rounded.Waves, Screen.Volume),
     Tool("Throttling test", "How much speed it keeps when hot", Icons.Rounded.Thermostat, Screen.Throttle),
     Tool("Thermal Intelligence", "When it slows and how fast it recovers", Icons.Rounded.DeviceThermostat, Screen.Thermal),

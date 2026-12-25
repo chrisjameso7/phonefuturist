@@ -18,6 +18,15 @@ enum class Stage(val label: String, val detail: String) {
     Gpu("GPU", "Compute shader, FP32"),
     Memory("Memory", "Bandwidth and latency"),
     Storage("Storage", "Sequential and random reads"),
+    RealWork("Real work", "Physics, text, maps, documents and photos");
+
+    companion object {
+        /** The short tests take about a minute; real work takes several, so the bar gives it most of the length. */
+        private const val CORE_SHARE = 0.2f
+        fun progress(stage: Stage, inStage: Float): Float =
+            if (stage == RealWork) CORE_SHARE + (1 - CORE_SHARE) * inStage
+            else CORE_SHARE * (stage.ordinal + inStage) / RealWork.ordinal
+    }
 }
 
 class InvalidRunException(message: String) : Exception(message)

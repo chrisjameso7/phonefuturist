@@ -58,7 +58,7 @@ fun LicencesScreen() {
                 )
             }
         }
-        item { SectionLabel("PF Bench Full photos", Modifier.padding(start = 4.dp)) }
+        item { SectionLabel("PF Bench photos", Modifier.padding(start = 4.dp)) }
         if (photos == null) item { Text("Not installed.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else items(photos.credits) { c ->
             Column(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.source))) }.padding(vertical = 4.dp)) {
@@ -66,7 +66,7 @@ fun LicencesScreen() {
                 androidx.compose.material3.Text("${c.author} · ${c.licence} · cropped and resized", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
         }
-        item { SectionLabel("PF Bench Full map data", Modifier.padding(start = 4.dp, top = 8.dp)) }
+        item { SectionLabel("PF Bench map data", Modifier.padding(start = 4.dp, top = 8.dp)) }
         item {
             if (map == null) Text("Not installed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else Column(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(map.copyrightUrl))) }.padding(vertical = 4.dp)) {
@@ -75,7 +75,7 @@ fun LicencesScreen() {
                 Text("Built from OpenStreetMap data and available under the same licence.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
-        item { SectionLabel("PF Bench Full Wikipedia articles", Modifier.padding(start = 4.dp, top = 8.dp)) }
+        item { SectionLabel("PF Bench Wikipedia articles", Modifier.padding(start = 4.dp, top = 8.dp)) }
         if (wiki == null) item { Text("Not installed.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else items(wiki.articles) { a ->
             Column(Modifier.fillMaxWidth().clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.url))) }.padding(vertical = 4.dp)) {

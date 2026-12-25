@@ -1,18 +1,9 @@
 package com.phonefuturist.labs.bench
 
 import android.app.ActivityManager
-import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -24,12 +15,12 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
- * PF Bench Full: heavier, real-world style tests. Physics and text/data run in the C++ engine
- * with checksums; the photo test decodes, edits and re-encodes 12 MP photos shipped in the
- * app's data pack (Play Asset Delivery, install-time).
+ * The real work at the end of PF Bench: heavier, real-world style tests. Physics and text/data run
+ * in the C++ engine with checksums; the photo test decodes, edits and re-encodes 12 MP photos
+ * shipped in the app's data pack (Play Asset Delivery, install-time).
  *
  * Scores: 2000 = the reference machine (a desktop-class core). Provisional until calibrated on
- * reference phones; not comparable with PF Bench (native-2) scores.
+ * reference phones; kept apart from the single-core and multi-core scores, which come from the core tests.
  */
 object FullScoring {
     const val VERSION = "pf-bench-full-3"
@@ -61,18 +52,36 @@ data class FullResult(
     val gpu: Int? = null,
     val gpuRenderer: String? = null,
     val durationS: Int,
-    val warnings: List<String>,
     val timestamp: Long = System.currentTimeMillis(),
     val charging: Boolean = false,
 ) {
     fun single(id: String) = tests.firstOrNull { it.id == id }?.single
-}
+    /** Every test ran, so it can go on the board. Debug builds have no test data. */
+    val complete: Boolean get() = !photosMissing && !wikiMissing && !mapMissing
 
-sealed interface FullState {
-    data object Idle : FullState
-    data class Running(val stage: String, val progress: Float) : FullState
-    data class Done(val result: FullResult) : FullState
-    data class Failed(val message: String) : FullState
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("version", version); put("singleCore", singleCore); put("multiCore", multiCore)
+        put("tests", org.json.JSONArray(tests.map { JSONObject().put("id", it.id).put("label", it.label).put("single", it.single).put("multi", it.multi).put("detail", it.detail) }))
+        put("threads", threads); put("photoWorkers", photoWorkers); put("photoSetId", photoSetId ?: JSONObject.NULL)
+        put("photosMissing", photosMissing); put("wikiMissing", wikiMissing); put("mapMissing", mapMissing)
+        put("gpu", gpu ?: JSONObject.NULL); put("gpuRenderer", gpuRenderer ?: JSONObject.NULL)
+        put("durationS", durationS); put("timestamp", timestamp); put("charging", charging)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): FullResult {
+            val t = o.getJSONArray("tests")
+            return FullResult(
+                version = o.getString("version"), singleCore = o.getInt("singleCore"), multiCore = o.getInt("multiCore"),
+                tests = (0 until t.length()).map { i -> t.getJSONObject(i).let { FullTestScore(it.getString("id"), it.getString("label"), it.getInt("single"), it.getInt("multi"), it.getString("detail")) } },
+                threads = o.getInt("threads"), photoWorkers = o.getInt("photoWorkers"),
+                photoSetId = if (o.isNull("photoSetId")) null else o.getString("photoSetId"),
+                photosMissing = o.getBoolean("photosMissing"), wikiMissing = o.getBoolean("wikiMissing"), mapMissing = o.getBoolean("mapMissing"),
+                gpu = if (o.isNull("gpu")) null else o.getInt("gpu"), gpuRenderer = if (o.isNull("gpuRenderer")) null else o.getString("gpuRenderer"),
+                durationS = o.getInt("durationS"), timestamp = o.getLong("timestamp"), charging = o.getBoolean("charging"),
+            )
+        }
+    }
 }
 
 class FullBenchRunner(private val context: Context) {
@@ -148,7 +157,7 @@ class FullBenchRunner(private val context: Context) {
         return fit.coerceIn(1, cores)
     }
 
-    fun run(warnings: List<String>, onStage: (String, Float) -> Unit, cancelled: () -> Boolean): FullResult {
+    fun run(onStage: (String, Float) -> Unit, cancelled: () -> Boolean): FullResult {
         fun check() { if (cancelled()) throw InterruptedException() }
         val t0 = System.currentTimeMillis()
         val cores = com.phonefuturist.labs.bench.CpuTopology.count()
@@ -318,72 +327,7 @@ class FullBenchRunner(private val context: Context) {
             gpu = gpu,
             gpuRenderer = gpuRenderer,
             durationS = ((System.currentTimeMillis() - t0) / 1000).toInt(),
-            warnings = warnings,
             charging = BenchRunner(context).charging(),
         )
-    }
-}
-
-class FullBenchViewModel(app: Application) : AndroidViewModel(app) {
-    private val runner = FullBenchRunner(app)
-    private val warn = BenchRunner(app)
-    private val _state = MutableStateFlow<FullState>(FullState.Idle)
-    val state: StateFlow<FullState> = _state
-    val photos: PhotoSet? = runner.photoSet()
-    private var job: Job? = null
-    @Volatile private var cancel = false
-
-    fun warnings(): List<String> = warn.warnings()
-
-    fun start() {
-        if (_state.value is FullState.Running) return
-        cancel = false
-        _state.value = FullState.Running("Starting", 0f)
-        job = viewModelScope.launch {
-            val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "PF Bench Full")
-            _state.value = try {
-                val r = withContext(Dispatchers.Default) {
-                    runner.run(warn.warnings(), onStage = { s, p ->
-                        flight.mark(s); _state.value = FullState.Running(s, p)
-                        com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench Full", s, p, "Full")
-                    }, cancelled = { cancel })
-                }
-                com.phonefuturist.labs.fingerprint.LabStore.saveFull(getApplication<Application>(), com.phonefuturist.labs.fingerprint.LabStore.Full(r.singleCore, r.multiCore, r.timestamp))
-                com.phonefuturist.labs.run.LiveRun.end("%,d single-core · %,d multi-core".format(r.singleCore, r.multiCore))
-                if (com.phonefuturist.labs.settings.AppSettings.autoPost) postResult(r)
-                FullState.Done(r)
-            } catch (e: InterruptedException) {
-                FullState.Idle
-            } catch (e: Throwable) {
-                FullState.Failed(e.message ?: "The test stopped unexpectedly.")
-            } finally {
-                flight.stop()
-                com.phonefuturist.labs.run.LiveRun.end()
-            }
-        }
-    }
-
-    fun stop() { cancel = true }
-    fun reset() { if (_state.value !is FullState.Running) { _state.value = FullState.Idle; _post.value = PostState.Idle } }
-
-    private val poster = ResultPoster(app)
-    private val _post = MutableStateFlow<PostState>(PostState.Idle)
-    val post: StateFlow<PostState> = _post
-
-    /** Posts the result to the PF Bench Full board (photo test needed for it to count). */
-    fun postResult(r: FullResult) {
-        if (_post.value == PostState.Posting) return
-        _post.value = PostState.Posting
-        viewModelScope.launch {
-            val outcome = poster.postTest(
-                "full", FullScoring.VERSION, r.timestamp,
-                listOf(
-                    "multiCore" to r.multiCore, "singleCore" to r.singleCore, "physics" to r.single("physics"), "text" to r.single("text"),
-                    "photo" to r.single("photo"), "wiki" to r.single("wiki"), "document" to r.single("document"), "map" to r.single("map"), "gpu" to r.gpu,
-                ),
-                complete = !r.photosMissing && !r.wikiMissing && !r.mapMissing, charging = r.charging,
-            )
-            _post.value = PostState.Done(outcome)
-        }
     }
 }

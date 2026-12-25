@@ -35,7 +35,7 @@ data class FlightMark(val t: Float, val label: String)
 
 data class Flight(
     val id: Long,                 // start time, ms
-    val test: String,             // "PF Bench", "PF Bench Full", "Throttling test", "PF Volume"
+    val test: String,             // "PF Bench", "Throttling test", "PF Volume"
     val durationS: Float,
     val clusterMaxMhz: List<Int?>,
     val samples: List<FlightSample>,

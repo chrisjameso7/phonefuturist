@@ -12,7 +12,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * PF Bench Full GPU photo test: the edit a photo app runs on the GPU. Each 12 MP photo is
+ * GPU photo test, part of real work: the edit a photo app runs on the GPU. Each 12 MP photo is
  * uploaded, then three times over: tone curve and saturation, a 25-tap separable blur and an
  * unsharp mask, all in OpenGL ES 3.0 fragment shaders at full resolution. Three textures are
  * reused (about 144 MB of GPU memory). The result is read back at quarter size and checked

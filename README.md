@@ -23,8 +23,7 @@ This repo holds the website and both apps. The website and the Android app share
 
 PF Labs runs the same tests on every Android phone and shows its working.
 
-- **PF Bench**: CPU single-core and multi-core, GPU, memory and storage
-- **PF Bench Full**: heavier real-world workloads (physics, photo editing, documents, maps)
+- **PF Bench**: CPU single-core and multi-core, GPU, memory and storage, then real work (physics, photo editing, documents, maps)
 - **Device Passport**: a dated health check of a phone that you can keep, compare or share as a signed report
 - **Inspector, Camera Lab, display and battery tools**
 

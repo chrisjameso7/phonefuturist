@@ -11,8 +11,7 @@ export const prerender = false;
 
 // Public view of the PF Labs app leaderboards: the same medians the app shows.
 const TESTS = {
-  bench: { name: 'PF Bench', columns: [['overall', 'Overall'], ['single_core', 'Single-core'], ['multi_core', 'Multi-core'], ['gpu', 'GPU']] },
-  full: { name: 'PF Bench Full', columns: [['score_a', 'Multi-core'], ['score_b', 'Single-core']] },
+  bench: { name: 'PF Bench', columns: [['overall', 'Overall'], ['single_core', 'Single-core'], ['multi_core', 'Multi-core'], ['gpu', 'GPU'], ['real_work', 'Real work']] },
   volume: { name: 'PF Volume', columns: [['score_a', 'Score'], ['score_b', 'Stability %']] },
   camera: { name: 'PF Camera', columns: [['score_a', 'Score'], ['score_b', 'Speed']] },
 } as const;
@@ -35,6 +34,12 @@ else {
     : await client.rpc('app_test_board', { p_test: test, p_version: APP_TESTS[test].version, p_form_factor: form, p_include_unverified: includeUnverified });
   if (error) failed = true;
   else rows = (data ?? []) as Row[];
+  if (test === 'bench' && rows.length) {
+    // The real-work half of PF Bench has its own table. Without it the column just shows a dash.
+    const { data: real } = await client.rpc('app_test_board', { p_test: 'full', p_version: APP_TESTS.full.version, p_form_factor: form, p_include_unverified: includeUnverified });
+    const byDevice = new Map(((real ?? []) as Row[]).map(r => [deviceKey(String(r.device_label)), r.score_a]));
+    rows = rows.map(r => ({ ...r, real_work: byDevice.get(deviceKey(String(r.device_label))) ?? null }));
+  }
 }
 const pages = new Set(((await loadPhones()) ?? []).filter(isPublic).map(p => p.slug));
 const columns = TESTS[test].columns;

@@ -31,7 +31,7 @@ const boards: Board[] = [];
 const client = labClient(Astro);
 if (client) {
   const unverified = (env as Record<string, unknown>).PLAY_INTEGRITY_REQUIRED !== 'true';
-  const load = async (name: string, test: 'bench' | 'full' | 'volume' | 'camera', key: string) => {
+  const load = async (name: string, test: 'bench' | 'volume' | 'camera', key: string) => {
     try {
       const { data, error } = test === 'bench'
         ? await client.rpc('app_benchmark_board', { p_version: APP_BENCHMARK_VERSION, p_form_factor: 'phone', p_include_unverified: unverified })
@@ -46,7 +46,6 @@ if (client) {
   };
   const results = await Promise.all([
     load('PF Bench · overall', 'bench', 'overall'),
-    load('PF Bench Full · multi-core', 'full', 'score_a'),
     load('PF Volume · GPU', 'volume', 'score_a'),
     load('PF Camera · speed and video', 'camera', 'score_a'),
   ]);
