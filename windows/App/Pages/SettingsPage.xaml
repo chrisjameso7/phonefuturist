@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PFLabs.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Padding="32,22,32,28" Spacing="16" MaxWidth="824" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource PfTitle}" />
+            <Border Style="{StaticResource PfCardStyle}" Padding="20,6">
+                <Grid MinHeight="52" ColumnSpacing="16" MinWidth="560">
+                    <TextBlock Text="Theme" Style="{StaticResource PfText}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="Theme" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="170" SelectionChanged="OnTheme" AutomationProperties.Name="Theme">
+                        <ComboBoxItem Content="Same as Windows" Tag="system" />
+                        <ComboBoxItem Content="Light" Tag="light" />
+                        <ComboBoxItem Content="Dark" Tag="dark" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource PfCardStyle}" Padding="20,6">
+                <StackPanel>
+                    <Grid MinHeight="60" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Your results" Style="{StaticResource PfText}" />
+                            <TextBlock x:Name="Saved" Style="{StaticResource PfSmall}" />
+                        </StackPanel>
+                        <Button x:Name="ExportButton" Grid.Column="1" Content="Export" VerticalAlignment="Center" Click="OnExport" />
+                    </Grid>
+                    <Grid MinHeight="60" ColumnSpacing="16" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="Delete every result" Style="{StaticResource PfText}" VerticalAlignment="Center" />
+                        <Button x:Name="DeleteButton" Grid.Column="1" Content="Delete all" VerticalAlignment="Center" Click="OnDelete" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource PfCardStyle}" Padding="20,14">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="PF Labs" Style="{StaticResource PfHeading}" />
+                    <TextBlock x:Name="About" Style="{StaticResource PfQuiet}" />
+                    <StackPanel Orientation="Horizontal" Margin="-11,4,0,4">
+                        <HyperlinkButton Content="phonefuturist.com" NavigateUri="https://phonefuturist.com" />
+                        <HyperlinkButton Content="Privacy" NavigateUri="https://phonefuturist.com/privacy" />
+                        <HyperlinkButton Content="Contact" NavigateUri="mailto:contact@phonefuturist.com" />
+                    </StackPanel>
+                    <TextBlock Text="© 2026 PhoneFuturist. All rights reserved." Style="{StaticResource PfSmall}" />
+                    <TextBlock Text="A Lumiere publication." Style="{StaticResource PfSmall}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

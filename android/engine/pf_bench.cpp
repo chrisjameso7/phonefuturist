@@ -16,6 +16,12 @@
 #include <fcntl.h>
 #include <sched.h>
 #include <unistd.h>
+#elif defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <malloc.h>
 #endif
 
 namespace pfbench {
@@ -198,6 +204,12 @@ bool pin_to_cpu(int cpu) {
   CPU_ZERO(&set);
   CPU_SET(cpu, &set);
   return sched_setaffinity(0, sizeof(set), &set) == 0;
+#elif defined(_WIN32)
+  // Windows numbers processors inside groups of up to 64; `cpu` is group * 64 + number.
+  GROUP_AFFINITY want{};
+  want.Group = (WORD)(cpu / 64);
+  want.Mask = (KAFFINITY)1 << (cpu % 64);
+  return SetThreadGroupAffinity(GetCurrentThread(), &want, nullptr) != 0;
 #else
   (void)cpu;
   return false;
@@ -299,6 +311,55 @@ bool storage_test(const char *path, uint32_t megabytes, StorageResult *out) {
   double rand_ms = now_ms() - t0;
   close(fd);
   unlink(path);
+
+  out->seq_write_mbps = megabytes / (write_ms / 1000.0);
+  out->seq_read_mbps = megabytes / (read_ms / 1000.0);
+  out->rand_read_iops = ops / (rand_ms / 1000.0);
+  out->direct_io = direct;
+  return true;
+#elif defined(_WIN32)
+  // The same three steps as above. FILE_FLAG_NO_BUFFERING is Windows' way past the file cache.
+  const DWORD block = 1 << 20, small = 4096;
+  std::unique_ptr<uint8_t, decltype(&_aligned_free)> buf((uint8_t *)_aligned_malloc(block, 4096), &_aligned_free);
+  if (!buf) return false;
+  Xs r{2026};
+  for (size_t i = 0; i < block; i += 4) { uint32_t v = r.next(); std::memcpy(buf.get() + i, &v, 4); }
+
+  int len = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
+  if (len <= 0) return false;
+  std::vector<wchar_t> wide(len);
+  MultiByteToWideChar(CP_UTF8, 0, path, -1, wide.data(), len);
+  bool direct = true;
+  const DWORD flags = FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE;
+  HANDLE f = CreateFileW(wide.data(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, flags | FILE_FLAG_NO_BUFFERING, nullptr);
+  if (f == INVALID_HANDLE_VALUE) { direct = false; f = CreateFileW(wide.data(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, flags, nullptr); }
+  if (f == INVALID_HANDLE_VALUE) return false;
+
+  DWORD moved = 0;
+  double t0 = now_ms();
+  for (uint32_t i = 0; i < megabytes; i++) {
+    buf.get()[0] = (uint8_t)i;
+    if (!WriteFile(f, buf.get(), block, &moved, nullptr) || moved != block) { CloseHandle(f); return false; }
+  }
+  FlushFileBuffers(f);
+  double write_ms = now_ms() - t0;
+
+  LARGE_INTEGER at{};
+  SetFilePointerEx(f, at, nullptr, FILE_BEGIN);
+  t0 = now_ms();
+  for (uint32_t i = 0; i < megabytes; i++)
+    if (!ReadFile(f, buf.get(), block, &moved, nullptr) || moved != block) { CloseHandle(f); return false; }
+  double read_ms = now_ms() - t0;
+
+  const uint64_t blocks4k = (uint64_t)megabytes * block / small;
+  const int ops = 4000;
+  t0 = now_ms();
+  for (int i = 0; i < ops; i++) {
+    at.QuadPart = (LONGLONG)((((uint64_t)r.next() << 20) ^ r.next()) % blocks4k) * small;
+    if (!SetFilePointerEx(f, at, nullptr, FILE_BEGIN) || !ReadFile(f, buf.get(), small, &moved, nullptr) || moved != small) { CloseHandle(f); return false; }
+  }
+  double rand_ms = now_ms() - t0;
+  CloseHandle(f);  // also deletes the file
 
   out->seq_write_mbps = megabytes / (write_ms / 1000.0);
   out->seq_read_mbps = megabytes / (read_ms / 1000.0);

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="PFLabs.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- One accent: PF blue. Windows picks these shades for buttons, links and focus. -->
+            <Color x:Key="SystemAccentColor">#128FFF</Color>
+            <Color x:Key="SystemAccentColorLight1">#128FFF</Color>
+            <Color x:Key="SystemAccentColorLight2">#128FFF</Color>
+            <Color x:Key="SystemAccentColorLight3">#4AA8FF</Color>
+            <Color x:Key="SystemAccentColorDark1">#075BCF</Color>
+            <Color x:Key="SystemAccentColorDark2">#075BCF</Color>
+            <Color x:Key="SystemAccentColorDark3">#064BAB</Color>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

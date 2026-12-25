@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="PFLabs.Controls.Graph"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border BorderBrush="{ThemeResource PfLine}" BorderThickness="1" CornerRadius="4">
+        <Canvas x:Name="Area" SizeChanged="OnSize">
+            <Path x:Name="Lines" Stroke="{ThemeResource PfLine}" StrokeThickness="1" />
+            <Polygon x:Name="Under" Fill="{ThemeResource PfFill}" />
+            <Polyline x:Name="Line" Stroke="{ThemeResource PfBlue}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+        </Canvas>
+    </Border>
+</UserControl>
