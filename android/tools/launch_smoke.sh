@@ -16,6 +16,9 @@ check() {
   else echo "ok: $1"; fi
   adb logcat -c
 }
+# Scrolls down by half a screen, whatever size the emulator is.
+size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*'); W=${size%x*}; H=${size#*x}
+swipe_up() { adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 2 / 10)) 300; }
 screen_text() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sort -u; }
 adb logcat -c
 for loc in en es ar ja; do
@@ -54,7 +57,7 @@ adb shell cmd uimode night yes; sleep 2
 relaunch() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5; }
 open_screen() { adb shell am start -n $PKG/.MainActivity -e pf.screen "$1" >/dev/null; sleep 3; }
 relaunch; shot 01-home
-adb shell input swipe 540 1600 540 600 300; sleep 1; shot 02-home-scrolled
+swipe_up; sleep 1; shot 02-home-scrolled
 open_screen Volume; shot 03-volume
 # Run the PF Volume scene for a few seconds to prove the shader compiles and draws.
 adb logcat -c
@@ -78,20 +81,20 @@ relaunch; open_screen CameraLab; shot 14-camera-lab
 relaunch; open_screen CameraSpecs; shot 15-camera-specs
 # Camera score: the whole run, on a camera that may be too dark or fixed focus; it must finish either way.
 relaunch; open_screen CameraScore; shot 14b-camera-score-start
-for i in 1 2 3; do tap_text "Start" && break; adb shell input swipe 540 1500 540 1100 300; sleep 1; done
+for i in 1 2 3; do tap_text "Start" && break; swipe_up; sleep 1; done
 for i in $(seq 1 40); do sleep 6; screen_text | grep -q 'text="Camera start-up"\|stopped' && break; done; echo "camera score took $i checks"
 shot 14c-camera-score; screen_text | head -40
 if screen_text | grep -q 'text="Camera start-up"'; then echo "ok: camera score finished"; else echo "::warning::Camera score didn't finish on the emulator"; fi
 read -r W H <<< "$(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /')"
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot 14d-camera-score-more
 relaunch; open_screen CameraSpeed
-adb shell input swipe 540 1600 540 700 300; sleep 1
+swipe_up; sleep 1
 if tap_text "Run speed test"; then sleep 75; shot 16-camera-speed; fi
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraVideo; sleep 5
-adb shell input swipe 540 1600 540 900 300; sleep 1
+swipe_up; sleep 1
 shot 17a-camera-video-before
-for i in 1 2 3 4; do tap_text "Record 10 seconds" && { sleep 30; break; }; adb shell input swipe 540 1500 540 1100 300; sleep 1; done
+for i in 1 2 3 4; do tap_text "Record 10 seconds" && { sleep 30; break; }; swipe_up; sleep 1; done
 shot 17-camera-video
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
@@ -105,7 +108,7 @@ adb shell am start -n $PKG/.MainActivity --ez pf.sharecard true >/dev/null; slee
 adb pull /sdcard/Android/data/$PKG/files/sharecard.png /tmp/shots/21-sharecard.png >/dev/null 2>&1 || echo "::error::share card not drawn"
 relaunch; open_screen Passport; sleep 2; shot 20a-passport-empty
 if tap_text "Run a check"; then sleep 25; shot 20b-passport; tap_text "Run a new check" && sleep 25
-  adb shell input swipe 540 1700 540 500 300; sleep 1; shot 20c-passport-compare
+  swipe_up; sleep 1; shot 20c-passport-compare
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 else echo "::error::Passport has no Run a check button"; fail=1; fi
 if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::Camera Lab crashed"; adb logcat -d -b crash; fail=1; fi
@@ -128,7 +131,7 @@ if tap_text "Run PF Bench"; then
   shot 13-bench-result
   if [ $finished = 1 ]; then
     found=0
-    for i in $(seq 1 6); do adb shell input swipe 540 1700 540 700 300; sleep 1; t=$(screen_text); if echo "$t" | grep -q 'Game physics'; then found=1; echo "ok: PF Bench finished with real work"; echo "$t" | head -40; shot 13b-bench-real-result; break; fi; done
+    for i in $(seq 1 6); do swipe_up; sleep 1; t=$(screen_text); if echo "$t" | grep -q 'Game physics'; then found=1; echo "ok: PF Bench finished with real work"; echo "$t" | head -40; shot 13b-bench-real-result; break; fi; done
     if [ $found = 0 ]; then echo "::error::PF Bench result has no real work"; screen_text | head -40; fail=1; fi
   elif [ $fail = 0 ]; then echo "::error::PF Bench didn't finish in 15 minutes"; screen_text | head -40; fail=1; fi
 else echo "::error::Run PF Bench button not found"; fail=1; fi
