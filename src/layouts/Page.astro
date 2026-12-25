@@ -1,6 +1,8 @@
 ---
 import SiteFooter from '../components/SiteFooter.astro';
 import MobileMenu from '../components/MobileMenu.astro';
+import FestiveLights from '../components/FestiveLights.astro';
+import { festiveGreeting, isFestive } from '../lib/festive';
 import {ADSENSE_CLIENT,canShowAds} from '../lib/advertising';
 import '../styles/global.css';
 import '../styles/observatory.css';
@@ -197,7 +199,7 @@ if(Astro.csp){
                 <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
                 <span class="brand-word">PhoneFuturist</span>
               </a>
-              <p class="nr-tagline">Technology, examined critically.</p>
+              <p class="nr-tagline">{festiveGreeting(now) ?? 'Technology, examined critically.'}</p>
             </div>
             <div class="nr-wrap">
               <nav class="nr-sections" aria-label="Sections">
@@ -209,6 +211,7 @@ if(Astro.csp){
               </nav>
             </div>
           </header>
+          {!privatePage && isFestive(now) && <FestiveLights />}
         </>
       )
     }
