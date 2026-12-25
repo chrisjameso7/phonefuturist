@@ -5,7 +5,7 @@
  const h=location.hash;
  if(location.pathname!=='/auth/reset'&&(/[#&]type=recovery(&|$)/.test(h)||/[#&]error_code=otp_expired/.test(h)))location.replace('/auth/reset'+h);
 })();
-/* Resolve appearance before first paint; keep both selectors in sync. */
+/* Resolve appearance before first paint and keep the theme controls in sync. */
 (() => {
  const root=document.documentElement,key='phonefuturist-theme';
  const valid=value=>['dark','light','system'].includes(value);
@@ -15,7 +15,10 @@
  function apply() {
   root.dataset.themePreference=preference;
   root.dataset.theme=preference==='system'?(media?.matches?'light':'dark'):preference;
-  document.querySelectorAll('[data-appearance]').forEach(control=>{control.value=preference;});
+  document.querySelectorAll('[data-appearance]').forEach(control=>{
+   if(control.type==='radio')control.checked=control.value===preference;
+   else control.value=preference;
+  });
   window.dispatchEvent(new Event('pf:theme-change'));
  }
  apply();
