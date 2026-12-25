@@ -108,23 +108,28 @@ if tap_text "Run a check"; then sleep 25; shot 20b-passport; tap_text "Run a new
 else echo "::error::Passport has no Run a check button"; fail=1; fi
 if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::Camera Lab crashed"; adb logcat -d -b crash; fail=1; fi
 
-# Run PF Bench Full once (debug build: no data pack, so the engine and document tests run).
-relaunch; open_screen Full
-adb shell input swipe 540 1600 540 700 300; sleep 1
-if tap_text "Run PF Bench Full"; then
-  adb logcat -c
-  for i in $(seq 1 40); do
+# Run PF Bench once, real work included (debug build: no data pack, so the engine and document tests run).
+relaunch; tap_text "Bench"; sleep 2
+if tap_text "Run PF Bench"; then
+  adb logcat -c; seen=0; finished=0
+  for i in $(seq 1 60); do
     sleep 15
-    if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::PF Bench Full crashed"; adb logcat -d -b crash; fail=1; break; fi
+    if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::PF Bench crashed"; adb logcat -d -b crash; fail=1; break; fi
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     ui=$(adb shell cat /sdcard/ui.xml)
     if echo "$ui" | grep -q 'text="Try again'; then
-      echo "::error::PF Bench Full failed:"; echo "$ui" | grep -o 'text="[^"]*"' | head -20; fail=1; break
+      echo "::error::PF Bench failed:"; echo "$ui" | grep -o 'text="[^"]*"' | head -20; fail=1; break
     fi
-    if echo "$ui" | grep -q 'Single-core\|SINGLE-CORE'; then echo "ok: PF Bench Full finished"; echo "$ui" | grep -o 'text="[^"]*"' | head -40; break; fi
+    if [ $seen = 0 ] && echo "$ui" | grep -q 'text="Finish now'; then seen=1; echo "ok: core scores shown during real work"; shot 13a-bench-real-work; fi
+    if echo "$ui" | grep -q 'text="Share\|text="Post result\|text="LEADERBOARD\|text="Leaderboard"' && ! echo "$ui" | grep -q 'text="Finish\|text="Cancel'; then finished=1; break; fi
   done
-  shot 13-full-result
-fi
+  shot 13-bench-result
+  if [ $finished = 1 ]; then
+    found=0
+    for i in $(seq 1 6); do adb shell input swipe 540 1700 540 700 300; sleep 1; t=$(screen_text); if echo "$t" | grep -q 'Game physics'; then found=1; echo "ok: PF Bench finished with real work"; echo "$t" | head -40; shot 13b-bench-real-result; break; fi; done
+    if [ $found = 0 ]; then echo "::error::PF Bench result has no real work"; screen_text | head -40; fail=1; fi
+  elif [ $fail = 0 ]; then echo "::error::PF Bench didn't finish in 15 minutes"; screen_text | head -40; fail=1; fi
+else echo "::error::Run PF Bench button not found"; fail=1; fi
 # Small JPEGs in the log, for review where artifacts can't be downloaded.
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)

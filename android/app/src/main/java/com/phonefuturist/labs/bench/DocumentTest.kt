@@ -11,7 +11,7 @@ import android.text.TextPaint
 import java.io.ByteArrayOutputStream
 
 /**
- * PF Bench Full document test: what a reader or office app does with a long article. Lays the
+ * Document test, part of real work: what a reader or office app does with a long article. Lays the
  * text out on A4 pages (line breaking, hyphenation, justification) in the bundled Inter font,
  * draws every page at 150 dpi, and exports the document as a PDF. Pages are checked for ink so
  * a broken renderer can't post a fast time.

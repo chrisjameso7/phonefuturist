@@ -16,7 +16,7 @@ object NativeEngine {
     /** [write MB/s, read MB/s, random 4K read IOPS, 1.0 if direct I/O], or null on failure. */
     external fun storage(path: String, megabytes: Int): DoubleArray?
 
-    // PF Bench Full. Tests: 0 = physics, 1 = text and data.
+    // Real work. Tests: 0 = physics, 1 = text and data.
     /** One run on this thread in ms; negative when the checksum was wrong. */
     external fun fullSingle(test: Int): Double
     /** [threads] copies at once; wall ms, negative when any checksum was wrong. */

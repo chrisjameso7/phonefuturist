@@ -14,7 +14,7 @@ export const MIN_RUNS = 3;
 
 export const PHONE_TESTS = {
   bench: { name: 'PF Bench', main: 'Overall', about: 'Processor, graphics and memory speed.' },
-  full: { name: 'PF Bench Full', main: 'Multi-core', about: 'Real work: physics, text and data, photo editing.' },
+  full: { name: 'Real work', main: 'Multi-core', about: 'The second half of PF Bench: physics, text and data, maps, documents and photo editing.' },
   volume: { name: 'PF Volume', main: 'Score', about: 'Graphics speed in a ray-traced scene.' },
   camera: { name: 'PF Camera', main: 'Score', about: 'Camera and video speed. Not photo quality.' },
 } as const;

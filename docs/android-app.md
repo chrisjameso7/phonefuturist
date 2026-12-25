@@ -40,9 +40,14 @@ Setup: in Supabase → Authentication → URL Configuration, the redirect allow 
 
 Account deletion (required by Google Play): in the app under Account, and on the web at `/account/delete`. Both call `delete_my_account()`, which refuses staff accounts and accounts with published work.
 
-## PF Bench Full (pf-bench-full-1)
+## Real work in PF Bench (pf-bench-full-3)
 
-Heavier, real-world style tests, opened from Home or Labs:
+PF Bench and PF Bench Full used to be two tests. Now one run does both: the core tests first (about a
+minute, scored exactly as before), then real work (about five more). The core result is saved before real
+work starts, so stopping early or a failure there never loses it. Real work has its own scores and is
+posted to its own table (`test: "full"`), shown as a column on the PF Bench board.
+
+The tests:
 
 - **Game physics** (C++): 3,000 discs with gravity, grid broad phase and collisions, 900 steps.
 - **Text and data** (C++): a 12 MB English-like corpus; word counts in a hash table, phrase search,

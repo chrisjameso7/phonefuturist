@@ -42,6 +42,10 @@ data class BenchResult(
     val powerSaver: Boolean = false,
     /** How much the measured single-core runs disagreed: 0.05 = 5%. Over 0.15 the run is flagged unsteady. */
     val singleSpread: Double? = null,
+    /** The real-work tests that finish the run. Null for runs stopped before them and for older results. */
+    val real: FullResult? = null,
+    /** Why [real] is missing when it should be there. */
+    val realSkipped: String? = null,
 ) {
     val unsteady: Boolean get() = (singleSpread ?: 0.0) > 0.15
 
@@ -58,6 +62,7 @@ data class BenchResult(
         put("startTempC", startTempC ?: JSONObject.NULL); put("endTempC", endTempC ?: JSONObject.NULL)
         put("thermalStart", thermalStart ?: JSONObject.NULL); put("thermalEnd", thermalEnd ?: JSONObject.NULL)
         put("charging", charging); put("durationS", durationS)
+        put("real", real?.toJson() ?: JSONObject.NULL); put("realSkipped", realSkipped ?: JSONObject.NULL)
         put("scaling", scaling ?: JSONObject.NULL); put("powerSaver", powerSaver)
         put("singleSpread", singleSpread ?: JSONObject.NULL)
     }.toString()
@@ -86,6 +91,8 @@ data class BenchResult(
                 scaling = if (has("scaling")) dblOrNull("scaling") else null,
                 powerSaver = optBoolean("powerSaver", false),
                 singleSpread = if (has("singleSpread")) dblOrNull("singleSpread") else null,
+                real = if (has("real") && !isNull("real")) runCatching { FullResult.fromJson(getJSONObject("real")) }.getOrNull() else null,
+                realSkipped = if (has("realSkipped")) strOrNull("realSkipped") else null,
             )
         }
     }

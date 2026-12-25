@@ -36,7 +36,7 @@ import java.util.Date
 data class ShareScore(val label: String, val value: Int)
 
 data class ShareSpec(
-    val test: String,            // "PF Bench", "PF Bench Full", "PF Volume"
+    val test: String,            // "PF Bench", "PF Volume"
     val device: String,
     val chip: String?,
     val system: String? = null,  // kept for the share text; the sheet uses [info]

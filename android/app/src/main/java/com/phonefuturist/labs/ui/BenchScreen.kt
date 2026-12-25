@@ -5,6 +5,7 @@ import com.phonefuturist.labs.share.ShareSpec
 import com.phonefuturist.labs.share.ShareScore
 
 import com.phonefuturist.labs.i18n.I18n
+import com.phonefuturist.labs.i18n.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +92,10 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     val done = state as? BenchState.Done
     // Back from a result returns to the runs list before leaving PF Bench.
     androidx.activity.compose.BackHandler(enabled = done != null) { vm.reset() }
-    val donePost = savedPost("bench:${done?.result?.timestamp ?: 0}")
+    val corePost = savedPost("bench:${done?.result?.timestamp ?: 0}")
+    val realPost = savedPost("full:${done?.result?.timestamp ?: 0}")
+    // A run isn't fully posted until its real work is too.
+    val donePost = if (done?.result?.real?.complete == true && realPost == PostState.Idle) PostState.Idle else corePost
 
     if (large) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -119,7 +124,7 @@ private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrang
             warnings.forEach { w ->
                 Text("• $w", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Text("About a minute.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text("About 6 minutes. Your scores come in the first minute, then real work like photos, maps and documents.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("Unplug, close other apps and start above 20% battery.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
         }
@@ -152,13 +157,19 @@ private fun StagesCard(running: BenchState.Running?) {
 
 @Composable
 private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val total = (s.stage.ordinal + s.progress) / Stage.entries.size
+    val total = Stage.progress(s.stage, s.progress)
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Running · ${s.stage.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(s.step ?: "Running · ${s.stage.label}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            s.scores?.let { r ->
+                ReadingRow("CPU single-core", Reading.Available(r.singleCore), { "%,d".format(it) }, divider = false)
+                ReadingRow("CPU multi-core", Reading.Available(r.multiCore), { "%,d".format(it) })
+            }
             LinearProgressIndicator(progress = { total }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape))
             Text("You can leave the app. The test keeps running.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            OutlinedButton(onClick = onCancel, enabled = !s.stopping, modifier = Modifier.fillMaxWidth()) {
+                Text(if (s.stopping) "Finishing…" else if (s.scores != null) "Finish now, keep the scores" else "Cancel")
+            }
         }
     }
     StagesCard(s)
@@ -222,6 +233,7 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             Button(onClick = onRunAgain, modifier = Modifier.weight(1f).height(48.dp)) { Text("Run again") }
         }
     }
+    realWorkItems(r)
     item { SystemInfoSections(rememberSystemInfo()) }
     item {
         DetailGroup("CPU") {
@@ -270,6 +282,47 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             )
         }
     }
+}
+
+/** What the phone does with real work: each test on one core and on every core. */
+private fun LazyListScope.realWorkItems(r: BenchResult) {
+    val real = r.real
+    if (real == null) {
+        r.realSkipped?.let { why -> item { DetailGroup("Real work") { Text(why, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) } } }
+        return
+    }
+    item {
+        DetailGroup("Real work") {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Text("Test", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("One core", Modifier.weight(0.5f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("All cores", Modifier.weight(0.5f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            real.tests.forEach { t ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    RealWorkRow(t.label, t.single, if (t.id == "gpu") null else t.multi)
+                    Text(t.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Column(Modifier.padding(vertical = 12.dp)) { RealWorkRow("All CPU tests", real.singleCore, real.multiCore) }
+            Text(
+                buildString {
+                    append(tr("Took {0} min {1} s. ", real.durationS / 60, real.durationS % 60))
+                    if (!real.complete) append(I18n.t("The photo, GPU, Wikipedia and navigation tests need the Play Store version."))
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RealWorkRow(label: String, one: Int, every: Int?) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+    Text("%,d".format(one), Modifier.weight(if (every == null) 1f else 0.5f), style = Mono.copy(fontSize = 16.sp))
+    if (every != null) Text("%,d".format(every), Modifier.weight(0.5f), style = Mono.copy(fontSize = 16.sp))
 }
 
 @Composable
@@ -378,6 +431,7 @@ private fun benchShareSpec(r: BenchResult, info: com.phonefuturist.labs.device.S
 private fun benchRunRows(r: BenchResult): List<Pair<String, String>> = listOfNotNull(
     "Duration" to String.format(java.util.Locale.US, "%.0f s", r.durationS),
     "Threads" to "${r.threads}",
+    r.real?.let { "Real work, one core / all cores" to "%,d / %,d".format(it.singleCore, it.multiCore) },
     r.gpuName?.let { "GPU" to listOfNotNull(it, r.gpuApi).joinToString(" · ") },
     "Memory bandwidth" to String.format(java.util.Locale.US, "%.1f GB/s", r.memoryGbps),
     r.storageReadMbps?.let { rd -> "Storage read / write" to String.format(java.util.Locale.US, "%.0f / %.0f MB/s", rd, r.storageWriteMbps ?: 0.0) },

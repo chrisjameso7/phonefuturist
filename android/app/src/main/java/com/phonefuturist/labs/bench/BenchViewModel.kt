@@ -17,7 +17,8 @@ import kotlinx.coroutines.withContext
 
 sealed interface BenchState {
     data object Ready : BenchState
-    data class Running(val stage: Stage, val progress: Float) : BenchState
+    /** [scores] are the finished single-core and multi-core tests, shown while real work runs. */
+    data class Running(val stage: Stage, val progress: Float, val step: String? = null, val scores: BenchResult? = null, val stopping: Boolean = false) : BenchState
     data class Done(val result: BenchResult) : BenchState
     data class Failed(val message: String) : BenchState
 }
@@ -37,7 +38,21 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         if (_posts.value[result.timestamp] == PostState.Posting) return
         _posts.value = _posts.value + (result.timestamp to PostState.Posting)
         viewModelScope.launch {
-            val outcome = ResultPoster(getApplication()).post(result)
+            val poster = ResultPoster(getApplication())
+            var outcome = poster.post(result)
+            // Real work has its own table on the server, so it goes up as a second post. Only its failure is worth a word.
+            val real = result.real
+            if (outcome is ResultPoster.Outcome.Posted && real != null && real.complete) {
+                val second = poster.postTest(
+                    "full", real.version, real.timestamp,
+                    listOf(
+                        "multiCore" to real.multiCore, "singleCore" to real.singleCore, "physics" to real.single("physics"), "text" to real.single("text"),
+                        "photo" to real.single("photo"), "wiki" to real.single("wiki"), "document" to real.single("document"), "map" to real.single("map"), "gpu" to real.gpu,
+                    ),
+                    complete = true, charging = real.charging,
+                )
+                if (second is ResultPoster.Outcome.Refused) outcome = second
+            }
             _posts.value = _posts.value + (result.timestamp to PostState.Done(outcome))
         }
     }
@@ -49,24 +64,29 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         dao.all().map { runs -> runs.map { it.result } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var job: Job? = null
+    @Volatile private var finishNow = false
 
     fun start() {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
+            finishNow = false
             _state.value = BenchState.Running(Stage.SingleCore, 0f)
             val flight = com.phonefuturist.labs.flight.FlightRecorder.start(getApplication<Application>(), "PF Bench")
             try {
-                val result = withContext(Dispatchers.Default) {
+                val core = withContext(Dispatchers.Default) {
                     val scope = this
                     BenchRunner(getApplication()).run(
                         onStage = { s, p ->
                             flight.mark(s.label); _state.value = BenchState.Running(s, p)
-                            com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench", s.label, (s.ordinal + p) / Stage.entries.size, "Bench")
+                            com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench", s.label, Stage.progress(s, p), "Bench")
                         },
                         cancelled = { !scope.isActive },
                     )
                 }
-                dao.insert(BenchRun.of(result))
+                // Saved before real work starts, so these scores survive whatever happens next.
+                dao.insert(BenchRun.of(core))
+                val result = realWork(core) { flight.mark(it) }
+                dao.update(result.timestamp, result.toJson())
                 _state.value = BenchState.Done(result)
                 com.phonefuturist.labs.run.LiveRun.end("%,d single-core · %,d multi-core".format(result.singleCore, result.multiCore))
                 if (com.phonefuturist.labs.settings.AppSettings.autoPost) post(result)
@@ -86,7 +106,35 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cancel() { job?.cancel(); _state.value = BenchState.Ready }
+    /** Runs the real-work tests after the core ones. Stopping or failing here keeps [core]. */
+    private suspend fun realWork(core: BenchResult, mark: (String) -> Unit): BenchResult = withContext(Dispatchers.Default) {
+        val scope = this
+        _state.value = BenchState.Running(Stage.RealWork, 0f, scores = core)
+        try {
+            val real = FullBenchRunner(getApplication()).run(
+                onStage = { step, p ->
+                    mark(step)
+                    _state.value = BenchState.Running(Stage.RealWork, p, step, core, finishNow)
+                    com.phonefuturist.labs.run.LiveRun.update(getApplication(), "PF Bench", step, Stage.progress(Stage.RealWork, p), "Bench")
+                },
+                cancelled = { finishNow || !scope.isActive },
+            )
+            core.copy(real = real.copy(timestamp = core.timestamp, charging = real.charging || core.charging))
+        } catch (e: InterruptedException) {
+            core.copy(realSkipped = "Stopped before real work finished.")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            core.copy(realSkipped = e.message ?: "The test stopped unexpectedly.")
+        }
+    }
+
+    /** During real work this ends the run and keeps its scores; before that there is nothing to keep. */
+    fun cancel() {
+        val s = _state.value
+        if (s is BenchState.Running && s.stage == Stage.RealWork) { finishNow = true; _state.value = s.copy(stopping = true) }
+        else { job?.cancel(); _state.value = BenchState.Ready }
+    }
     fun show(result: BenchResult) { if (job?.isActive != true) _state.value = BenchState.Done(result) }
     fun reset() { if (job?.isActive != true) _state.value = BenchState.Ready }
 }
