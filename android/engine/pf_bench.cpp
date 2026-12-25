@@ -319,7 +319,7 @@ bool storage_test(const char *path, uint32_t megabytes, StorageResult *out) {
   return true;
 #elif defined(_WIN32)
   // The same three steps as above. FILE_FLAG_NO_BUFFERING is Windows' way past the file cache.
-  const DWORD block = 1 << 20, small = 4096;
+  const DWORD block = 1 << 20, page = 4096;
   std::unique_ptr<uint8_t, decltype(&_aligned_free)> buf((uint8_t *)_aligned_malloc(block, 4096), &_aligned_free);
   if (!buf) return false;
   Xs r{2026};
@@ -351,12 +351,12 @@ bool storage_test(const char *path, uint32_t megabytes, StorageResult *out) {
     if (!ReadFile(f, buf.get(), block, &moved, nullptr) || moved != block) { CloseHandle(f); return false; }
   double read_ms = now_ms() - t0;
 
-  const uint64_t blocks4k = (uint64_t)megabytes * block / small;
+  const uint64_t blocks4k = (uint64_t)megabytes * block / page;
   const int ops = 4000;
   t0 = now_ms();
   for (int i = 0; i < ops; i++) {
-    at.QuadPart = (LONGLONG)((((uint64_t)r.next() << 20) ^ r.next()) % blocks4k) * small;
-    if (!SetFilePointerEx(f, at, nullptr, FILE_BEGIN) || !ReadFile(f, buf.get(), small, &moved, nullptr) || moved != small) { CloseHandle(f); return false; }
+    at.QuadPart = (LONGLONG)((((uint64_t)r.next() << 20) ^ r.next()) % blocks4k) * page;
+    if (!SetFilePointerEx(f, at, nullptr, FILE_BEGIN) || !ReadFile(f, buf.get(), page, &moved, nullptr) || moved != page) { CloseHandle(f); return false; }
   }
   double rand_ms = now_ms() - t0;
   CloseHandle(f);  // also deletes the file
