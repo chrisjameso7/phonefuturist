@@ -1,0 +1,67 @@
+---
+// A string of Christmas lights hung from the bottom edge of the header. Decoration only: it takes no
+// clicks and screen readers skip it. One wide drawing, centred, so every screen sees whole swags.
+const SPAN = 220, SWAGS = 14, SAG = 26, BULBS = 6;
+const WIDTH = SPAN * SWAGS;
+const COLOURS = ['warm', 'blue', 'red', 'gold'];
+// Height and slope of a swag at t from 0 to 1.
+const drop = (t: number) => 4 * SAG * t * (1 - t);
+const tilt = (t: number) => (Math.atan2(4 * SAG * (1 - 2 * t), SPAN) * 180) / Math.PI;
+const wire = 'M0 2' + Array.from({ length: SWAGS }, (_, i) => `Q${i * SPAN + SPAN / 2} ${2 + SAG * 2} ${(i + 1) * SPAN} 2`).join('');
+const bulbs = Array.from({ length: SWAGS * BULBS }, (_, n) => {
+  const t = ((n % BULBS) + 0.5) / BULBS;
+  return { x: Math.floor(n / BULBS) * SPAN + t * SPAN, y: 2 + drop(t), turn: tilt(t) * 0.5, colour: COLOURS[n % COLOURS.length], beat: (n * 5) % 3 };
+});
+const HANGINGS = ['bauble', 'star', 'bell', 'flake'];
+const hangings = Array.from({ length: SWAGS - 1 }, (_, i) => ({ x: (i + 1) * SPAN, kind: HANGINGS[i % HANGINGS.length], length: i % 2 ? 20 : 30 }));
+---
+<div class="festive" aria-hidden="true">
+  <svg width={WIDTH} height="76" viewBox={`0 0 ${WIDTH} 76`} focusable="false">
+    <defs>
+      {COLOURS.map(c => <radialGradient id={`festive-${c}`} class={c}><stop offset="0" stop-color="currentColor" stop-opacity=".55" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></radialGradient>)}
+    </defs>
+    <path class="wire" d={wire} />
+    {hangings.map(h => (
+      <g transform={`translate(${h.x} 2)`}>
+        <g class:list={['hang', h.length > 25 ? 'slow' : '']}>
+          <path class="thread" d={`M0 0V${h.length}`} />
+          <g transform={`translate(0 ${h.length})`}>
+            {h.kind === 'bauble' && <><rect class="cap" x="-3" y="-1" width="6" height="4" rx="1" /><circle class="fill-blue" cy="13" r="10.5" /><path class="shine" d="M-6 10a6.5 6.5 0 0 1 4-4" /></>}
+            {h.kind === 'star' && <path class="fill-gold" d="M0 0l3.4 7.6 8.3.9-6.2 5.6 1.8 8.200L0 18.100l-7.3 4.2 1.8-8.2-6.2-5.6 8.3-.9z" />}
+            {h.kind === 'bell' && <><path class="fill-red" d="M0 0c5.5 0 8 4.2 8 9.5 0 4 1.5 6 3 7.500h-22c1.5-1.5 3-3.5 3-7.500C-8 4.2-5.5 0 0 0z" /><circle class="fill-gold" cy="19" r="2.8" /></>}
+            {h.kind === 'flake' && <g class="flake" transform="translate(0 11)">{[0, 60, 120].map(a => <path transform={`rotate(${a})`} d="M0-10V10M-3.2-8 0-5l3.2-3M-3.2 8 0 5l3.2 3" />)}</g>}
+          </g>
+        </g>
+      </g>
+    ))}
+    {bulbs.map(b => (
+      <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.turn.toFixed(1)})`} class={b.colour}>
+        <circle class={`halo beat-${b.beat}`} cy="10" r="16" fill={`url(#festive-${b.colour})`} />
+        <rect class="cap" x="-2.5" y="-1" width="5" height="5" rx="1" />
+        <path class={`bulb beat-${b.beat}`} d="M-3 4h6c2 3 2 6.5 0 9.500L0 17l-3-3.500c-2-3-2-6.5 0-9.500z" />
+      </g>
+    ))}
+  </svg>
+</div>
+<style>
+.festive{height:62px;width:100vw;margin-inline:calc(50% - 50vw);overflow:hidden;display:flex;justify-content:center;pointer-events:none;background:var(--pf-bg)}
+.festive svg{flex:none;display:block}
+.wire{fill:none;stroke:#2f6b4a;stroke-width:2}
+.thread{fill:none;stroke:color-mix(in srgb,var(--pf-primary) 35%,transparent);stroke-width:1}
+.cap{fill:#2f6b4a}
+.fill-blue{fill:#168fff}.fill-gold{fill:#e9b23c}.fill-red{fill:#dc3b3f}
+.shine{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.6;stroke-linecap:round}
+.flake{fill:none;stroke:#8fc7f5;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.warm{color:#ffd27a;fill:#ffd27a}.blue{color:#168fff;fill:#168fff}.red{color:#ee4a4d;fill:#ee4a4d}.gold{color:#f2a52b;fill:#f2a52b}
+.hang{animation:sway 5s ease-in-out infinite alternate}
+.hang.slow{animation-duration:7s;animation-direction:alternate-reverse}
+.bulb,.halo{animation:twinkle 3.600s ease-in-out infinite}
+.halo{animation-name:glow}
+.beat-1{animation-delay:-1.200s}.beat-2{animation-delay:-2.400s}
+@keyframes twinkle{0%,55%,100%{opacity:1}75%{opacity:.45}}
+@keyframes glow{0%,55%,100%{opacity:1}75%{opacity:.15}}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media(max-width:760px){.festive{height:50px}.festive svg{transform:scale(.8);transform-origin:top center}}
+@media(prefers-reduced-motion:reduce){.hang,.bulb,.halo{animation:none}}
+@media print{.festive{display:none}}
+</style>
