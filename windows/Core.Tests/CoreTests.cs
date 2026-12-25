@@ -183,6 +183,19 @@ public class RunStoreTests : IDisposable
         Assert.Equal(2000, store.Before(store.Latest!)!.SingleCore);
     }
 
+    [Fact] public void AFileFromAnOlderVersionStillOpens()
+    {
+        var run = "{\"id\":\"00000000-0000-0000-0000-000000000001\",\"at\":\"2026-12-25T12:00:00Z\",\"device\":\"PC\",\"singleCore\":2000,\"multiCore\":8000,\"workloadMs\":[70,70,70,70,70],\"threads\":8,\"conditions\":{\"batterySaver\":false}}";
+        File.WriteAllText(Path.Combine(folder, "pf-labs.json"), "{\"runs\":[" + run + "],\"settings\":{\"theme\":\"dark\"}}");
+        var store = new RunStore(folder);
+        Assert.Empty(store.Passports);
+        Assert.Empty(store.Volumes);
+        Assert.True(store.Settings.Notify);
+        Assert.Empty(store.Latest!.Real);
+        Assert.Null(store.Latest.RealSingle);
+        Assert.Equal(BenchScoring.Version, store.Latest.Version);
+    }
+
     [Fact] public void ADamagedFileIsKeptAside()
     {
         File.WriteAllText(Path.Combine(folder, "pf-labs.json"), "{ not json");

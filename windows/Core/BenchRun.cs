@@ -10,8 +10,8 @@ public sealed record BenchRun : IRecord
 {
     public required Guid Id { get; init; }
     public required DateTimeOffset At { get; init; }
-    public string Version { get; init; } = BenchScoring.Version;
-    public string Platform { get; init; } = BenchScoring.Platform;
+    public string Version { get; set; } = BenchScoring.Version;
+    public string Platform { get; set; } = BenchScoring.Platform;
     public required string Device { get; init; }
     public string? Processor { get; init; }
 
@@ -22,7 +22,7 @@ public sealed record BenchRun : IRecord
     public int? Storage { get; init; }
 
     public required IReadOnlyList<double> WorkloadMs { get; init; }
-    public IReadOnlyList<RealScore> Real { get; init; } = [];
+    public IReadOnlyList<RealScore> Real { get; set; } = [];
     public required int Threads { get; init; }
     public double Scaling { get; init; }
     /// <summary>How far apart the single-core runs were, as a fraction. Above 0.15 the run doesn't count.</summary>
@@ -41,7 +41,7 @@ public sealed record BenchRun : IRecord
     public required RunConditions Conditions { get; init; }
     public double DurationS { get; init; }
     /// <summary>Processor speed in MHz, sampled twice a second through the run.</summary>
-    public IReadOnlyList<double> ClockMhz { get; init; } = [];
+    public IReadOnlyList<double> ClockMhz { get; set; } = [];
 
     [JsonIgnore] public int? RealSingle => Real.Count == 0 ? null : BenchScoring.GeometricMean(Real.Select(r => (double)r.Single));
     [JsonIgnore] public int? RealMulti => Real.Count == 0 ? null : BenchScoring.GeometricMean(Real.Select(r => (double)r.Multi));

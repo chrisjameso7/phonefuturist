@@ -11,22 +11,26 @@ public sealed record OtherDevice(Guid Id, string Name, int SingleCore, int Multi
 public sealed record Settings
 {
     /// <summary>"system", "light" or "dark".</summary>
-    public string Theme { get; init; } = "system";
-    public bool SidebarOpen { get; init; } = true;
+    public string Theme { get; set; } = "system";
+    public bool SidebarOpen { get; set; } = true;
     /// <summary>A Windows notification when a test ends while the app is in the background.</summary>
-    public bool Notify { get; init; } = true;
+    public bool Notify { get; set; } = true;
 }
 
+/// <summary>
+/// The save file. Properties with a default are "set", not "init": the JSON reader overwrites a missing init
+/// property with null, so a file from an older version would lose its defaults.
+/// </summary>
 public sealed record SavedData
 {
-    public int Format { get; init; } = 1;
-    public IReadOnlyList<BenchRun> Runs { get; init; } = [];
-    public IReadOnlyList<VolumeRun> Volumes { get; init; } = [];
-    public IReadOnlyList<ThrottleRun> Throttles { get; init; } = [];
-    public IReadOnlyList<HandsOnCheck> Checks { get; init; } = [];
-    public IReadOnlyList<PassportReport> Passports { get; init; } = [];
-    public IReadOnlyList<OtherDevice> Devices { get; init; } = [];
-    public Settings Settings { get; init; } = new();
+    public int Format { get; set; } = 1;
+    public IReadOnlyList<BenchRun> Runs { get; set; } = [];
+    public IReadOnlyList<VolumeRun> Volumes { get; set; } = [];
+    public IReadOnlyList<ThrottleRun> Throttles { get; set; } = [];
+    public IReadOnlyList<HandsOnCheck> Checks { get; set; } = [];
+    public IReadOnlyList<PassportReport> Passports { get; set; } = [];
+    public IReadOnlyList<OtherDevice> Devices { get; set; } = [];
+    public Settings Settings { get; set; } = new();
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true)]
