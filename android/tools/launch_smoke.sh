@@ -3,6 +3,8 @@
 set -u
 APK="$1"; PKG=com.phonefuturist.labs
 adb install -r "$APK" >/dev/null
+# Otherwise the first test asks about notifications and the prompt covers the screen.
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 fail=0
 check() {
   sleep "$2"
