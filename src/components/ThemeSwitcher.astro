@@ -1,0 +1,58 @@
+---
+interface Props { placement: 'menu' | 'footer' }
+const { placement } = Astro.props;
+// Keep each native radio group independent. theme-init.js syncs all data-appearance controls.
+const name = placement + '-theme';
+---
+<fieldset class:list={['theme-switcher', { 'footer-switcher': placement === 'footer' }]}>
+  <legend>Appearance</legend>
+  <div class="theme-options">
+    {['Light', 'Dark', 'System'].map(label => (
+      <label>
+        <input type="radio" name={name} value={label.toLowerCase()} data-appearance />
+        <span>{label}</span>
+      </label>
+    ))}
+  </div>
+</fieldset>
+
+<style>
+  .theme-switcher { display: none; }
+
+  @media (max-width: 760px) {
+    /* The newsroom's square-corner reset otherwise wins on these segments. */
+    @layer mobile-theme {
+      .theme-options, .theme-options span { border-radius: 999px !important; }
+    }
+
+    .theme-switcher { display: block; margin: 0; padding: 0; border: 0; min-width: 0; }
+    legend {
+      margin: 0 0 6px;
+      padding: 0 12px;
+      color: var(--pf-muted);
+      font: 500 .72rem/1.4 var(--font-data);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .theme-options { display: flex; padding: 3px; background: var(--pf-raised); }
+    label { position: relative; flex: 1; margin: 0; }
+    input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    span {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      color: var(--pf-secondary);
+      font: 500 .925rem/1.25 var(--font-ui);
+    }
+    input:checked + span { background: var(--pf-primary); color: var(--pf-bg); font-weight: 700; }
+    input:focus-visible + span { outline: 2px solid var(--pf-brand); outline-offset: 1px; }
+
+    .footer-switcher legend { padding: 0; margin-bottom: 8px; }
+    .footer-switcher .theme-options { border: 1px solid var(--pf-border); }
+    .footer-switcher input:checked + span { background: #075BCF; color: #fff; }
+
+    @media (prefers-reduced-motion: reduce) {
+      input { transition: none !important; }
+    }
+  }
+</style>
