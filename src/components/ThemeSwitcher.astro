@@ -56,12 +56,12 @@ const name = placement + '-theme';
     }
     .footer-switcher label { grid-row: 1; }
     .footer-switcher label:first-child { grid-column: 1; }
-    .footer-switcher span {
+    .footer-switcher input + span {
       position: relative;
       z-index: 2;
       pointer-events: none;
       color: var(--pf-secondary);
-      font-weight: 700;
+      font: inherit;
     }
     .footer-switcher input:checked + span { background: transparent; color: var(--pf-primary); }
     .footer-switcher input:focus-visible + span { outline-offset: -2px; }

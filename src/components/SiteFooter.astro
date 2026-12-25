@@ -158,6 +158,11 @@ const groups = [
         backdrop-filter: none;
       }
     }
+    nav a, .nr-footer-appearance :global(.theme-options label), .publication-footer :global(.newsletter-signup button) {
+      font: 400 clamp(.75rem, 3.5vw, .875rem)/1.25 var(--font-ui);
+      letter-spacing: .025em;
+      text-transform: uppercase;
+    }
     nav a {
       flex: 1 1 auto;
       min-width: 0;
@@ -165,7 +170,6 @@ const groups = [
       position: relative;
       padding-inline: 3px;
       color: var(--pf-primary);
-      font: 700 clamp(.8125rem, 3.85vw, 1rem)/1.25 var(--font-ui);
       text-align: center;
     }
     nav .mobile-leaderboard { display: inline-flex; }
