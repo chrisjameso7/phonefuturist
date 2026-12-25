@@ -17,7 +17,7 @@ public sealed partial class SettingsPage : Page
         MapLink.Content = "Map licence";
         MapLink.NavigateUri = new Uri(TestData.Map.CopyrightUrl);
         WikiCredit.Text = $"{TestData.Wiki.Articles.Count} Wikipedia articles, {TestData.Wiki.Articles[0].Licence}, shortened to plain text:";
-        Articles.ItemsSource = TestData.Wiki.Articles;
+        foreach (var a in TestData.Wiki.Articles) Articles.Children.Add(new HyperlinkButton { Content = a.Title, NavigateUri = a.Url, Padding = new Thickness(0, 3, 0, 3) });
         ready = true;
         Loaded += (_, _) => { App.Store.Changed += ShowSaved; ShowSaved(); };
         Unloaded += (_, _) => App.Store.Changed -= ShowSaved;
