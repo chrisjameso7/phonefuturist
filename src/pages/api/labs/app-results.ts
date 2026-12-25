@@ -6,8 +6,8 @@ import { labClient, json, smallJson, LAB_PROJECT } from '../../../lib/labs/http'
 import { settings } from '../../../lib/supabase';
 import { bearer } from '../../../lib/app-auth';
 import {
-  APP_BENCHMARK_VERSION, APP_FORM_FACTORS, decodeIntegrityToken, expectedNonce, judgeVerdict, parseSubmission, sha256Hex, submissionKey,
-  type AppFormFactor, type Integrity, type ServiceAccount,
+  APP_BENCHMARK_VERSION, APP_FORM_FACTORS, INTEGRITY_REASONS, checkIntegrity, expectedNonce, parseSubmission, sha256Hex, submissionKey,
+  type AppFormFactor, type ServiceAccount,
 } from '../../../lib/labs/app-results';
 
 export const prerender = false;
@@ -66,18 +66,7 @@ export const POST: APIRoute = async context => {
   const key = submissionKey(s);
   if (key.length < 2) return json({ error: 'Missing device name.' }, 400);
 
-  let integrity: Integrity = 'unverified';
-  if (serviceAccount) {
-    if (!s.integrityToken) integrity = 'failed';
-    else {
-      try {
-        integrity = judgeVerdict(await decodeIntegrityToken(serviceAccount, s.integrityToken), await expectedNonce(s));
-      } catch {
-        console.warn('play_integrity_unavailable');
-        integrity = 'unverified';
-      }
-    }
-  }
+  const { integrity, problem } = await checkIntegrity(serviceAccount, s.integrityToken, () => expectedNonce(s));
 
   // Signed in is optional: a valid token links the post to the account.
   let userId: string | null = null;
@@ -109,6 +98,6 @@ export const POST: APIRoute = async context => {
   if (data === 'rate_limited') return json({ error: 'Too many posts from this network. Try again in an hour.' }, 429);
   const reason = s.charging ? "Runs on a charger don't count on the leaderboard."
     : s.coverage < 0.8 ? 'Too few parts of the test ran for it to count.'
-    : integrity === 'failed' ? "Google Play couldn't confirm this is the Play Store app on a genuine phone." : null;
+    : problem ? INTEGRITY_REASONS[problem] : null;
   return json({ ok: true, integrity, counted: reason === null, reason }, 201);
 };

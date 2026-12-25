@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appOverall, canonicalPayload, expectedNonce, judgeVerdict, parseSubmission, validAppScores } from '../src/lib/labs/app-results';
+import { appOverall, canonicalPayload, expectedNonce, judgeVerdict, parseSubmission, verdictProblem, validAppScores } from '../src/lib/labs/app-results';
 
 const now = 1_765_000_000_000;
 const installId = '00000000-0000-4000-8000-000000000000';
@@ -46,5 +46,17 @@ describe('PF Labs app results', () => {
     expect(judgeVerdict({ ...good, appIntegrity: { appRecognitionVerdict: 'UNRECOGNIZED_VERSION', packageName: 'com.phonefuturist.labs' } }, 'n', now)).toBe('failed');
     expect(judgeVerdict({ ...good, deviceIntegrity: { deviceRecognitionVerdict: [] } }, 'n', now)).toBe('failed');
     expect(judgeVerdict(good, 'n', now + 11 * 60_000)).toBe('failed');
+    expect(verdictProblem({ ...good, appIntegrity: { appRecognitionVerdict: 'UNRECOGNIZED_VERSION', packageName: 'com.phonefuturist.labs' } }, 'n', now)).toBe('not_from_play');
+    expect(verdictProblem({ ...good, deviceIntegrity: { deviceRecognitionVerdict: [] } }, 'n', now)).toBe('device');
+  });
+
+  it('accepts the same nonce however Google pads it', () => {
+    const v = {
+      requestDetails: { requestPackageName: 'com.phonefuturist.labs', nonce: 'a+b/cw==', timestampMillis: String(now) },
+      appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED', packageName: 'com.phonefuturist.labs' },
+      deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+    };
+    expect(verdictProblem(v, 'a-b_cw', now)).toBeNull();
+    expect(verdictProblem(v, 'a-b_cx', now)).toBe('mismatch');
   });
 });

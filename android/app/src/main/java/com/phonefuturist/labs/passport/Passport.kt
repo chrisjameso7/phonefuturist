@@ -234,7 +234,7 @@ class PassportShare(private val context: Context) {
         val canonical = listOf("pf-passport-1", id, check.createdAt.toString(),
             hex(java.security.MessageDigest.getInstance("SHA-256").digest(report.toByteArray()))).joinToString("|")
         val token = poster.integrityToken(poster.nonce(canonical))
-        val body = JSONObject().put("installId", id).put("report", report).put("integrityToken", token ?: JSONObject.NULL).toString()
+        val body = JSONObject().put("installId", id).put("report", report).put("integrityToken", token.value ?: JSONObject.NULL).toString()
         return withContext(Dispatchers.IO) {
             runCatching {
                 val c = (URL("$SITE/api/app/passport").openConnection() as HttpURLConnection).apply {

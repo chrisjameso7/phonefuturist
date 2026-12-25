@@ -3,6 +3,7 @@ package com.phonefuturist.labs.bench
 import android.content.Context
 import android.util.Base64
 import com.google.android.play.core.integrity.IntegrityManagerFactory
+import com.google.android.play.core.integrity.IntegrityServiceException
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.phonefuturist.labs.account.AccountRepository
 import com.phonefuturist.labs.device.DeviceReader
@@ -26,7 +27,8 @@ const val SITE = "https://phonefuturist.com"
 class ResultPoster(private val context: Context) {
 
     sealed interface Outcome {
-        data class Posted(val counted: Boolean, val verified: Boolean, val reason: String? = null) : Outcome
+        /** [playError]: Play's code when it gave no token, for telling one cause from another. */
+        data class Posted(val counted: Boolean, val verified: Boolean, val reason: String? = null, val playError: Int? = null) : Outcome
         data class Refused(val message: String) : Outcome
     }
 
@@ -39,16 +41,31 @@ class ResultPoster(private val context: Context) {
     internal fun nonce(canonical: String): String =
         Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
-    internal suspend fun integrityToken(nonce: String): String? = withTimeoutOrNull(15_000) {
+    /** A Play token, or the code Play failed with ([NO_ANSWER] when it never replied). */
+    internal data class PlayToken(val value: String?, val error: Int?)
+
+    /** Asks Play for a token. Slow networks and a sleeping Play Store fail now and then, so those get two more tries. */
+    internal suspend fun integrityToken(nonce: String): PlayToken {
+        var last = PlayToken(null, NO_ANSWER)
+        for (attempt in 0..2) {
+            if (attempt > 0) kotlinx.coroutines.delay(2_000L * attempt)
+            last = requestToken(nonce)
+            if (last.value != null || last.error !in RETRY) break
+        }
+        return last
+    }
+
+    private suspend fun requestToken(nonce: String): PlayToken = withTimeoutOrNull(20_000) {
         suspendCancellableCoroutine { cont ->
+            fun fail(e: Throwable) { if (cont.isActive) cont.resume(PlayToken(null, (e as? IntegrityServiceException)?.errorCode ?: UNKNOWN)) }
             runCatching {
                 IntegrityManagerFactory.create(context)
                     .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
-                    .addOnSuccessListener { if (cont.isActive) cont.resume(it.token()) }
-                    .addOnFailureListener { if (cont.isActive) cont.resume(null) }
-            }.onFailure { if (cont.isActive) cont.resume(null) }
+                    .addOnSuccessListener { if (cont.isActive) cont.resume(PlayToken(it.token(), null)) }
+                    .addOnFailureListener { fail(it) }
+            }.onFailure { fail(it) }
         }
-    }
+    } ?: PlayToken(null, NO_ANSWER)
 
     suspend fun post(r: BenchResult): Outcome {
         val id = installId()
@@ -69,14 +86,16 @@ class ResultPoster(private val context: Context) {
             put("coverage", r.coverage)
             put("charging", r.charging)
             put("startTempC", r.startTempC ?: JSONObject.NULL)
-            put("integrityToken", token ?: JSONObject.NULL)
+            put("integrityToken", token.value ?: JSONObject.NULL)
         }.toString()
 
-        return send("/api/labs/app-results", body, "bench:${r.timestamp}")
+        return send("/api/labs/app-results", body, "bench:${r.timestamp}", "bench", token.error)
     }
 
     /** Posts [body], retrying once if the connection drops, and remembers a successful post under [key]. */
-    private suspend fun send(path: String, body: String, key: String): Outcome {
+    private suspend fun send(path: String, body: String, key: String, board: String, playError: Int?): Outcome {
+        // The server ignores a second post to the same board within a minute, so a retry of an uncounted run waits that out.
+        uncountedAt[board]?.let { at -> (61_000 - (android.os.SystemClock.elapsedRealtime() - at)).takeIf { it > 0 }?.let { kotlinx.coroutines.delay(it) } }
         val auth = AccountRepository.get(context).accessToken()
         return withContext(Dispatchers.IO) {
             var last: Outcome = Outcome.Refused("Couldn't reach PhoneFuturist. Check your connection.")
@@ -94,8 +113,11 @@ class ResultPoster(private val context: Context) {
                     val json = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
                     if (code in 200..299) Outcome.Posted(
                         json.optBoolean("counted", false), json.optString("integrity") == "verified",
-                        json.optString("reason").takeIf { it.isNotEmpty() && !json.isNull("reason") },
-                    ).also { remember(key, it) }
+                        json.optString("reason").takeIf { it.isNotEmpty() && !json.isNull("reason") }, playError,
+                    ).also {
+                        remember(key, it)
+                        if (it.counted) uncountedAt.remove(board) else uncountedAt[board] = android.os.SystemClock.elapsedRealtime()
+                    }
                     else if (code == 413) Outcome.Refused("This result is too large to post. Update PF Labs and try again.")
                     else if (code >= 500 && code != 503) Outcome.Refused("PhoneFuturist had a problem saving this. Try again in a minute.")
                     else Outcome.Refused(json.optString("error").ifEmpty { "The server said no ($code)." })
@@ -110,14 +132,21 @@ class ResultPoster(private val context: Context) {
 
     private fun remember(key: String, o: Outcome.Posted) {
         context.getSharedPreferences("pf-posts", Context.MODE_PRIVATE).edit()
-            .putString(key, JSONObject().put("counted", o.counted).put("verified", o.verified).put("reason", o.reason ?: JSONObject.NULL).toString()).apply()
+            .putString(key, JSONObject().put("counted", o.counted).put("verified", o.verified).put("reason", o.reason ?: JSONObject.NULL).put("playError", o.playError ?: JSONObject.NULL).toString()).apply()
     }
 
     companion object {
+        private const val NO_ANSWER = -1000
+        private const val UNKNOWN = -1001
+        // Network error, Google server unavailable, transient and internal errors, and no reply at all.
+        private val RETRY = setOf(-3, -12, -17, -100, NO_ANSWER)
+        private val uncountedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
         /** A result this phone already posted, so the screen can say so after it's reopened. */
         fun saved(context: Context, key: String): Outcome.Posted? = runCatching {
             val j = JSONObject(context.getSharedPreferences("pf-posts", Context.MODE_PRIVATE).getString(key, null) ?: return null)
-            Outcome.Posted(j.getBoolean("counted"), j.getBoolean("verified"), j.optString("reason").takeIf { it.isNotEmpty() && !j.isNull("reason") })
+            Outcome.Posted(j.getBoolean("counted"), j.getBoolean("verified"), j.optString("reason").takeIf { it.isNotEmpty() && !j.isNull("reason") },
+                if (j.isNull("playError")) null else j.getInt("playError"))
         }.getOrNull()
     }
 
@@ -135,9 +164,9 @@ class ResultPoster(private val context: Context) {
             put("formFactor", p.formFactor.name.lowercase())
             put("scores", JSONObject().apply { scores.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) } })
             put("complete", complete); put("charging", charging)
-            put("integrityToken", token ?: JSONObject.NULL)
+            put("integrityToken", token.value ?: JSONObject.NULL)
         }.toString()
-        return send("/api/labs/app-tests", body, "$test:$timestamp")
+        return send("/api/labs/app-tests", body, "$test:$timestamp", test, token.error)
     }
 }
 

@@ -393,14 +393,21 @@ fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
                     Text("Posting…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 is PostState.Done -> when (val o = post.outcome) {
-                    is ResultPoster.Outcome.Posted -> Text(
-                        when {
-                            !o.counted -> I18n.t("Posted, but it won't count on the board.") + " " + I18n.t(o.reason ?: reason ?: "Google Play couldn't confirm this is the Play Store app on a genuine phone.")
-                            o.verified -> "Posted and verified by Google Play."
-                            else -> "Posted."
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                    )
+                    is ResultPoster.Outcome.Posted -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            when {
+                                !o.counted -> I18n.t("Posted, but it won't count on the board.") + " " + I18n.t(o.reason ?: reason ?: "Google Play couldn't confirm this is the Play Store app on a genuine phone.")
+                                o.verified -> "Posted and verified by Google Play."
+                                else -> "Posted."
+                            },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                        )
+                        // Nothing about the run itself stops it counting, so asking Play again can fix it.
+                        if (!o.counted && reason == null) {
+                            o.playError?.let { Text(tr("Play error {0}", it), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                            OutlinedButton(onClick = onPost, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+                        }
+                    }
                     is ResultPoster.Outcome.Refused -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(o.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         OutlinedButton(onClick = onPost, modifier = Modifier.fillMaxWidth()) { Text("Try again") }

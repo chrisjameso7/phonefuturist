@@ -51,9 +51,11 @@ jobs:
         run: gradle --no-daemon :shared:testDebugUnitTest
       - name: Phone names (Google Play supported devices)
         working-directory: android
-        run: python3 tools/fetch_device_names.py app/src/main/assets/devices.tsv.gz || echo "::warning::Phone name table not downloaded; the app will use model codes"
+        run: python3 tools/fetch_device_names.py app/src/main/assets/devices.bin || echo "::warning::Phone name table not downloaded; the app will use model codes"
       - name: Debug build
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          if [ -f app/src/main/assets/devices.bin ] && ! unzip -l app/build/outputs/apk/debug/app-debug.apk | grep ' assets/devices.bin$'; then echo "::error::Phone names are missing from the app"; exit 1; fi
       - name: Native library is 16 KB aligned
         run: |
           so=$(find app/build -path '*arm64-v8a*' -name libpfbench.so | head -1)
