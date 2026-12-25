@@ -254,18 +254,6 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  html body .studio-nav nav a.is-active{background:#075BCF!important;color:#FFFFFF!important}
 }
 
-/* Footer on phones: tighter rows, no oversized gaps. */
-@media(max-width:700px){
- html body .publication-footer{margin-top:24px!important;padding:24px 16px 20px!important}
- html body .publication-footer .footer-main{gap:20px 16px!important;padding-bottom:20px!important}
- html body .publication-footer nav{gap:0!important}
- html body .publication-footer nav a{min-height:36px!important}
- html body .publication-footer :is(nav,.nr-footer-appearance) h2{margin-bottom:4px!important}
- html body .publication-footer .footer-identity p{margin-top:8px!important}
- html body .publication-footer .nr-footer-appearance{grid-column:1/-1}
- html body .publication-footer .footer-bottom{padding-top:16px!important;gap:2px!important}
-}
-
 /* ---------- Headlines: Breeze Sans Bold Condensed fits more words per line ---------- */
 :root{--font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif}
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-board *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}

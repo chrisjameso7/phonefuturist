@@ -4,10 +4,11 @@ import {runInNewContext} from 'node:vm';
 const script=readFileSync(new URL('../public/theme-init.js',import.meta.url),'utf8');
 function appearance(saved:string|null=null,light=false,blocked=false){
  const dataset:Record<string,string>={},controls=[{value:''},{value:''}],events:Record<string,Function>={},mediaEvents:Record<string,Function>={};let stored=saved;
- const radios=['light','dark','system'].map(value=>({type:'radio',value,checked:false}));
+ const group=(name:string)=>['light','dark','system'].map(value=>({name,type:'radio',value,checked:false,matches:()=>true}));
+ const radios=group('menu-theme'),footer=group('footer-theme');
  const media={matches:light,addEventListener:(name:string,fn:Function)=>{mediaEvents[name]=fn;}};
- runInNewContext(script,{document:{documentElement:{dataset},querySelectorAll:()=>[...controls,...radios],addEventListener:(name:string,fn:Function)=>{events[name]=fn;}},window:{dispatchEvent:()=>{},addEventListener:()=>{}},Event:class{constructor(public type:string){}},matchMedia:()=>media,localStorage:{getItem:()=>{if(blocked)throw Error('blocked');return stored;},setItem:(_key:string,value:string)=>{if(blocked)throw Error('blocked');stored=value;}}});
- return {dataset,controls,radios,media,mediaEvents,get stored(){return stored;},choose(value:string){events.change({target:{value,matches:()=>true}});}};
+ runInNewContext(script,{document:{documentElement:{dataset},querySelectorAll:()=>[...controls,...radios,...footer],addEventListener:(name:string,fn:Function)=>{events[name]=fn;}},window:{dispatchEvent:()=>{},addEventListener:()=>{}},Event:class{constructor(public type:string){}},matchMedia:()=>media,localStorage:{getItem:()=>{if(blocked)throw Error('blocked');return stored;},setItem:(_key:string,value:string)=>{if(blocked)throw Error('blocked');stored=value;}}});
+ return {dataset,controls,radios,footer,events,media,mediaEvents,get stored(){return stored;},choose(value:string){events.change({target:{value,matches:()=>true}});}};
 }
 describe('Publication appearance',()=>{
  it('defaults to light without overwriting a saved preference',()=>{const a=appearance();expect(a.dataset.theme).toBe('light');expect(a.stored).toBeNull();expect(appearance('dark').dataset.theme).toBe('dark');});
@@ -25,6 +26,28 @@ describe('Publication appearance',()=>{
   a.choose('dark');
   expect(selected()).toEqual(['dark']);
   expect(a.controls.map(c=>c.value)).toEqual(['dark','dark']);
+ });
+ it('keeps the mobile footer, menu and desktop selector in sync across preference changes',()=>{
+  const a=appearance('dark',true);
+  function expectPreference(value:string){
+   for(const group of [a.footer,a.radios]){
+    expect(group.filter(r=>r.checked).map(r=>r.value)).toEqual([value]);
+   }
+   expect(a.controls.map(c=>c.value)).toEqual([value,value]);
+   expect(a.stored).toBe(value);
+  }
+  expectPreference('dark');
+  a.events.change({target:a.footer.find(r=>r.value==='system')});
+  expectPreference('system');
+  expect(a.dataset.theme).toBe('light');
+  a.media.matches=false;
+  a.mediaEvents.change();
+  expectPreference('system');
+  expect(a.dataset.theme).toBe('dark');
+  a.events.change({target:a.radios.find(r=>r.value==='light')});
+  expectPreference('light');
+  a.choose('dark');
+  expectPreference('dark');
  });
  it('works when local storage is unavailable',()=>{const a=appearance(null,false,true);a.choose('light');expect(a.dataset.theme).toBe('light');expect(a.controls[0].value).toBe('light');});
 });
