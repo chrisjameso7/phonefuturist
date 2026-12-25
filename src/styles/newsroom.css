@@ -168,10 +168,24 @@ article:hover .nr-pic img{transform:scale(1.03)}
 }
 @media(max-width:760px){
  .nr-mobile-sections{
+   /* Stay below the 56px mobile masthead and its menu drawer. */
+   position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:110;
    display:flex;align-items:center;margin:0 -3px 18px;padding:6px;overflow:hidden;
    border:1px solid #ffffffc9;border-radius:999px;
-   background:linear-gradient(110deg,#f8fdff,#d5f5ff 55%,#e1edff);
+   background:linear-gradient(110deg,#ffffff12,#32dbff1a 55%,#479fff14),rgba(255,255,255,.78);
+   -webkit-backdrop-filter:blur(18px) saturate(160%);
+   backdrop-filter:blur(18px) saturate(160%);
    box-shadow:0 5px 16px #04152c24,0 0 20px #20cfff22;
+ }
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+   .nr-mobile-sections{background:#e5f6ff}
+ }
+ @media(prefers-reduced-transparency:reduce){
+   .nr-mobile-sections{
+     background:#e5f6ff;
+     -webkit-backdrop-filter:none;
+     backdrop-filter:none;
+   }
  }
  .nr-section-track{
    display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;
@@ -186,13 +200,13 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-section-track a[aria-current="page"]{
    background:var(--nr-accent);color:white;box-shadow:0 0 10px #128fff66;
  }
- .nr-section-track a.nr-accent-link{color:#005cb9!important}
+ .nr-section-track a.nr-accent-link{color:#004b9c!important}
  .nr-section-track a.is-partial:not(:focus-visible){opacity:0;pointer-events:none}
  .nr-section-track a:focus-visible{outline:2px solid #10243e;outline-offset:-3px}
  .nr-mobile-sections .nr-section-next[hidden]{display:none!important}
  .nr-mobile-sections .nr-section-next:not([hidden]){
    display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;
-   background:linear-gradient(90deg,transparent,#e1edff 40%);color:#10243e;cursor:pointer;
+   background:linear-gradient(90deg,transparent,#e1edff66 80%);color:#10243e;cursor:pointer;
  }
  .nr-mobile-sections .nr-section-next:disabled{visibility:hidden}
  @media(prefers-reduced-motion:no-preference){
