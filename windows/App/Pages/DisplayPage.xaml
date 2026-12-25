@@ -21,7 +21,7 @@
                 <StackPanel Spacing="8">
                     <TextBlock Text="What you'll check" Style="{StaticResource PfHeading}" />
                     <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="Wipe the screen first, so dust doesn't pass for a dead pixel. Click or press Space for the next picture, the left arrow to go back and Esc to leave." />
-                    <c:Facts x:Name="Steps" />
+                    <c:Facts x:Name="Steps" LineOnTop="True" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -58,9 +58,11 @@ jobs:
             windows/tools/shot.ps1 -App $app -Out shots/home-light.png -With '--data', "`"$full`"", '--theme', 'light' -Wait 15
             windows/tools/shot.ps1 -App $app -Out shots/result.png -With '--data', "`"$full`"", '--page', 'bench' -Wait 6
             windows/tools/shot.ps1 -App $app -Out shots/result-light.png -With '--data', "`"$full`"", '--page', 'bench', '--theme', 'light' -Wait 6
-            foreach ($page in 'volume', 'throttle', 'display', 'keyboard', 'sound', 'passport', 'leaderboard', 'compare') {
+            foreach ($page in 'volume', 'throttle', 'display', 'keyboard', 'sound', 'leaderboard', 'compare') {
               windows/tools/shot.ps1 -App $app -Out shots/$page.png -With '--data', "`"$full`"", '--page', $page -Wait 6
             }
+            windows/tools/shot.ps1 -App $app -Out shots/passport.png -With '--data', "`"$full`"", '--page', 'passport', '--run' -Wait 10
+            windows/tools/shot.ps1 -App $app -Out shots/display-full.png -With '--data', "`"$full`"", '--page', 'display', '--run' -Wait 2 -Screen
             windows/tools/shot.ps1 -App $app -Out shots/inspector.png -With '--data', "`"$full`"", '--page', 'inspector' -Wait 40
             windows/tools/shot.ps1 -App $app -Out shots/mini.png -With '--data', "`"$full`"", '--page', 'mini', '--run' -Wait 15 -Screen
             windows/tools/shot.ps1 -App $app -Out shots/volume-running.png -With '--data', "`"$full`"", '--page', 'volume', '--run', '--software-graphics' -Wait 9 -KeepOpen | Out-Null

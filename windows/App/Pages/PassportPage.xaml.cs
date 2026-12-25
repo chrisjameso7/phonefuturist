@@ -66,7 +66,9 @@ public sealed partial class PassportPage : Page
         return new Border { Style = rule ? Styles.Of("PfRule") : null, Child = grid };
     }
 
-    async void OnCheck(object sender, RoutedEventArgs e)
+    void OnCheck(object sender, RoutedEventArgs e) => Check();
+
+    public async void Check()
     {
         CheckButton.IsEnabled = false;
         CheckButton.Content = "Checking";

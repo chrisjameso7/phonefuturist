@@ -58,8 +58,8 @@ public sealed partial class VolumePage : Page
             About.Text = "One ray-traced scene with soft shadows, reflections and moving lights. It shows how fast your graphics are and whether they stay fast.";
             return;
         }
-        Heading.Text = $"PF Volume, {Wording.When(run.At, DateTimeOffset.Now)}";
-        About.Text = $"{run.Graphics}, {(run.IsBenchmark ? "benchmark" : $"{run.Level!.ToLowerInvariant()} stress test")}";
+        Heading.Text = "PF Volume";
+        About.Text = $"{Wording.When(run.At, DateTimeOffset.Now)} on {run.Graphics}, {(run.IsBenchmark ? "benchmark" : $"{run.Level!.ToLowerInvariant()} stress test")}";
         var before = App.Store.Volumes.FirstOrDefault(v => v.At < run.At && v.IsBenchmark);
         var numbers = new List<(string, string, string)>
         {

@@ -17,6 +17,9 @@ public sealed partial class Facts : UserControl
 
     public Facts() => Content = rows;
 
+    /// <summary>A line above the first row too, for lists under a heading.</summary>
+    public bool LineOnTop { get; set; }
+
     public void Show(params (string Name, string? Value)[] facts)
     {
         var wanted = facts.Where(f => !string.IsNullOrEmpty(f.Value)).ToList();
@@ -38,7 +41,7 @@ public sealed partial class Facts : UserControl
             Grid.SetColumn(text, 1);
             row.Children.Add(Styles.Text(name, "PfQuiet"));
             row.Children.Add(text);
-            rows.Children.Add(new Border { Style = Styles.Of("PfRule"), Child = row });
+            rows.Children.Add(new Border { Style = shown.Count > 0 || LineOnTop ? Styles.Of("PfRule") : null, Child = row });
             shown.Add((name, text));
         }
     }

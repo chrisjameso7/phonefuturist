@@ -61,6 +61,8 @@ public sealed partial class MainWindow : Window
         if (App.Options.Page == "volume") Pages.DispatcherQueue.TryEnqueue(() => (Pages.Content as VolumePage)?.StartBenchmark());
         else if (App.Options.Page == "throttle") App.Session.StartThrottle(5);
         else if (App.Options.Page == "mini") MiniWindow.Open();
+        else if (App.Options.Page == "display") _ = DisplayWindow.Run(Handle);
+        else if (App.Options.Page == "passport") (Pages.Content as PassportPage)?.Check();
         else RunBench();
     }
 

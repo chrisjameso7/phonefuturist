@@ -51,8 +51,8 @@ public sealed partial class ThrottlePage : Page
             About.Text = "How much speed this PC loses as it heats up";
             return;
         }
-        Heading.Text = $"Throttle test, {Wording.When(run.At, DateTimeOffset.Now)}";
-        About.Text = $"{Wording.Duration(run.Samples[^1].Second)} at full load, {run.PluggedIn switch { true => "plugged in", false => "on battery", null => "no battery" }}";
+        Heading.Text = "Throttle test";
+        About.Text = $"{Wording.When(run.At, DateTimeOffset.Now)}. {Wording.Duration(run.Samples[^1].Second)} at full load, {run.PluggedIn switch { true => "plugged in", false => "on battery", null => "no battery" }}";
         Numbers.Show(
             ("Speed kept", $"{run.Kept * 100:0}%", run.Kept >= 0.9 ? "Barely slowed down" : run.Kept >= 0.7 ? "Some slowing, normal for a laptop" : "Slowed down a lot"),
             ("Slowed down after", run.SlowedAt is { } s ? $"{s / 60}:{s % 60:00}" : "Never", run.SlowedAt is null ? "Stayed above 90%" : "Fell below 90% of its best"),

@@ -39,7 +39,7 @@ public static class Wording
     public static string Duration(double seconds)
     {
         var t = TimeSpan.FromSeconds(Math.Max(0, Math.Round(seconds)));
-        return t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min {t.Seconds} s" : $"{t.Seconds} s";
+        return t.TotalMinutes < 1 ? $"{t.Seconds} s" : t.Seconds == 0 ? $"{(int)t.TotalMinutes} min" : $"{(int)t.TotalMinutes} min {t.Seconds} s";
     }
 
     public static string Bytes(double bytesPerSecond) => bytesPerSecond switch

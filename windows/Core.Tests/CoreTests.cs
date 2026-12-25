@@ -360,5 +360,6 @@ public class RuleAndWordingTests
         Assert.Equal("Up 0.6% on last run", Wording.SinceLast(2184, 2170));
         Assert.Equal("First run", Wording.SinceLast(2184, null));
         Assert.Equal("1 min 48 s", Wording.Duration(108));
+        Assert.Equal("15 min", Wording.Duration(900));
     }
 }
