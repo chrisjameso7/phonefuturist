@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {navigationFor,activeNavigation} from '../src/lib/navigation';
+import {navigationFor,activeNavigation,activeMobileNavigation} from '../src/lib/navigation';
 
 describe('shared navigation route state',()=>{
  it.each([
@@ -41,4 +41,27 @@ describe('verified session navigation',()=>{
   for(const roles of [['reader'],['moderator'],['pro'],[]])expect(navigationFor({},{...access,roles}).showStudio).toBe(false);
   expect(navigationFor({},{...access,active:false}).showStudio).toBe(false);expect(navigationFor({},{...access,verified:false}).showStudio).toBe(false);
  });
+});
+
+describe('mobile menu destinations', () => {
+  it.each([
+    ['/', 'home'],
+    ['/articles', 'newsroom'],
+    ['/articles?section=leaks', 'leaks'],
+    ['/news/story', 'news'],
+    ['/labs/leaderboard', 'lab'],
+    ['/interactive-leaks/', 'interactive'],
+    ['/interactive-leaks/simulate', 'interactive'],
+    ['/interactive-leaks/explore', 'community'],
+    ['/interactive-leaks/profile/reader', 'community'],
+    ['/newsletter/confirm', 'newsletter'],
+    ['/studio/articles', 'studio'],
+    ['/account/', 'account'],
+    ['/account/security', 'security'],
+    ['/account/password', 'security'],
+    ['/login', 'login'],
+    ['/accounting', undefined],
+  ])('selects the drawer destination for %s', (path, expected) => {
+    expect(activeMobileNavigation(new URL(path, 'https://phonefuturist.example'))).toBe(expected);
+  });
 });

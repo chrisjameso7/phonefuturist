@@ -1,0 +1,252 @@
+---
+import { activeMobileNavigation } from '../lib/navigation';
+
+interface Props {
+  sectionLinks: string[][];
+  showStudio: boolean;
+  signedIn: boolean;
+}
+const { sectionLinks, showStudio, signedIn } = Astro.props;
+const active = activeMobileNavigation(Astro.url);
+const current = (key: string) => active === key ? 'page' : undefined;
+const sections = [
+  { label: 'Home', href: '/', key: 'home' },
+  { label: 'Latest stories', href: '/articles', key: 'newsroom' },
+  ...sectionLinks.map(([label, key]) => ({ label, href: '/articles?section=' + key, key })),
+];
+const groups = [
+  {
+    id: 'labs', label: 'Labs & community',
+    links: [
+      { label: 'PF Labs app', href: '/labs', key: 'lab', icon: 'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8' },
+      { label: 'Interactive Leaks', href: '/interactive-leaks', key: 'interactive', icon: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0' },
+      { label: 'Community', href: '/interactive-leaks/explore', key: 'community', icon: 'M3 20v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2M6 7.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M17 4a3.5 3.5 0 0 1 0 7m1 3a4 4 0 0 1 3 4v2' },
+    ],
+  },
+  {
+    id: 'publication', label: showStudio ? 'Studio & newsletter' : 'Stay connected',
+    links: [
+      ...(showStudio ? [{ label: 'The Studio', href: '/studio', key: 'studio', icon: 'M14 5l5 5M4 20l5-1L21 7l-5-5L4 14zM13 20h8' }] : []),
+      { label: 'Newsletter', href: '/newsletter', key: 'newsletter', icon: 'M3 5h18v14H3zM3 6l9 7 9-7' },
+    ],
+  },
+  {
+    id: 'account', label: 'Account',
+    links: signedIn ? [
+      { label: 'My account', href: '/account', key: 'account', icon: 'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2' },
+      { label: 'Account security', href: '/account/security', key: 'security', icon: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM9 12l2 2 4-5' },
+    ] : [
+      { label: 'Sign in', href: '/login', key: 'login', icon: 'M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5' },
+    ],
+  },
+];
+---
+<button type="button" class="menu-toggle" aria-label="Open menu" aria-haspopup="dialog"
+  aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+</button>
+<dialog id="mobile-menu" class="nr-mmenu" aria-label="Site menu">
+  <button type="button" class="menu-toggle" aria-label="Close menu" commandfor="mobile-menu" command="close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+  </button>
+  <div class="nr-mmenu-panel">
+    <nav aria-label="Sections">
+      <div class="menu-group" role="group" aria-labelledby="menu-main">
+        <p id="menu-main">Main</p>
+        <div class="menu-main">
+          {sections.map(({ label, href, key }) => <a href={href} aria-current={current(key)}>{label}</a>)}
+        </div>
+      </div>
+      {groups.map(group => (
+        <div class="menu-group" role="group" aria-labelledby={'menu-' + group.id}>
+          <p id={'menu-' + group.id}>{group.label}</p>
+          {group.links.map(({ label, href, key, icon }) => (
+            <a href={href} aria-current={current(key)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon}/></svg>{label}
+            </a>
+          ))}
+          {signedIn && group.id === 'account' && (
+            <form action="/auth/signout" method="post">
+              <button type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>
+                Sign out
+              </button>
+            </form>
+          )}
+        </div>
+      ))}
+    </nav>
+    <fieldset>
+      <legend>Appearance</legend>
+      <div class="menu-themes">
+        {['Light', 'Dark', 'System'].map(label => (
+          <label>
+            <input type="radio" name="menu-theme" value={label.toLowerCase()} data-appearance />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+</dialog>
+
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  if (menu) {
+    // Keep native dialog focus management and Escape on browsers without commandfor.
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      document.querySelector('[command="show-modal"][commandfor="mobile-menu"]')
+        ?.addEventListener('click', () => menu.showModal());
+      menu.querySelector('[command="close"]')?.addEventListener('click', () => menu.close());
+    }
+    menu.addEventListener('click', ({ target }) => {
+      if (target === menu || (target instanceof Element && target.closest('a'))) menu.close();
+    });
+    matchMedia('(max-width: 760px)').addEventListener('change', () => menu.close());
+  }
+</script>
+
+<style>
+  @media (max-width: 760px) {
+    /* Limit the exceptions to the newsroom's square-corner reset to this component. */
+    @layer mobile-menu {
+      .menu-toggle, .nr-mmenu-panel a, .nr-mmenu-panel form button,
+      .menu-themes, .menu-themes span { border-radius: 999px !important; }
+      .nr-mmenu-panel { border-radius: 24px !important; }
+    }
+
+    .menu-toggle {
+      display: grid;
+      flex: 0 0 44px;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--pf-border);
+      background: var(--pf-raised);
+      color: var(--pf-primary);
+    }
+    svg {
+      flex: none;
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .menu-toggle svg { width: 22px; height: 22px; }
+    /* The transparent dialog catches outside taps. Its close button sits over the opener. */
+    .nr-mmenu {
+      position: fixed;
+      inset: 0;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 14px;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      border: 0;
+      background: transparent;
+      color: var(--pf-primary);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .nr-mmenu[open] { display: flex; }
+    .nr-mmenu::backdrop {
+      top: calc(56px + env(safe-area-inset-top));
+      background: rgb(0 0 0 / 22%);
+    }
+    .nr-mmenu .menu-toggle { margin-right: 4px; }
+    .nr-mmenu-panel {
+      width: min(100%, 376px);
+      padding: 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 1px solid var(--pf-border);
+      background: var(--pf-surface);
+      background: color-mix(in srgb, var(--pf-surface) 90%, transparent);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .nr-mmenu-panel { background: var(--pf-surface); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .nr-mmenu-panel {
+        background: var(--pf-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+    .menu-group { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--pf-border); }
+    .menu-group p, legend {
+      margin: 0 0 6px;
+      padding: 0 12px;
+      color: var(--pf-muted);
+      font: 500 .72rem/1.4 var(--font-data);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .menu-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+    .menu-group form { margin: 0; }
+    .menu-group a, .menu-group button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 7px 12px;
+      border: 0;
+      color: var(--pf-primary);
+      font: 500 1rem/1.25 var(--font-ui);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .menu-group form button { background: transparent !important; color: var(--pf-primary) !important; }
+    @media (max-width: 350px) {
+      .menu-main a { font-size: .9375rem; }
+    }
+    .menu-group a:hover { background: var(--pf-raised); }
+    .menu-group form button:hover { background: var(--pf-raised) !important; }
+    .menu-group a[aria-current] { background: #075BCF; color: #fff; font-weight: 700; }
+
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .menu-themes { display: flex; padding: 3px; background: var(--pf-raised); }
+    .menu-themes label { position: relative; flex: 1; margin: 0; }
+    .menu-themes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .menu-themes span {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      color: var(--pf-secondary);
+      font: 500 .925rem/1.25 var(--font-ui);
+    }
+    .menu-themes input:checked + span { background: var(--pf-primary); color: var(--pf-bg); font-weight: 700; }
+    .menu-themes input:focus-visible + span { outline: 2px solid var(--pf-brand); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .nr-mmenu, .nr-mmenu::backdrop {
+        opacity: 0;
+        transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+      }
+      .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 1; }
+      .nr-mmenu-panel { transition: transform 160ms ease; }
+      .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px); }
+      @starting-style {
+        .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 0; }
+        .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px); }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .menu-toggle, .menu-group button, .menu-themes input { transition: none !important; }
+    }
+  }
+</style>
