@@ -20,9 +20,9 @@ const name = placement + '-theme';
   .theme-switcher { display: none; }
 
   @media (max-width: 760px) {
-    /* The newsroom's square-corner reset otherwise wins on these segments. */
+    /* Only the drawer opts out of the newsroom's square-corner reset. */
     @layer mobile-theme {
-      .theme-options, .theme-options span { border-radius: 999px !important; }
+      .theme-switcher:not(.footer-switcher) :is(.theme-options, span) { border-radius: 999px !important; }
     }
 
     .theme-switcher { display: block; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -47,9 +47,52 @@ const name = placement + '-theme';
     input:checked + span { background: var(--pf-primary); color: var(--pf-bg); font-weight: 700; }
     input:focus-visible + span { outline: 2px solid var(--pf-brand); outline-offset: 1px; }
 
-    .footer-switcher legend { padding: 0; margin-bottom: 8px; }
-    .footer-switcher .theme-options { border: 1px solid var(--pf-border); }
-    .footer-switcher input:checked + span { background: #075BCF; color: #fff; }
+    .footer-switcher legend { padding: 0; margin-bottom: 7px; color: var(--pf-secondary); font-weight: 600; }
+    .footer-switcher .theme-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      isolation: isolate;
+      overflow: clip;
+    }
+    .footer-switcher label { grid-row: 1; }
+    .footer-switcher label:first-child { grid-column: 1; }
+    .footer-switcher span {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+      color: var(--pf-secondary);
+      font-weight: 700;
+    }
+    .footer-switcher input:checked + span { background: transparent; color: var(--pf-primary); }
+    .footer-switcher input:focus-visible + span { outline-offset: -2px; }
+
+    @media (hover: hover) {
+      .footer-switcher input:not(:checked):hover + span {
+        background-color: color-mix(in srgb, var(--pf-primary) 6%, transparent);
+      }
+    }
+
+    /* The thumb shares the first grid cell and moves one cell per saved preference.
+       System stays in the third cell even when the OS changes its color scheme. */
+    :global([data-theme-preference="dark"]) .footer-switcher { --thumb-x: 100%; }
+    :global([data-theme-preference="system"]) .footer-switcher { --thumb-x: 200%; }
+    .footer-switcher .theme-options::before {
+      content: "";
+      grid-area: 1 / 1;
+      z-index: 1;
+      margin-block: 2px;
+      background: var(--footer-highlight);
+      border: 1px solid var(--thumb-border);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
+      transform: translateX(var(--thumb-x, 0%)) scale(var(--thumb-scale, 1));
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .footer-switcher .theme-options::before { transition: transform 410ms cubic-bezier(.28, 1.32, .55, 1); }
+      .footer-switcher .theme-options:active { --thumb-scale: .97; }
+      .footer-switcher span { transition: transform 340ms var(--footer-spring), background-color 140ms ease; }
+      .footer-switcher input:active + span { transform: scale(.97); transition-duration: 80ms; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       input { transition: none !important; }
