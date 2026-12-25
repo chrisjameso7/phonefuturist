@@ -55,7 +55,25 @@ const hasScores = boards.some(b => b.rows.length > 0);
 ---
 <div class="nr-home">
   <nav class="nr-mobile-sections" aria-label="Sections">
-    <a href="/" aria-current="page">Top</a><a href="/articles?section=news">News</a><a href="/articles?section=leaks">Leaks</a><a href="/articles?section=analysis">Analysis</a><a href="/articles?section=reports">Reports</a><a href="/labs" class="nr-accent-link">PF Labs</a><a href="/interactive-leaks">Interactive Leaks</a>
+    <button type="button" class="nr-section-arrow nr-section-prev" aria-label="Show previous sections" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <div class="nr-section-track">
+      <a href="/" aria-current="page">Top</a>
+      <a href="/articles?section=news">News</a>
+      <a href="/articles?section=leaks">Leaks</a>
+      <a href="/articles?section=analysis">Analysis</a>
+      <a href="/articles?section=reports">Reports</a>
+      <a href="/labs" class="nr-accent-link">PF Labs</a>
+      <a href="/interactive-leaks">Interactive Leaks</a>
+    </div>
+    <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
   </nav>
 
   {lead ? <section class="nr-front" aria-label="Top stories">
@@ -147,3 +165,28 @@ const hasScores = boards.some(b => b.rows.length > 0);
 
   <div class="nr-newsletter"><NewsletterSignup/></div>
 </div>
+
+<script>
+  const track = document.querySelector<HTMLElement>('.nr-section-track');
+  const prev = document.querySelector<HTMLButtonElement>('.nr-section-prev');
+  const next = document.querySelector<HTMLButtonElement>('.nr-section-next');
+  if (track && prev && next) {
+    const links = Array.from(track.querySelectorAll('a'));
+    const update = () => {
+      if (!track.clientWidth) return;
+      // Include the space occupied by the arrows when checking whether all tabs fit.
+      const available = track.clientWidth + prev.offsetWidth + next.offsetWidth;
+      const overflow = track.scrollWidth > available;
+      const remaining = track.scrollWidth - track.clientWidth - track.scrollLeft;
+      prev.hidden = !overflow || track.scrollLeft <= 1;
+      next.hidden = !overflow;
+      next.disabled = remaining <= 1;
+    };
+    prev.addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * .8 }));
+    next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * .8 }));
+    track.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    links.forEach(link => observer.observe(link));
+  }
+</script>
