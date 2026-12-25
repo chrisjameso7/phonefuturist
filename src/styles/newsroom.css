@@ -180,8 +180,9 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-section-track::-webkit-scrollbar{display:none}
  .nr-section-track a{
    display:inline-flex;flex:none;align-items:center;justify-content:center;
-   min-height:44px;padding:0 12px;scroll-snap-align:start;border-radius:0;
-   color:var(--pf-primary);font:600 14px/1.2 var(--font-ui);text-decoration:none;
+   min-width:44px;min-height:44px;padding:0 clamp(5px,6vw - 16px,12px);scroll-snap-align:start;border-radius:0;
+   color:var(--pf-primary);font:400 clamp(.75rem,3.25vw,.875rem)/1.2 var(--font-ui);
+   letter-spacing:.025em;text-transform:uppercase;text-decoration:none;
  }
  .nr-section-track a[aria-current="page"]{background:#075BCF;color:white}
  .nr-section-track a:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
