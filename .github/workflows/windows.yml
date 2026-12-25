@@ -16,20 +16,17 @@ jobs:
         run: |
           mkdir windows/Engine/build/x64/Release -Force | Out-Null; Set-Content windows/Engine/build/x64/Release/pfbench.dll x
           git fetch -q origin windows-app
-          $good = git rev-parse origin/windows-app~4
+          $good = git rev-parse eb98a78
           function Try-Build($name) {
             Remove-Item windows/App/obj, windows/App/bin -Recurse -Force -ErrorAction SilentlyContinue
             $o = dotnet build windows/App/PFLabs.csproj -c Release -r win-x64 -p:Platform=x64 2>&1
             Write-Host "== $name :: $(($o | Select-String 'error (WMC|CS|XLS)\w*' -AllMatches | ForEach-Object { $_.Matches.Value } | Sort-Object -Unique) -join ', ')"
             $o | Select-String 'error CS' | Select-Object -First 4 | ForEach-Object { Write-Host "   $($_.Line.Substring(0, [Math]::Min(260, $_.Line.Length)))" }
           }
-          $all = 'windows/App', 'windows/Core'
-          git checkout -q $good -- $all; Try-Build 'all old'; git checkout -q HEAD -- $all
-          git checkout -q $good -- windows/Core; Try-Build 'old Core'; git checkout -q HEAD -- windows/Core
-          git checkout -q $good -- windows/App/Pages; Try-Build 'old Pages'; git checkout -q HEAD -- windows/App/Pages
-          git checkout -q $good -- windows/App/Services; Try-Build 'old Services'; git checkout -q HEAD -- windows/App/Services
-          $o = dotnet build windows/App/PFLabs.csproj -c Release -r win-x64 -p:Platform=x64 -p:UseXamlCompilerExecutable=false 2>&1
-          $o | Select-String 'error' | Select-Object -First 6 | ForEach-Object { Write-Host "== inproc :: $($_.Line)" }
-          Get-ChildItem windows/App/obj -Recurse -Filter output.json | ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_ | Select-String -Pattern 'Error|Message|File|Line' | Select-Object -First 30 }
-          $x = Get-ChildItem "$env:USERPROFILE/.nuget/packages/microsoft.windowsappsdk.winui" -Recurse -Filter XamlCompiler.exe | Select-Object -First 1
-          Write-Host "== exe $($x.FullName)"; Get-ChildItem windows/App/obj -Recurse -Filter input.json | ForEach-Object { & $x.FullName $_.FullName ($_.FullName + '.out'); Get-Content ($_.FullName + '.out') -Raw | ForEach-Object { $_.Substring(0, [Math]::Min(1500, $_.Length)) } }
+          foreach ($n in 'BenchPage', 'SettingsPage', 'HomePage') { $f = "windows/App/Pages/$n.xaml", "windows/App/Pages/$n.xaml.cs"
+            git checkout -q $good -- $f; Try-Build "old pair $n"; git checkout -q HEAD -- $f }
+          $b = 'windows/App/Pages/BenchPage.xaml'; $t = Get-Content $b -Raw
+          Set-Content $b ($t -replace '\{x:Bind Single\}', 'a' -replace '\{x:Bind Multi\}', 'b'); Try-Build 'no Single or Multi'
+          Set-Content $b ($t -replace ' FontWeight="\{x:Bind Weight\}" Style="\{StaticResource PfText\}" VerticalAlignment', ' Style="{StaticResource PfText}" VerticalAlignment'); Try-Build 'no Weight'
+          Set-Content $b ($t -replace 'x:Name="Real"', 'x:Name="RealList"'); (Get-Content "$b.cs" -Raw) -replace ' Real\.ItemsSource', ' RealList.ItemsSource' | Set-Content "$b.cs"; Try-Build 'renamed Real'
+          exit 0
