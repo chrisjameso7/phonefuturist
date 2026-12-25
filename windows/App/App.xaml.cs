@@ -8,8 +8,10 @@ public partial class App : Application
 {
     public static MainWindow Window { get; private set; } = null!;
     public static RunStore Store { get; private set; } = null!;
-    public static BenchSession Session { get; private set; } = null!;
+    public static TestSession Session { get; private set; } = null!;
     public static LiveMonitor Monitor { get; private set; } = null!;
+    /// <summary>True on the CI machine, which has no graphics chip and is too slow for full-size PF Volume.</summary>
+    public static bool Small => Options.AllowSoftwareGraphics;
     public static StartOptions Options { get; } = StartOptions.Read(Environment.GetCommandLineArgs());
 
     public App()
@@ -24,11 +26,13 @@ public partial class App : Application
         try
         {
             Store = new RunStore(Options.DataFolder);
-            Session = new BenchSession(Store);
+            Session = new TestSession(Store);
             Monitor = new LiveMonitor();
             Window = new MainWindow();
+            Notices.Start();
+            Window.Closed += (_, _) => Notices.Stop();
             Window.Activate();
-            if (Options.RunNow) Window.RunBench();
+            if (Options.RunNow) Window.RunFromCommandLine();
         }
         catch (Exception e)
         {

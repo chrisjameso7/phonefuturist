@@ -14,8 +14,18 @@ endif()
 # Match the phone build: -O2 and no fused multiply-adds. CMake's Release default is already /O2.
 add_compile_options(/clang:-O2 /clang:-ffp-contract=off /W3 /DNOMINMAX /DUNICODE /D_UNICODE)
 
-add_library(pfbench SHARED pf_windows.cpp pf_gpu.cpp pf_monitor.cpp ${ENGINE}/pf_bench.cpp ${ENGINE}/pf_full.cpp ${ENGINE}/pf_wiki.cpp ${ENGINE}/pf_map.cpp)
-target_include_directories(pfbench PRIVATE ${ENGINE})
+# PF Volume's shaders are compiled here, once, so the app never waits for them.
+find_program(FXC fxc HINTS "$ENV{WindowsSdkVerBinPath}/x64" "C:/Program Files (x86)/Windows Kits/10/bin/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/x64" REQUIRED)
+foreach(stage "vs_5_0;cover" "ps_5_0;scene")
+  list(GET stage 0 profile)
+  list(GET stage 1 entry)
+  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/volume_${entry}.h
+    COMMAND ${FXC} /nologo /O3 /T ${profile} /E ${entry} /Vn volume_${entry} /Fh ${CMAKE_BINARY_DIR}/volume_${entry}.h ${CMAKE_CURRENT_SOURCE_DIR}/volume.hlsl
+    DEPENDS volume.hlsl VERBATIM)
+endforeach()
+
+add_library(pfbench SHARED ${CMAKE_BINARY_DIR}/volume_cover.h ${CMAKE_BINARY_DIR}/volume_scene.h pf_volume.cpp pf_device.cpp pf_windows.cpp pf_gpu.cpp pf_monitor.cpp ${ENGINE}/pf_bench.cpp ${ENGINE}/pf_full.cpp ${ENGINE}/pf_wiki.cpp ${ENGINE}/pf_map.cpp)
+target_include_directories(pfbench PRIVATE ${ENGINE} ${CMAKE_BINARY_DIR})
 target_link_libraries(pfbench PRIVATE d3d11 dxgi d3dcompiler dxguid pdh)
 
 add_executable(pf_selftest ${ENGINE}/selftest.cpp ${ENGINE}/pf_bench.cpp)

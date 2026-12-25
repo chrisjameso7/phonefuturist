@@ -73,6 +73,24 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
+    <Style x:Key="PfRule" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{ThemeResource PfLine}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style x:Key="PfSideRule" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{ThemeResource PfLine}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+    </Style>
+    <Style x:Key="PfKey" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource PfLayer}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource PfLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style x:Key="PfKeyPressed" TargetType="Border" BasedOn="{StaticResource PfKey}">
+        <Setter Property="Background" Value="{ThemeResource PfFill}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource PfBlue}" />
+    </Style>
     <Style x:Key="PfTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         <Setter Property="FontSize" Value="28" />
@@ -102,6 +120,13 @@
     <Style x:Key="PfSmall" TargetType="TextBlock" BasedOn="{StaticResource PfQuiet}">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="LineHeight" Value="16" />
+    </Style>
+    <Style x:Key="PfWarning" TargetType="TextBlock" BasedOn="{StaticResource PfText}">
+        <Setter Property="Foreground" Value="{ThemeResource PfWarn}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="PfGood" TargetType="TextBlock" BasedOn="{StaticResource PfText}">
+        <Setter Property="Foreground" Value="{ThemeResource PfLink}" />
     </Style>
     <Style x:Key="PfNumber" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PfMono}" />

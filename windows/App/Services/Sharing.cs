@@ -15,16 +15,18 @@ public static class Sharing
         Clipboard.SetContent(data);
     }
 
-    /// <summary>Saves the runs as a spreadsheet file. True when a file was written.</summary>
-    public static async Task<bool> Export(IReadOnlyList<BenchRun> runs)
+    /// <summary>Saves the PF Bench runs as a spreadsheet file. True when a file was written.</summary>
+    public static Task<bool> Export(IReadOnlyList<BenchRun> runs) => runs.Count == 0 ? Task.FromResult(false)
+        : Save(runs.Count == 1 ? $"PF Bench {runs[0].At:yyyy-MM-dd}" : "PF Labs results", "Spreadsheet (CSV)", ".csv", RunStore.Csv(runs));
+
+    public static async Task<bool> Save(string name, string type, string extension, string text)
     {
-        if (runs.Count == 0) return false;
-        var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = runs.Count == 1 ? $"PF Bench {runs[0].At:yyyy-MM-dd}" : "PF Labs results" };
-        picker.FileTypeChoices.Add("Spreadsheet (CSV)", [".csv"]);
+        var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = name };
+        picker.FileTypeChoices.Add(type, [extension]);
         WinRT.Interop.InitializeWithWindow.Initialize(picker, App.Window.Handle);
         if (await picker.PickSaveFileAsync() is not { } file) return false;
         // The byte order mark tells Excel the file is UTF-8.
-        await File.WriteAllTextAsync(file.Path, RunStore.Csv(runs), new System.Text.UTF8Encoding(true));
+        await File.WriteAllTextAsync(file.Path, text, new System.Text.UTF8Encoding(true));
         return true;
     }
 }

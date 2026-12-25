@@ -62,7 +62,7 @@
                     </Border>
                     <Border Grid.Column="3" BorderBrush="{ThemeResource PfLine}" BorderThickness="1,0,0,0" Padding="20,15">
                         <StackPanel>
-                            <TextBlock Text="Memory" Style="{StaticResource PfSmall}" />
+                            <TextBlock x:Name="FourthName" Style="{StaticResource PfSmall}" />
                             <TextBlock x:Name="Memory" Style="{StaticResource PfNumber}" FontSize="28" Margin="0,4,0,4" />
                             <TextBlock x:Name="MemoryChange" Style="{StaticResource PfSmall}" />
                         </StackPanel>
@@ -134,8 +134,8 @@
                                             <ColumnDefinition Width="1.5*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <FontIcon Glyph="&#xEC4A;" FontSize="15" Foreground="{ThemeResource PfInk}" />
-                                            <TextBlock Text="PF Bench" Style="{StaticResource PfText}" VerticalAlignment="Center" />
+                                            <FontIcon Glyph="{x:Bind Icon}" FontSize="15" Foreground="{ThemeResource PfInk}" />
+                                            <TextBlock Text="{x:Bind Test}" Style="{StaticResource PfText}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{x:Bind Result}" Style="{StaticResource PfText}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{x:Bind Up}" Style="{StaticResource PfText}" Foreground="{ThemeResource PfLink}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -146,7 +146,7 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                        <TextBlock x:Name="NoRuns" Grid.Row="2" Text="Your runs will be listed here" Style="{StaticResource PfQuiet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="NoRuns" Grid.Row="2" Text="Your tests will be listed here" Style="{StaticResource PfQuiet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
 
@@ -160,6 +160,9 @@
                             <RowDefinition Height="*" MinHeight="70" />
                         </Grid.RowDefinitions>
                         <TextBlock Text="Right now" Style="{StaticResource PfHeading}" Margin="16,0" />
+                        <Button HorizontalAlignment="Right" Width="32" Height="32" Padding="0" Margin="0,0,8,0" Style="{StaticResource PfToolButton}" Click="OnMini" AutomationProperties.Name="Keep a small monitor on top" ToolTipService.ToolTip="Keep a small monitor on top">
+                            <FontIcon Glyph="&#xE718;" FontSize="14" />
+                        </Button>
                         <Grid Grid.Row="1" Padding="16,0" ColumnSpacing="12" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="104" /></Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center">

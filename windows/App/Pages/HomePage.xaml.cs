@@ -8,6 +8,9 @@ namespace PFLabs.Pages;
 public sealed class RunRow
 {
     public required Guid Id { get; init; }
+    public required HistoryLine Line { get; init; }
+    public required string Test { get; init; }
+    public required string Icon { get; init; }
     public required string Result { get; init; }
     public string Up { get; init; } = "";
     public string Down { get; init; } = "";
@@ -59,37 +62,42 @@ public sealed partial class HomePage : Page
 
     void ShowRunButton()
     {
-        var running = App.Session.Running;
+        var running = App.Session.Busy;
         RunText.Text = running ? "Show the running test" : "Run PF Bench";
         RunIcon.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
     }
 
     void ShowRuns()
     {
-        var runs = App.Store.Runs;
         var latest = App.Store.Latest;
         FirstCard.Visibility = latest is null ? Visibility.Visible : Visibility.Collapsed;
         ScoreCard.Visibility = latest is null ? Visibility.Collapsed : Visibility.Visible;
-        NoRuns.Visibility = FirstCard.Visibility;
+        var lines = History.Lines(App.Store);
+        NoRuns.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (latest is not null)
         {
             var before = App.Store.Before(latest);
             Set(Single, SingleChange, latest.SingleCore, before?.SingleCore);
             Set(Multi, MultiChange, latest.MultiCore, before?.MultiCore);
             Set(Graphics, GraphicsChange, latest.Graphics, before?.Graphics);
-            Set(Memory, MemoryChange, latest.Memory, before?.Memory);
-        }
-        Runs.ItemsSource = runs.Take(7).Select((r, i) =>
-        {
-            var change = Wording.ChangePercent(r.SingleCore, App.Store.Before(r)?.SingleCore);
-            var text = change is { } p ? Wording.Signed(p) : "";
-            return new RunRow
+            // How well the PC stays fast says more than memory speed, once that test has been run.
+            if (App.Store.Throttles.FirstOrDefault() is { } hot)
             {
-                Id = r.Id, Result = $"{Wording.Number(r.SingleCore)} / {Wording.Number(r.MultiCore)}",
-                Up = change > 0 ? text : "", Down = change > 0 ? "" : text,
-                Power = r.Conditions.PluggedIn == false ? "Battery" : "Plugged in",
-                When = Wording.When(r.At, DateTimeOffset.Now), Edge = new Thickness(0, i == 0 ? 0 : 1, 0, 0),
-            };
+                FourthName.Text = "Speed kept when hot";
+                Memory.Text = $"{hot.Kept * 100:0}%";
+                MemoryChange.Text = $"Over {hot.Minutes} minutes";
+            }
+            else
+            {
+                FourthName.Text = "Memory";
+                Set(Memory, MemoryChange, latest.Memory, before?.Memory);
+            }
+        }
+        Runs.ItemsSource = lines.Take(7).Select((l, i) => new RunRow
+        {
+            Id = l.Id, Line = l, Test = l.Test, Result = l.Result, Power = l.Power, When = Wording.When(l.At, DateTimeOffset.Now), Edge = new Thickness(0, i == 0 ? 0 : 1, 0, 0),
+            Icon = l.Kind switch { Kind.Volume => "\uF158", Kind.Throttle => "\uE9CA", Kind.Display => "\uE7F4", Kind.Keyboard => "\uE92E", Kind.Sound => "\uE767", _ => "\uEC4A" },
+            Up = l.ChangePercent > 0 ? Wording.Signed(l.ChangePercent.Value) : "", Down = l.ChangePercent <= 0 ? Wording.Signed(l.ChangePercent.Value) : "",
         }).ToList();
         ShowDevices(latest);
     }
@@ -115,8 +123,8 @@ public sealed partial class HomePage : Page
     {
         ShowAbout();
         if (App.Monitor.Latest is not { } r) return;
-        var history = App.Monitor.History.ToList();
-        const int room = LiveMonitor.Kept;
+        var history = App.Monitor.History.TakeLast(LiveMonitor.Minute).ToList();
+        const int room = LiveMonitor.Minute;
         var cpu = r.CpuLoad < 0 ? "Not available" : $"{r.CpuLoad:0}%";
         CpuNow.Text = r.CpuMhz > 0 ? $"{r.CpuMhz / 1000:0.0} GHz, {cpu}" : cpu;
         GpuNow.Text = r.GpuLoad < 0 ? "Not available" : $"{r.GpuLoad:0}%";
@@ -140,12 +148,21 @@ public sealed partial class HomePage : Page
         Grid.SetRow(NowCard, stacked ? 1 : 0);
     }
 
-    void OnRun(object sender, RoutedEventArgs e) => App.Window.RunBench();
-    void OnOpenRun(object sender, ItemClickEventArgs e) => App.Window.OpenRun(((RunRow)e.ClickedItem).Id);
-    static BenchRun? Tagged(object sender) => App.Store.Find((Guid)((FrameworkElement)sender).Tag);
-    void OnMenuOpen(object sender, RoutedEventArgs e) { if (Tagged(sender) is { } run) App.Window.OpenRun(run.Id); }
-    void OnMenuCopy(object sender, RoutedEventArgs e) { if (Tagged(sender) is { } run) Sharing.Copy(run); }
-    async void OnMenuDelete(object sender, RoutedEventArgs e) { if (Tagged(sender) is { } run) await Dialogs.DeleteRun(XamlRoot, ActualTheme, run); }
+    void OnRun(object sender, RoutedEventArgs e)
+    {
+        if (App.Session.Busy) App.Window.ShowRunning(); else App.Window.RunBench();
+    }
+
+    void OnMini(object sender, RoutedEventArgs e) => MiniWindow.Open();
+    void OnOpenRun(object sender, ItemClickEventArgs e) => App.Window.OpenResult(((RunRow)e.ClickedItem).Line);
+    static HistoryLine? Tagged(object sender) => History.Lines(App.Store).FirstOrDefault(l => l.Id == (Guid)((FrameworkElement)sender).Tag);
+    void OnMenuOpen(object sender, RoutedEventArgs e) { if (Tagged(sender) is { } line) App.Window.OpenResult(line); }
+    void OnMenuCopy(object sender, RoutedEventArgs e)
+    {
+        if (Tagged(sender) is not { } line) return;
+        if (App.Store.Find(line.Id) is { } run) Sharing.Copy(run); else Sharing.Copy($"{line.Test} on {ThisPc.Name}: {line.Result}. Tested with PF Labs, phonefuturist.com");
+    }
+    async void OnMenuDelete(object sender, RoutedEventArgs e) { if (App.Store.FindAny((Guid)((FrameworkElement)sender).Tag) is { } record) await Dialogs.Delete(XamlRoot, ActualTheme, record); }
     async void OnExport(object sender, RoutedEventArgs e) => await Sharing.Export(App.Store.Runs);
     void OnRemoveDevice(object sender, RoutedEventArgs e) => App.Store.DeleteDevice((Guid)((FrameworkElement)sender).Tag);
     async void OnAddDevice(object sender, RoutedEventArgs e) { if (await Dialogs.AddDevice(XamlRoot, ActualTheme) is { } device) App.Store.Add(device); }

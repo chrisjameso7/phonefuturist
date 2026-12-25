@@ -7,6 +7,7 @@
         <StackPanel Padding="32,22,32,28" Spacing="16" MaxWidth="824" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PfTitle}" />
             <Border Style="{StaticResource PfCardStyle}" Padding="20,6">
+                <StackPanel>
                 <Grid MinHeight="52" ColumnSpacing="16" MinWidth="560">
                     <TextBlock Text="Theme" Style="{StaticResource PfText}" VerticalAlignment="Center" />
                     <ComboBox x:Name="Theme" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="170" SelectionChanged="OnTheme" AutomationProperties.Name="Theme">
@@ -15,6 +16,15 @@
                         <ComboBoxItem Content="Dark" Tag="dark" />
                     </ComboBox>
                 </Grid>
+                <Grid MinHeight="60" ColumnSpacing="16" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Tell me when a test ends" Style="{StaticResource PfText}" />
+                        <TextBlock Text="Only when another app is in front" Style="{StaticResource PfSmall}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="Notify" Grid.Column="1" MinWidth="0" OnContent="" OffContent="" Toggled="OnNotify" AutomationProperties.Name="Tell me when a test ends" />
+                </Grid>
+                </StackPanel>
             </Border>
             <Border Style="{StaticResource PfCardStyle}" Padding="20,6">
                 <StackPanel>
@@ -24,7 +34,7 @@
                             <TextBlock Text="Your results" Style="{StaticResource PfText}" />
                             <TextBlock x:Name="Saved" Style="{StaticResource PfSmall}" />
                         </StackPanel>
-                        <Button x:Name="ExportButton" Grid.Column="1" Content="Export" VerticalAlignment="Center" Click="OnExport" />
+                        <Button x:Name="ExportButton" Grid.Column="1" Content="Export PF Bench" VerticalAlignment="Center" Click="OnExport" />
                     </Grid>
                     <Grid MinHeight="60" ColumnSpacing="16" BorderBrush="{ThemeResource PfLine}" BorderThickness="0,1,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

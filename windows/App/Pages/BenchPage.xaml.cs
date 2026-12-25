@@ -58,8 +58,9 @@ public sealed class RealRow
     public required string Name { get; init; }
     public string Detail { get; init; } = "";
     public string Time { get; init; } = "";
-    public required string Single { get; init; }
-    public required string Multi { get; init; }
+    // Not "Single": the markup compiler reads that as a number type and stops with an empty error.
+    public required string OneCore { get; init; }
+    public required string EveryCore { get; init; }
     public bool Total { get; init; }
     public FontWeight Weight => Total ? FontWeights.SemiBold : FontWeights.Normal;
 }
@@ -99,8 +100,8 @@ public sealed partial class BenchPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         if (e.Parameter is Guid id) Show(id);
-        else if (App.Session.Running) ShowRunning();
-        else if (App.Session.Failure is null && App.Store.Latest is { } latest) Show(latest.Id);
+        else if (App.Session.Active == Kind.Bench) ShowRunning();
+        else if (App.Session.Failure?.Kind != Kind.Bench && App.Store.Latest is { } latest) Show(latest.Id);
         else ShowReady();
     }
 
@@ -114,8 +115,10 @@ public sealed partial class BenchPage : Page
     void ShowReady()
     {
         shown = null;
-        FailureBar.IsOpen = App.Session.Failure is not null;
-        FailureBar.Message = App.Session.Failure ?? "";
+        var failure = App.Session.Failure is { Kind: Kind.Bench } f ? f.Why : null;
+        FailureBar.IsOpen = failure is not null;
+        FailureBar.Message = failure ?? "";
+        ReadyRun.IsEnabled = !App.Session.Busy;
         ShowChecks();
         Only(Ready);
     }
@@ -135,7 +138,7 @@ public sealed partial class BenchPage : Page
 
     public void ShowRunning()
     {
-        if (!App.Session.Running) return;
+        if (App.Session.Active != Kind.Bench) return;
         shown = null;
         Only(Running);
         OnSession();
@@ -147,35 +150,35 @@ public sealed partial class BenchPage : Page
     void OnSession()
     {
         var s = App.Session;
-        AgainButton.IsEnabled = !s.Running;
-        if (!s.Running)
+        AgainButton.IsEnabled = ReadyRun.IsEnabled = !s.Busy;
+        if (s.Active != Kind.Bench)
         {
             // Stopped or failed: Finished shows the result when there is one.
             if (Running.Visibility == Visibility.Visible)
             {
-                if (s.Failure is null && App.Store.Latest is { } latest) Show(latest.Id); else ShowReady();
+                if (s.Failure?.Kind != Kind.Bench && App.Store.Latest is { } latest) Show(latest.Id); else ShowReady();
             }
             return;
         }
         if (Running.Visibility != Visibility.Visible) return;
-        Percent.Text = $"{Math.Round(s.Now.Overall * 100)}%";
-        Overall.To = s.Now.Overall;
+        Percent.Text = $"{Math.Round(s.Overall * 100)}%";
+        Overall.To = s.Overall;
         StopButton.IsEnabled = !s.Stopping;
         StopText.Text = s.Stopping ? "Stopping" : "Stop test";
-        var stage = StageNames[(int)s.Now.Stage];
+        var stage = StageNames[(int)s.Stage];
         StageText.Text = s.Stopping ? "Finishing this step, then stopping" : stage.Doing;
-        if (listed == s.Now.Stage && s.Now.Overall > 0) return;
-        listed = s.Now.Stage;
-        Stages.ItemsSource = StageNames.Select((x, i) => new StageRow { Name = x.Name, IsDone = i < (int)s.Now.Stage, IsNow = i == (int)s.Now.Stage, Edge = new Thickness(0, i == 0 ? 0 : 1, 0, 0) }).ToList();
+        if (listed == s.Stage && s.Overall > 0) return;
+        listed = s.Stage;
+        Stages.ItemsSource = StageNames.Select((x, i) => new StageRow { Name = x.Name, IsDone = i < (int)s.Stage, IsNow = i == (int)s.Stage, Edge = new Thickness(0, i == 0 ? 0 : 1, 0, 0) }).ToList();
     }
 
     void OnReading()
     {
         if (Ready.Visibility == Visibility.Visible) { ShowChecks(); return; }
         if (Running.Visibility != Visibility.Visible || App.Monitor.Latest is not { } r) return;
-        var speeds = App.Monitor.History.Select(x => x.CpuMhz).ToList();
+        var speeds = App.Monitor.History.TakeLast(LiveMonitor.Minute).Select(x => x.CpuMhz).ToList();
         LiveSpeed.Text = r.CpuMhz > 0 ? $"{r.CpuMhz / 1000:0.0} GHz" : "Not available";
-        LiveGraph.Show(speeds, Top(speeds), LiveMonitor.Kept, $"Processor speed over the last minute, now {LiveSpeed.Text}");
+        LiveGraph.Show(speeds, Top(speeds), LiveMonitor.Minute, $"Processor speed over the last minute, now {LiveSpeed.Text}");
     }
 
     /// <summary>The next half GHz above the fastest reading.</summary>
@@ -215,8 +218,8 @@ public sealed partial class BenchPage : Page
         Real.ItemsSource = run.Real.Count == 0 ? null : run.Real.Select(r =>
         {
             var w = BenchScoring.RealWork.First(x => x.Id == r.Id);
-            return new RealRow { Name = w.Label, Detail = w.Detail, Time = $"{r.Ms.ToString("0", CultureInfo.CurrentCulture)} ms", Single = Wording.Number(r.Single), Multi = Wording.Number(r.Multi) };
-        }).Append(new RealRow { Name = "All four", Single = Wording.Number(run.RealSingle), Multi = Wording.Number(run.RealMulti), Total = true }).ToList();
+            return new RealRow { Name = w.Label, Detail = w.Detail, Time = $"{r.Ms.ToString("0", CultureInfo.CurrentCulture)} ms", OneCore = Wording.Number(r.Single), EveryCore = Wording.Number(r.Multi) };
+        }).Append(new RealRow { Name = "All four", OneCore = Wording.Number(run.RealSingle), EveryCore = Wording.Number(run.RealMulti), Total = true }).ToList();
 
         var clocks = run.ClockMhz;
         ClockCard.Visibility = clocks.Count > 4 ? Visibility.Visible : Visibility.Collapsed;
@@ -249,7 +252,7 @@ public sealed partial class BenchPage : Page
         CountsText.Text = run.Counts ? "A clean run. Saved on this PC." : $"Saved, but it doesn't count: {string.Join(". ", run.Problems.Select((p, i) => i == 0 ? char.ToLower(p[0], CultureInfo.CurrentCulture) + p[1..] : p))}.";
         CopyText.Text = "Copy result";
         CopyIcon.Glyph = "\uE8C8";
-        AgainButton.IsEnabled = !App.Session.Running;
+        AgainButton.IsEnabled = !App.Session.Busy;
         Only(Result);
     }
 
@@ -292,5 +295,5 @@ public sealed partial class BenchPage : Page
 
     void OnCopyRow(object sender, RoutedEventArgs e) => Sharing.Copy((string)((FrameworkElement)sender).Tag);
     async void OnExport(object sender, RoutedEventArgs e) { if (shown is not null) await Sharing.Export([shown]); }
-    async void OnDelete(object sender, RoutedEventArgs e) { if (shown is not null) await Dialogs.DeleteRun(XamlRoot, ActualTheme, shown); }
+    async void OnDelete(object sender, RoutedEventArgs e) { if (shown is not null) await Dialogs.Delete(XamlRoot, ActualTheme, shown); }
 }

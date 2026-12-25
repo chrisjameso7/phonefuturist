@@ -197,6 +197,123 @@ public class RunStoreTests : IDisposable
     }
 }
 
+public class OtherTestsTests
+{
+    static readonly DateTimeOffset Now = new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact] public void VolumeScoresTheMiddleSecond()
+    {
+        var run = new VolumeRun(Guid.NewGuid(), Now, null, 60, 4, 1280, 720, "Test GPU", [.. Enumerable.Repeat(30.0, 40), .. Enumerable.Repeat(24.0, 20)], true);
+        Assert.Equal(1200, run.Score);
+        Assert.Equal(0.8, run.Stability, 6);
+        Assert.Equal(24, run.LowFps);
+    }
+
+    [Fact] public void ThrottleMeasuresWhatIsKeptAndWhatComesBack()
+    {
+        var engine = new SlowingEngine([10, 10, 9.5, 8, 7, 7, 9]);
+        var rests = 0;
+        var (samples, recovered) = new ThrottleRunner(engine, () => 3000, (_, _) => rests++).Run(1, _ => { }, _ => { }, default);
+        var run = new ThrottleRun(Guid.NewGuid(), Now, 1, samples, recovered, true);
+        Assert.Equal(6, samples.Count);
+        Assert.Equal(0.7, run.Kept, 6);
+        Assert.Equal(40, run.SlowedAt);
+        Assert.Equal(0.9, recovered!.Value, 6);
+        Assert.Equal(ThrottleRunner.RestSeconds, rests);
+    }
+
+    [Fact] public void StoppingTheThrottleTestKeepsWhatWasMeasured()
+    {
+        using var stop = new CancellationTokenSource();
+        var (samples, recovered) = new ThrottleRunner(new SlowingEngine([10, 9, 8, 7]), () => null, (_, _) => { }).Run(5, s => { if (s.Count == 3) stop.Cancel(); }, _ => { }, stop.Token);
+        Assert.Equal(3, samples.Count);
+        Assert.Null(recovered);
+    }
+
+    sealed class SlowingEngine(double[] rates) : IEngine
+    {
+        int at;
+        public void Prepare() { }
+        public IReadOnlyList<Cpu> Topology() => [new(0, 0, 0)];
+        public T Pinned<T>(int cpu, Func<T> work) => work();
+        public double[]? Suite() => null;
+        public double[]? Throughput(IReadOnlyList<int> cpus, double durationMs) => [rates[at++]];
+        public GraphicsResult Graphics() => default;
+        public double MemoryBandwidth() => 0;
+        public double MemoryLatency() => 0;
+        public (StorageResult?, string?) Storage() => default;
+        public double? Real(int test, int threads) => null;
+    }
+
+    static PassportFacts Facts => new() { Device = "HP <EliteBook>", Windows = "Windows 11", HasBattery = true, DesignMwh = 50_000, FullMwh = 35_000, MemoryGb = 32, DriveGb = 512, FreeGb = 200, SecureBoot = true };
+
+    [Fact] public void PassportFlagsAWornBatteryAndListsWhatIsUntested()
+    {
+        var report = Passport.Write(Facts, Now);
+        var battery = report.Checks.First(c => c.Id == "battery");
+        Assert.Equal((CheckStatus.Warn, "70%"), (battery.Status, battery.Value));
+        Assert.Equal(1, report.Warnings);
+        Assert.Equal(["bench", "throttle", "display", "keyboard", "sound"], report.Checks.Where(c => c.Status == CheckStatus.Todo).Select(c => c.Id));
+    }
+
+    [Fact] public void PassportIgnoresOldTestsAndDesktopsHaveNoBatteryLine()
+    {
+        var old = RunStoreTests.Run(2000, Now.AddDays(-60));
+        var report = Passport.Write(Facts with { HasBattery = false, Bench = old }, Now);
+        Assert.DoesNotContain(report.Checks, c => c.Id == "battery");
+        Assert.Equal(CheckStatus.Todo, report.Checks.First(c => c.Id == "bench").Status);
+    }
+
+    [Fact] public void PassportPageEscapesNames() => Assert.Contains("HP &lt;EliteBook&gt;", Passport.Html(Passport.Write(Facts, Now)));
+
+    [Fact] public void MemorySticksAreReadFromSmbios()
+    {
+        var stick = new byte[0x22];
+        stick[0] = 17; stick[1] = 0x22; stick[0x0C] = 0x00; stick[0x0D] = 0x40;  // 16384 MB
+        stick[0x12] = 0x1A; stick[0x15] = 0x80; stick[0x16] = 0x0C; stick[0x17] = 2; stick[0x20] = 0x80; stick[0x21] = 0x0C;  // DDR4, 3200
+        byte[] text = [.. "Slot 1\0Samsung\0\0"u8];
+        var empty = (byte[])stick.Clone();
+        empty[0x0D] = 0;
+        var (modules, slots) = MemoryModules.Parse([.. new byte[8], .. stick, .. text, .. empty, .. text, 127, 4, 0, 0, 0, 0]);
+        Assert.Equal(2, slots);
+        Assert.Equal([new MemoryModule(16384, 3200, "DDR4", "Samsung")], modules);
+        Assert.Equal("1 × 16 GB DDR4 at 3200 MT/s", MemoryModules.Describe(modules));
+    }
+
+    [Fact] public void TheLeftToneIsSilentOnTheRight()
+    {
+        var wav = Tone.Wav("left");
+        Assert.Equal(44 + 72000 * 4, wav.Length);
+        short At(int offset) => BitConverter.ToInt16(wav, offset);
+        var frames = Enumerable.Range(0, 72000).Select(i => (Left: At(44 + i * 4), Right: At(46 + i * 4))).ToList();
+        Assert.True(frames.Max(f => f.Left) > 8000);
+        Assert.All(frames, f => Assert.Equal(0, f.Right));
+    }
+
+    [Fact] public void TheBoardIsOnlyUsedWhenItSharesOurScale()
+    {
+        const string rows = "[{\"device_label\":\"Slow\",\"chip\":null,\"runs\":2,\"single_core\":700,\"multi_core\":1700,\"gpu\":null},{\"device_label\":\"Fast\",\"chip\":\"X\",\"runs\":1,\"single_core\":2000,\"multi_core\":7000}]";
+        Assert.Equal(["Fast", "Slow"], Board.Read($"{{\"version\":\"{BenchScoring.Version}\",\"results\":{rows}}}").Select(p => p.Name));
+        Assert.Empty(Board.Read($"{{\"version\":\"pf-bench-native-9\",\"results\":{rows}}}"));
+    }
+
+    [Fact] public void HistoryMixesEveryTestNewestFirst()
+    {
+        var folder = Directory.CreateTempSubdirectory("pf").FullName;
+        try
+        {
+            var store = new RunStore(folder);
+            store.Add(RunStoreTests.Run(2000, Now.AddHours(-3)));
+            store.Add(new VolumeRun(Guid.NewGuid(), Now.AddHours(-1), null, 60, 1, 1280, 720, "GPU", [50, 50], true));
+            store.Add(new HandsOnCheck(Guid.NewGuid(), Now.AddHours(-2), HandsOnCheck.Display, true, "No faults"));
+            Assert.Equal([Kind.Volume, Kind.Display, Kind.Bench], History.Lines(new RunStore(folder)).Select(l => l.Kind));
+            store.Delete(store.Checks[0].Id);
+            Assert.Equal(2, History.Lines(store).Count);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+}
+
 public class RuleAndWordingTests
 {
     [Fact] public void PluggedInRunsCountAndBatteryRunsDoNot()

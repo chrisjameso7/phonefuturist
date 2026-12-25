@@ -18,6 +18,7 @@ public sealed partial class SettingsPage : Page
         MapLink.NavigateUri = new Uri(TestData.Map.CopyrightUrl);
         WikiCredit.Text = $"{TestData.Wiki.Articles.Count} Wikipedia articles, {TestData.Wiki.Articles[0].Licence}, shortened to plain text:";
         foreach (var a in TestData.Wiki.Articles) Articles.Children.Add(new HyperlinkButton { Content = a.Title, NavigateUri = a.Url, Padding = new Thickness(0, 3, 0, 3) });
+        Notify.IsOn = App.Store.Settings.Notify;
         ready = true;
         Loaded += (_, _) => { App.Store.Changed += ShowSaved; ShowSaved(); };
         Unloaded += (_, _) => App.Store.Changed -= ShowSaved;
@@ -25,9 +26,10 @@ public sealed partial class SettingsPage : Page
 
     void ShowSaved()
     {
-        var n = App.Store.Runs.Count;
-        Saved.Text = n switch { 0 => "Nothing saved yet", 1 => "1 run, saved only on this PC", _ => $"{n} runs, saved only on this PC" };
-        ExportButton.IsEnabled = DeleteButton.IsEnabled = n > 0;
+        var n = PFLabs.Core.History.Lines(App.Store).Count;
+        Saved.Text = n switch { 0 => "Nothing saved yet", 1 => "1 result, saved only on this PC", _ => $"{n} results, saved only on this PC" };
+        ExportButton.IsEnabled = App.Store.Runs.Count > 0;
+        DeleteButton.IsEnabled = !App.Store.Empty;
     }
 
     void OnTheme(object sender, SelectionChangedEventArgs e)
@@ -37,6 +39,7 @@ public sealed partial class SettingsPage : Page
         App.Window.ApplyTheme(theme);
     }
 
+    void OnNotify(object sender, RoutedEventArgs e) { if (ready) App.Store.Change(s => s with { Notify = Notify.IsOn }); }
     async void OnExport(object sender, RoutedEventArgs e) => await Sharing.Export(App.Store.Runs);
-    async void OnDelete(object sender, RoutedEventArgs e) => await Dialogs.DeleteAllRuns(XamlRoot, ActualTheme);
+    async void OnDelete(object sender, RoutedEventArgs e) => await Dialogs.DeleteEverything(XamlRoot, ActualTheme);
 }

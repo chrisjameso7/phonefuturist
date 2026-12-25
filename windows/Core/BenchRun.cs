@@ -6,7 +6,7 @@ namespace PFLabs.Core;
 public sealed record RealScore(string Id, int Single, int Multi, double Ms);
 
 /// <summary>One finished PF Bench run, as saved on the PC.</summary>
-public sealed record BenchRun
+public sealed record BenchRun : IRecord
 {
     public required Guid Id { get; init; }
     public required DateTimeOffset At { get; init; }

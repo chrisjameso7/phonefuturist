@@ -28,19 +28,29 @@ public static class Dialogs
         return new OtherDevice(Guid.NewGuid(), name.Text.Trim(), (int)single.Value, (int)multi.Value);
     }
 
-    public static async Task<bool> DeleteRun(XamlRoot root, ElementTheme theme, BenchRun run)
+    public static async Task<bool> Delete(XamlRoot root, ElementTheme theme, IRecord record)
     {
-        var dialog = Make(root, theme, "Delete this run?", $"{Wording.When(run.At, DateTimeOffset.Now)}, {Wording.Number(run.SingleCore)} / {Wording.Number(run.MultiCore)}. You can't get it back.", "Delete", "Keep");
+        var line = History.Lines(App.Store).FirstOrDefault(l => l.Id == record.Id);
+        var what = line is null ? "Device Passport" : $"{line.Test}, {line.Result}";
+        var dialog = Make(root, theme, "Delete this result?", $"{what}, {Wording.When(record.At, DateTimeOffset.Now)}. You can't get it back.", "Delete", "Keep");
         dialog.DefaultButton = ContentDialogButton.Close;
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return false;
-        App.Store.Delete(run.Id);
+        App.Store.Delete(record.Id);
         return true;
     }
 
-    public static async Task DeleteAllRuns(XamlRoot root, ElementTheme theme)
+    public static async Task DeleteEverything(XamlRoot root, ElementTheme theme)
     {
-        var dialog = Make(root, theme, "Delete every run?", "All your PF Bench results on this PC will be deleted. You can't get them back.", "Delete all", "Keep");
+        var dialog = Make(root, theme, "Delete every result?", "Every test result and passport on this PC will be deleted. You can't get them back.", "Delete all", "Keep");
         dialog.DefaultButton = ContentDialogButton.Close;
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) App.Store.DeleteAllRuns();
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary) App.Store.DeleteEverything();
+    }
+
+    /// <summary>Asked at the end of the hands-on checks. Null when they'd rather not say.</summary>
+    public static async Task<bool?> Clean(XamlRoot root, ElementTheme theme, string title, string text, string yes, string no)
+    {
+        var dialog = Make(root, theme, title, text, yes, "Skip");
+        dialog.SecondaryButtonText = no;
+        return await dialog.ShowAsync() switch { ContentDialogResult.Primary => true, ContentDialogResult.Secondary => false, _ => null };
     }
 }

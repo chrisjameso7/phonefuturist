@@ -31,6 +31,15 @@ int main() {
   PfReading r{};
   if (!monitor || !pf_monitor_read(monitor, &r) || r.memory_total == 0) { std::puts("WRONG: monitor failed"); bad++; }
   std::printf("now: load %.1f%%, %.0f MHz, graphics %.1f%%, disk %.0f B/s, memory %.1f of %.1f GB\n", r.cpu_load, r.cpu_mhz, r.gpu_load, r.disk_bytes_per_s, r.memory_used / 1073741824.0, r.memory_total / 1073741824.0);
+  std::vector<double> loads(1024), mhz(1024);
+  const int listed = pf_monitor_cores(monitor, loads.data(), mhz.data(), 1024);
+  std::printf("cores: %d, first at %.0f%% and %.0f MHz, sensor %.0f\n", listed, loads[0], mhz[0], r.sensor_c);
+  if (listed != count) { std::puts("WRONG: a core has no readings"); bad++; }
   pf_monitor_close(monitor);
+  PfDrive drive{};
+  if (!pf_drive(0, &drive)) { std::puts("WRONG: no first drive"); bad++; }
+  uint64_t caches[3];
+  pf_caches(caches);
+  std::printf("drive: %ls, %.0f GB, bus %d, spins %d; caches %.0f KB, %.1f MB, %.0f MB\n", drive.name, drive.bytes / 1e9, drive.bus, drive.spins, caches[0] / 1024.0, caches[1] / 1048576.0, caches[2] / 1048576.0);
   return bad;
 }

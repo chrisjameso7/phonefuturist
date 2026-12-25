@@ -40,13 +40,20 @@
 
         <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="244" CompactPaneLength="48" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="True" IsTitleBarAutoPaddingEnabled="False" SelectionChanged="OnNavigate">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="HomeItem" Content="Home" Tag="home">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
+                <NavigationViewItem Content="Home" Tag="home"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon></NavigationViewItem>
                 <NavigationViewItemHeader Content="Tests" />
-                <NavigationViewItem x:Name="BenchItem" Content="PF Bench" Tag="bench">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEC4A;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
+                <NavigationViewItem Content="PF Bench" Tag="bench"><NavigationViewItem.Icon><FontIcon Glyph="&#xEC4A;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="PF Volume" Tag="volume"><NavigationViewItem.Icon><FontIcon Glyph="&#xF158;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Throttle test" Tag="throttle"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9CA;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Display test" Tag="display"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Keyboard" Tag="keyboard"><NavigationViewItem.Icon><FontIcon Glyph="&#xE92E;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Speakers" Tag="sound"><NavigationViewItem.Icon><FontIcon Glyph="&#xE767;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItemHeader Content="This PC" />
+                <NavigationViewItem Content="Inspector" Tag="inspector"><NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Device Passport" Tag="passport"><NavigationViewItem.Icon><FontIcon Glyph="&#xEA18;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItemHeader Content="Everyone" />
+                <NavigationViewItem Content="Leaderboard" Tag="leaderboard"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Compare" Tag="compare"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8AB;" /></NavigationViewItem.Icon></NavigationViewItem>
             </NavigationView.MenuItems>
             <Frame x:Name="Pages" Navigated="OnNavigated" />
         </NavigationView>

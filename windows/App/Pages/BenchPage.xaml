@@ -45,7 +45,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-                <Button Style="{StaticResource AccentButtonStyle}" Height="32" Padding="14,0" Click="OnRun">
+                <Button x:Name="ReadyRun" Style="{StaticResource AccentButtonStyle}" Height="32" Padding="14,0" Click="OnRun">
                     <StackPanel Orientation="Horizontal" Spacing="9">
                         <FontIcon Glyph="&#xE768;" FontSize="13" />
                         <TextBlock Text="Run PF Bench" FontWeight="SemiBold" />
@@ -229,8 +229,8 @@
                                                 <TextBlock Text="{x:Bind Detail}" Style="{StaticResource PfSmall}" VerticalAlignment="Center" />
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Text="{x:Bind Time}" Style="{StaticResource PfQuiet}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Column="2" Text="{x:Bind Single}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Column="3" Text="{x:Bind Multi}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Text="{x:Bind OneCore}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Text="{x:Bind EveryCore}" FontWeight="{x:Bind Weight}" Style="{StaticResource PfText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

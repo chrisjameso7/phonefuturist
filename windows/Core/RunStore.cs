@@ -13,17 +13,23 @@ public sealed record Settings
     /// <summary>"system", "light" or "dark".</summary>
     public string Theme { get; init; } = "system";
     public bool SidebarOpen { get; init; } = true;
+    /// <summary>A Windows notification when a test ends while the app is in the background.</summary>
+    public bool Notify { get; init; } = true;
 }
 
 public sealed record SavedData
 {
     public int Format { get; init; } = 1;
     public IReadOnlyList<BenchRun> Runs { get; init; } = [];
+    public IReadOnlyList<VolumeRun> Volumes { get; init; } = [];
+    public IReadOnlyList<ThrottleRun> Throttles { get; init; } = [];
+    public IReadOnlyList<HandsOnCheck> Checks { get; init; } = [];
+    public IReadOnlyList<PassportReport> Passports { get; init; } = [];
     public IReadOnlyList<OtherDevice> Devices { get; init; } = [];
     public Settings Settings { get; init; } = new();
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(SavedData))]
 internal sealed partial class SavedDataJson : JsonSerializerContext;
 
@@ -44,10 +50,16 @@ public sealed class RunStore
     }
 
     public IReadOnlyList<BenchRun> Runs => data.Runs;
+    public IReadOnlyList<VolumeRun> Volumes => data.Volumes;
+    public IReadOnlyList<ThrottleRun> Throttles => data.Throttles;
+    public IReadOnlyList<HandsOnCheck> Checks => data.Checks;
+    public IReadOnlyList<PassportReport> Passports => data.Passports;
     public IReadOnlyList<OtherDevice> Devices => data.Devices;
+    public bool Empty => data.Runs.Count + data.Volumes.Count + data.Throttles.Count + data.Checks.Count + data.Passports.Count == 0;
     public Settings Settings => data.Settings;
     public BenchRun? Latest => data.Runs.Count > 0 ? data.Runs[0] : null;
 
+    public IRecord? FindAny(Guid id) => ((IEnumerable<IRecord>)[.. data.Runs, .. data.Volumes, .. data.Throttles, .. data.Checks, .. data.Passports]).FirstOrDefault(r => r.Id == id);
     public BenchRun? Find(Guid id) => data.Runs.FirstOrDefault(r => r.Id == id);
 
     /// <summary>The run made just before this one, for "change since last run".</summary>
@@ -58,9 +70,16 @@ public sealed class RunStore
         return earlier.FirstOrDefault(r => r.Counts) ?? earlier.FirstOrDefault();
     }
 
-    public void Add(BenchRun run) => Update(d => d with { Runs = [.. d.Runs.Append(run).OrderByDescending(r => r.At)] });
-    public void Delete(Guid id) => Update(d => d with { Runs = [.. d.Runs.Where(r => r.Id != id)] });
-    public void DeleteAllRuns() => Update(d => d with { Runs = [] });
+    static IReadOnlyList<T> With<T>(IReadOnlyList<T> list, T one) where T : IRecord => [.. list.Append(one).OrderByDescending(r => r.At)];
+    static IReadOnlyList<T> Without<T>(IReadOnlyList<T> list, Guid id) where T : IRecord => [.. list.Where(r => r.Id != id)];
+
+    public void Add(BenchRun run) => Update(d => d with { Runs = With(d.Runs, run) });
+    public void Add(VolumeRun run) => Update(d => d with { Volumes = With(d.Volumes, run) });
+    public void Add(ThrottleRun run) => Update(d => d with { Throttles = With(d.Throttles, run) });
+    public void Add(HandsOnCheck check) => Update(d => d with { Checks = With(d.Checks, check) });
+    public void Add(PassportReport report) => Update(d => d with { Passports = With(d.Passports, report) });
+    public void Delete(Guid id) => Update(d => d with { Runs = Without(d.Runs, id), Volumes = Without(d.Volumes, id), Throttles = Without(d.Throttles, id), Checks = Without(d.Checks, id), Passports = Without(d.Passports, id) });
+    public void DeleteEverything() => Update(d => d with { Runs = [], Volumes = [], Throttles = [], Checks = [], Passports = [] });
     public void Add(OtherDevice device) => Update(d => d with { Devices = [.. d.Devices, device] });
     public void DeleteDevice(Guid id) => Update(d => d with { Devices = [.. d.Devices.Where(x => x.Id != id)] });
     public void Change(Func<Settings, Settings> change) => Update(d => d with { Settings = change(d.Settings) });
