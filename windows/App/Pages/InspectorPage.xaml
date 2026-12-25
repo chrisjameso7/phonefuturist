@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PFLabs.Pages.InspectorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:PFLabs.Controls">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="248" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <Border BorderBrush="{ThemeResource PfLine}" BorderThickness="0,0,1,0">
+            <ListView x:Name="Parts" Padding="8,12" SelectionMode="Single" SelectionChanged="OnPart" AutomationProperties.Name="Parts" />
+        </Border>
+        <ScrollViewer Grid.Column="1" HorizontalScrollMode="Disabled">
+            <StackPanel Padding="28,20,28,28" Spacing="16">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="Heading" Style="{StaticResource PfTitle}" />
+                        <TextBlock x:Name="About" Style="{StaticResource PfQuiet}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Height="32" Click="OnMini">
+                            <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE718;" FontSize="14" /><TextBlock Text="Keep on top" /></StackPanel>
+                        </Button>
+                        <Button Height="32" Click="OnSave">
+                            <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xEDE1;" FontSize="14" /><TextBlock Text="Save log" /></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <StackPanel x:Name="GraphArea" Spacing="6">
+                    <Grid>
+                        <TextBlock x:Name="GraphName" Style="{StaticResource PfSmall}" />
+                        <TextBlock x:Name="GraphTop" Style="{StaticResource PfSmall}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <c:Graph x:Name="Big" Height="220" Ruled="True" />
+                    <Grid>
+                        <TextBlock Text="6 minutes ago" Style="{StaticResource PfSmall}" />
+                        <TextBlock Text="Now" Style="{StaticResource PfSmall}" HorizontalAlignment="Right" />
+                    </Grid>
+                </StackPanel>
+                <c:Stats x:Name="Numbers" />
+                <StackPanel x:Name="CoreArea" Spacing="8">
+                    <TextBlock Text="Cores" Style="{StaticResource PfHeading}" />
+                    <Grid x:Name="Cores" ColumnSpacing="14" RowSpacing="12" />
+                </StackPanel>
+                <Border Style="{StaticResource PfCardStyle}" Padding="20,8,20,6"><c:Facts x:Name="Details" /></Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>
