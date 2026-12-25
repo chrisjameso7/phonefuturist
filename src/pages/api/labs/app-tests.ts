@@ -5,7 +5,7 @@ import { getSecret } from 'astro:env/server';
 import { labClient, json, smallJson, LAB_PROJECT } from '../../../lib/labs/http';
 import { settings } from '../../../lib/supabase';
 import { bearer } from '../../../lib/app-auth';
-import { APP_FORM_FACTORS, decodeIntegrityToken, judgeVerdict, sha256Hex, type AppFormFactor, type Integrity, type ServiceAccount } from '../../../lib/labs/app-results';
+import { APP_FORM_FACTORS, INTEGRITY_REASONS, checkIntegrity, sha256Hex, type AppFormFactor, type ServiceAccount } from '../../../lib/labs/app-results';
 import { APP_TESTS, APP_TEST_IDS, boardScores, parseTestSubmission, testDeviceKey, testNonce, type AppTest } from '../../../lib/labs/app-tests';
 
 export const prerender = false;
@@ -58,14 +58,7 @@ export const POST: APIRoute = async context => {
   const key = testDeviceKey(s);
   if (key.length < 2) return json({ error: 'Missing device name.' }, 400);
 
-  let integrity: Integrity = 'unverified';
-  if (serviceAccount) {
-    if (!s.integrityToken) integrity = 'failed';
-    else {
-      try { integrity = judgeVerdict(await decodeIntegrityToken(serviceAccount, s.integrityToken), await testNonce(s)); }
-      catch { console.warn('play_integrity_unavailable'); integrity = 'unverified'; }
-    }
-  }
+  const { integrity, problem } = await checkIntegrity(serviceAccount, s.integrityToken, () => testNonce(s));
 
   let userId: string | null = null;
   const token = bearer(context.request);
@@ -93,6 +86,6 @@ export const POST: APIRoute = async context => {
   if (data === 'rate_limited') return json({ error: 'Too many posts from this network. Try again in an hour.' }, 429);
   const reason = s.charging ? "Runs on a charger don't count on the leaderboard."
     : !s.complete ? 'Some tests were missing, so this run won’t count.'
-    : integrity === 'failed' ? "Google Play couldn't confirm this is the Play Store app on a genuine phone." : null;
+    : problem ? INTEGRITY_REASONS[problem] : null;
   return json({ ok: true, integrity, counted: reason === null, reason }, 201);
 };

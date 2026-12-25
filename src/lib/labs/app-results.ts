@@ -108,15 +108,50 @@ type Verdict = {
   deviceIntegrity?: { deviceRecognitionVerdict?: string[] };
 };
 
-/** Real app from Play, on a device that passes integrity, for this exact result, recently. */
-export function judgeVerdict(v: Verdict, nonce: string, now = Date.now()): Integrity {
+export type IntegrityProblem = 'no_answer' | 'mismatch' | 'not_from_play' | 'device';
+
+/** Said in the app, which translates these exact sentences (android i18n files). */
+export const INTEGRITY_REASONS: Record<IntegrityProblem, string> = {
+  no_answer: "Google Play didn't answer, so this run couldn't be checked. Open the Play Store once, then try again.",
+  mismatch: "Google Play's answer didn't match this result. Try again.",
+  not_from_play: "Google Play doesn't recognise this copy of PF Labs. Install it from the Play Store, then run again.",
+  device: "This phone didn't pass Google Play's device check.",
+};
+
+// Google may return the nonce with different base64 padding or alphabet; the bytes are what count.
+const sameNonce = (a: string | undefined, b: string) => {
+  const plain = (x: string) => x.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return a !== undefined && plain(a) === plain(b);
+};
+
+/** What's wrong with a verdict, or null for the real app from Play, on a device that passes, for this exact result, recently. */
+export function verdictProblem(v: Verdict, nonce: string, now = Date.now()): IntegrityProblem | null {
   const req = v.requestDetails ?? {};
-  if (req.requestPackageName !== APP_PACKAGE || req.nonce !== nonce) return 'failed';
+  if (req.requestPackageName !== APP_PACKAGE || !sameNonce(req.nonce, nonce)) return 'mismatch';
   const at = Number(req.timestampMillis);
-  if (!Number.isFinite(at) || Math.abs(now - at) > 10 * 60_000) return 'failed';
-  if (v.appIntegrity?.appRecognitionVerdict !== 'PLAY_RECOGNIZED' || v.appIntegrity.packageName !== APP_PACKAGE) return 'failed';
-  if (!(v.deviceIntegrity?.deviceRecognitionVerdict ?? []).includes('MEETS_DEVICE_INTEGRITY')) return 'failed';
-  return 'verified';
+  if (!Number.isFinite(at) || Math.abs(now - at) > 10 * 60_000) return 'mismatch';
+  if (v.appIntegrity?.appRecognitionVerdict !== 'PLAY_RECOGNIZED' || v.appIntegrity.packageName !== APP_PACKAGE) return 'not_from_play';
+  if (!(v.deviceIntegrity?.deviceRecognitionVerdict ?? []).includes('MEETS_DEVICE_INTEGRITY')) return 'device';
+  return null;
+}
+
+export function judgeVerdict(v: Verdict, nonce: string, now = Date.now()): Integrity {
+  return verdictProblem(v, nonce, now) === null ? 'verified' : 'failed';
+}
+
+/** Checks a post's token with Google. Unverified means Google couldn't be reached or isn't set up, which isn't the phone's fault. */
+export async function checkIntegrity(sa: ServiceAccount | null, token: string | null, nonce: () => Promise<string>): Promise<{ integrity: Integrity; problem: IntegrityProblem | null }> {
+  if (!sa) return { integrity: 'unverified', problem: null };
+  if (!token) { console.warn('play_integrity_failed no_answer'); return { integrity: 'failed', problem: 'no_answer' }; }
+  try {
+    const verdict = await decodeIntegrityToken(sa, token);
+    const problem = verdictProblem(verdict, await nonce());
+    if (problem) console.warn('play_integrity_failed', problem, verdict.appIntegrity?.appRecognitionVerdict ?? 'none', (verdict.deviceIntegrity?.deviceRecognitionVerdict ?? []).join('+') || 'none');
+    return { integrity: problem ? 'failed' : 'verified', problem };
+  } catch (e) {
+    console.warn('play_integrity_unavailable', e instanceof Error ? e.message : '');
+    return { integrity: 'unverified', problem: null };
+  }
 }
 
 export type ServiceAccount = { client_email: string; private_key: string };
