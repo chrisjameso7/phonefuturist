@@ -14,7 +14,10 @@ import HeroMotion from './HeroMotion';
     </a>
   </div>
   <div class="chip-art">
-    <img src="/assets/home-chip.webp" alt="" width="768" height="384" decoding="async" fetchpriority="low" />
+    <img src="/assets/home-chip.webp" alt="" width="1440" height="720"
+      srcset="/assets/home-chip-small.webp 640w, /assets/home-chip.webp 1440w"
+      sizes="(max-width: 700px) 80vw, (max-width: 1100px) 70vw, 720px"
+      decoding="async" fetchpriority="high" />
     <HeroMotion client:only="react" />
   </div>
 </section>

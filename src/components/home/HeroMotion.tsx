@@ -6,6 +6,8 @@ type Chip = ReturnType<typeof import('./chipScene').createChip>;
 function observeChip(host: HTMLElement) {
   const hero = host.closest('.home-hero');
   const signals = hero?.querySelector('[data-signals]');
+  const traces = hero?.querySelector('[data-traces]');
+  let gl: WebGL2RenderingContext | null = null;
   let chip: Chip | undefined;
   let visible = false;
   let loading = false;
@@ -18,7 +20,7 @@ function observeChip(host: HTMLElement) {
   const canvas = document.createElement('canvas');
 
   function draw(now: number) {
-    if (!chip) return;
+    if (!chip || disposed) return;
     if (!last || now - last >= interval - 1) {
       if (needsResize) {
         chip.resize(host.clientWidth);
@@ -29,6 +31,7 @@ function observeChip(host: HTMLElement) {
       try {
         chip.render(seconds);
         // Advance all traces once per rendered frame, sharing the chip's clock and FPS cap.
+        traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
         signals?.setAttribute('stroke-dashoffset', String(-(seconds * 10 % 100)));
       } catch {
         return dispose();
@@ -42,15 +45,28 @@ function observeChip(host: HTMLElement) {
   async function start() {
     loading = true;
     try {
-      const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
-      if (!gl) return dispose();
       const device = navigator as Navigator & { deviceMemory?: number };
-      const tier = heroQuality(device.hardwareConcurrency || 4, device.deviceMemory,
-        gl.getParameter(gl.MAX_TEXTURE_SIZE), matchMedia('(pointer: coarse)').matches);
+      const cores = device.hardwareConcurrency || 4;
+      const touch = matchMedia('(pointer: coarse)').matches;
+      // Skip context allocation on constrained CPUs and memory budgets.
+      const best = heroQuality(cores, device.deviceMemory, Infinity, touch);
+      if (best === 'low') return dispose();
+      gl = canvas.getContext('webgl2', {
+        alpha: true, antialias: true, powerPreference: best === 'high' ? 'high-performance' : 'low-power',
+      });
+      if (!gl) return dispose();
+      const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      const tier = heroQuality(cores, device.deviceMemory, textureLimit, touch, !!gl.getExtension('EXT_color_buffer_float'));
+      if (tier === 'low') return dispose();
       const mark = new Image();
       mark.src = '/assets/phonefuturist-mark.svg';
       const [{ createChip }] = await Promise.all([import('./chipScene'), mark.decode()]);
       if (disposed) return;
+      if (!visible || document.hidden) {
+        // A scroll or tab switch during the import must not start shader compilation.
+        loading = false;
+        return;
+      }
       interval = 1000 / heroProfile(tier).fps;
       chip = createChip(gl, tier, mark);
       sync();
@@ -90,7 +106,10 @@ function observeChip(host: HTMLElement) {
     canvas.removeEventListener('webglcontextlost', dispose);
     canvas.remove();
     signals?.removeAttribute('stroke-dashoffset');
+    traces?.removeAttribute('transform');
     chip?.dispose();
+    if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    gl = null;
   }
 
   return dispose;
