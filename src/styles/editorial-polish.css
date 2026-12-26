@@ -22,7 +22,6 @@ body :is(.il-builder,.il-results,.lab-panel,.device-studio) {min-width:0;}
 body :is(.il-app,.interactive-simulator-shell,.account-network,.studio-shell,.publication-index,.about-publication) {box-shadow:none!important;}
 body .site-header {background:var(--pf-surface)!important;border-radius:10px!important;box-shadow:none!important;border-color:var(--pf-border)!important;}
 body :is(button,.button,.pf-ui__button,input,select,textarea,.auth-google,.section-tabs a,.il-mode-switch button,.device-presets button) {border-radius:8px!important;box-shadow:none!important;transition:transform 150ms ease-out,opacity 150ms ease-out!important;}
-body :is(button,.button,.pf-ui__button):active:not(:disabled) {transform:scale(.98)!important;}
 body :is(button,.button,.pf-ui__button):disabled {opacity:.5;cursor:not-allowed;transform:none!important;}
 body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {outline:2px solid var(--pf-brand)!important;outline-offset:3px!important;box-shadow:none!important;}
 body :is(.lab-card,.article-card,.community-build,.pf-home-path):hover {transform:none!important;box-shadow:none!important;border-color:var(--pf-border-hover)!important;}

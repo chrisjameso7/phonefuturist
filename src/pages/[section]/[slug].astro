@@ -171,7 +171,7 @@ const heroImage = article && !article.withdrawn
   .article-image figcaption{margin-top:12px;color:var(--pf-muted);font:400 .8rem/1.5 var(--font-ui);text-align:center}
   .article-image-credit{display:inline;margin:0 0 0 10px}
   .story :global(.article-engagement){width:var(--col);margin:48px auto 0;box-sizing:border-box;padding:18px 20px;border:1px solid var(--pf-border);border-radius:20px}
-  .story :global(.article-engagement-actions>:is(button,a)){border-radius:999px!important;padding:0 18px;transition:background-color .3s var(--ease),transform .3s var(--ease)!important}
+  .story :global(.article-engagement-actions>:is(button,a)){border-radius:999px!important;padding:0 18px;--button-effects:background-color .3s var(--ease),transform .3s var(--ease)}
   .story :global(.article-engagement-actions>:is(button,a):hover:not(:disabled)){background:color-mix(in srgb,var(--pf-brand) 16%,transparent)}
   .story-note,.article-sources{width:var(--col);margin:28px auto 0;box-sizing:border-box}
   .story-note{padding:22px 24px;border:1px solid var(--pf-border);border-left:3px solid var(--pf-brand);border-radius:20px;background:var(--pf-surface)}
@@ -205,7 +205,7 @@ const heroImage = article && !article.withdrawn
   .story-related-grid article:hover h3 a{color:color-mix(in srgb,var(--pf-primary),var(--pf-brand) 35%)}
   .story-related-grid time{color:var(--pf-muted);font-size:.8rem}
   .story-back{display:flex;width:var(--col);margin:40px auto 0}
-  .story-back{align-items:center;justify-content:center;width:fit-content;min-height:44px;padding:0 20px;border-radius:999px;background:var(--pf-raised);color:var(--pf-primary);font-size:.9rem;font-weight:500;text-decoration:none;transition:background-color .3s var(--ease)}
+  .story-back{align-items:center;justify-content:center;width:fit-content;min-height:44px;padding:0 20px;border-radius:999px;background:var(--pf-raised);color:var(--pf-primary);font-size:.9rem;font-weight:500;text-decoration:none;--button-effects:background-color .3s var(--ease)}
   .story-back:hover{background:color-mix(in srgb,var(--pf-raised),var(--pf-primary) 8%)}
   .story-empty{min-height:55vh;display:grid;place-content:center;max-width:720px;margin:auto;text-align:center}
   /* Scroll-linked reading progress where supported; invisible elsewhere. */

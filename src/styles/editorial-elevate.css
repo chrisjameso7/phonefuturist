@@ -266,7 +266,7 @@ html body #main .interactive-page .il-mode-switch button {
   background: transparent !important;
   color: var(--pf-secondary) !important;
   font-weight: 500;
-  transition: background-color .35s var(--pf-ease-out), color .35s var(--pf-ease-out), box-shadow .35s var(--pf-ease-out) !important;
+  --button-effects: background-color .35s var(--pf-ease-out), color .35s var(--pf-ease-out), box-shadow .35s var(--pf-ease-out);
 }
 
 html body #main .interactive-page .il-mode-switch button[aria-pressed="true"] {
