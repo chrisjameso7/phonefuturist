@@ -23,6 +23,17 @@ const { stage } = Astro.props;
     border-block: 1px solid var(--pf-border);
     background: var(--pf-raised);
   }
+  /* Reserve the scroll distance before hydration and history restoration.
+     A static poster stays in view even if the WebGL import never runs. */
+  @media (prefers-reduced-motion: no-preference) {
+    .signature-window { height: clamp(680px, 158svh, 2000px); }
+    .signature-window img {
+      position: sticky;
+      display: block;
+      top: 30svh;
+      height: clamp(280px, 49svh, 530px);
+    }
+  }
   svg {
     position: absolute;
     width: 50%;

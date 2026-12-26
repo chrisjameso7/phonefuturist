@@ -31,9 +31,9 @@ function observeChip(host: HTMLElement) {
     const middle = (h + top) / 2;
     const boardY = center(assembly), endY = center(finish);
     const anchors = stops(hero.offsetHeight, boardY - middle, endY - middle,
-      document.documentElement.scrollHeight - document.documentElement.clientHeight);
+      document.documentElement.scrollHeight - document.documentElement.clientHeight, assembly.clientHeight);
     chip!.resize(w, h);
-    return { w, h, middle, boardY, endY, anchors, slot: assembly.clientHeight,
+    return { w, h, middle, endY, anchors, assemblyHeight: assembly.clientHeight, slot: finish.clientHeight,
       x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
   }
   let layout: ReturnType<typeof measure>;
@@ -51,7 +51,7 @@ function observeChip(host: HTMLElement) {
         layout = measure();
         needsResize = false;
       }
-      const { w, h, middle, boardY, endY, anchors, slot, x, y, scale } = layout;
+      const { w, h, middle, endY, anchors, assemblyHeight, slot, x, y, scale } = layout;
       const scroll = scrollY;
       const p = progress(scroll, anchors);
       const release = ramp(p, .15, .3);
@@ -67,11 +67,11 @@ function observeChip(host: HTMLElement) {
       const visible = Math.max(0, Math.min(remaining, slot));
       const targetY = endY - scroll < middle
         ? remaining - visible / 2
-        : middle + track(boardY) + track(endY);
-      const targetX = mix(x, w / 2, ramp(p, .24, .51));
-      const expanded = Math.min(w / 5.95, slot / 7.6);
+        : middle + track(endY);
+      const targetX = mix(x, w / 2, ramp(p, .24, .405));
+      const expanded = Math.min(w / 7.35, Math.min(assemblyHeight, 1.38 * (h - middle)) / 7.6);
       const closed = Math.min(w / 4, Math.max(visible, 100) / 6.8);
-      const unit = mix(scale, mix(expanded, closed, ramp(p, .55, .75)), release);
+      const unit = mix(scale, mix(expanded, closed, ramp(p, .62, .75)), release);
       if (last) seconds += Math.min(now - last, 100) / 1000;
       last = now;
       // Stay beside the CTA until the bottom of the stack crosses the hero.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { Pose } from './choreography';
+import { ramp, type Pose } from './choreography';
 
 // X is handset width, Z runs from the camera end to the charging port.
 // +Y faces the rear glass. All layers share one registration and one turntable.
@@ -25,6 +25,15 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     color: 0x050914, roughness: .15, metalness: .3, clearcoat: high ? .85 : 0,
   });
 
+  // Use the same registration for the camera modules and the openings in
+  // all three rear plates, so the glass can descend around the optics.
+  const apertures = [
+    { x: -.86, z: -2.48, radius: .36 },
+    { x: -.86, z: -1.66, radius: .36 },
+    { x: -.12, z: -2.38, radius: .236, led: true },
+    { x: -.12, z: -1.76, radius: .236 },
+  ];
+
   // Extrude a planar rounded outline so corner radius is independent of thickness.
   function plate(parent: THREE.Group, material: THREE.Material, w: number, h: number, depth: number,
     radius: number, x: number, y: number, z: number) {
@@ -36,6 +45,13 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     path.lineTo(-a+r, b); path.absarc(-a+r, b-r, r, Math.PI/2, Math.PI);
     path.lineTo(-a, -b+r); path.absarc(-a+r, -b+r, r, Math.PI, Math.PI*1.5);
     const bevel = Math.min(.016, depth * .25);
+    if (parent === back) {
+      for (const lens of apertures) {
+        const hole = new THREE.Path();
+        hole.absarc(lens.x - x, z - lens.z, lens.radius + bevel + .004, 0, 2 * Math.PI, true);
+        path.holes.push(hole);
+      }
+    }
     const shape = new THREE.ExtrudeGeometry(path, {
       depth: depth - 2 * bevel, bevelSize: bevel, bevelThickness: bevel,
       bevelSegments: high ? 3 : 1, curveSegments: high ? 8 : 4,
@@ -92,13 +108,49 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   box(pcb, silver, .65, .091, .18, -.78, .27, -1.18);
   box(pcb, copper, 1.91, .025, .07, 0, .23, -.935);
 
-  // One draw for the plated edge contacts and miniature board components.
+  // Ribbon traces and the connector pads remain legible at macro scale.
+  const traces = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .004, .012), copper, 24);
+  for (let i = 0; i < 8; i++) {
+    const z = -1.79 + i * .043;
+    for (const [index, x, dz, length, angle] of [
+      [0, -.89, 0, .81, 0], [1, -.39, .095, .27, -Math.PI / 4], [2, -.15, .19, .29, 0],
+    ]) {
+      turn.position.set(x, .224, z + dz);
+      turn.rotation.set(0, angle, 0);
+      turn.scale.set(length, 1, 1);
+      turn.updateMatrix();
+      traces.setMatrixAt(3 * i + index, turn.matrix);
+    }
+  }
+  pcb.add(traces);
+
+  // Plated edge contacts in one draw.
   const pads = new THREE.InstancedMesh(new THREE.BoxGeometry(.046, .032, .094), gold, 72);
-  const matrix = new THREE.Matrix4();
-  for (let i = 0; i < pads.count; i++) {
-    const row = Math.floor(i / 24);
-    matrix.makeTranslation(-1.04 + i % 24 * .09, .24, [-2.79, -1.04, -1.43][row]);
-    pads.setMatrixAt(i, matrix);
+  // Deterministic spiral trajectories. The contacts are independent in flight
+  // but still share one geometry and one instance buffer in both directions.
+  const contact = new THREE.Object3D();
+  pads.frustumCulled = false;
+  const paths = Array.from({ length: pads.count }, (_, i) => {
+    const angle = 2.4 * i;
+    return {
+      x: -1.04 + i % 24 * .09, z: [-2.79, -1.04, -1.43][Math.floor(i / 24)],
+      dx: Math.cos(angle) * 9, dz: Math.sin(angle) * 9, height: 1 + i % 5,
+      delay: (i * 17 % 23) / 50,
+    };
+  });
+  let lastArrival = -1;
+  function flyContacts(arrival: number) {
+    if (arrival === lastArrival) return;
+    lastArrival = arrival;
+    paths.forEach(({ x, z, dx, dz, height, delay }, i) => {
+      const t = 1 - ramp(arrival, delay, .55 + delay);
+      contact.position.set(x + dx * t, .24 + t * height, z + dz * t);
+      contact.rotation.set(dz * t, dx * t, height * t);
+      contact.scale.setScalar(1 + 1.7 * Math.sin(t * Math.PI));
+      contact.updateMatrix();
+      pads.setMatrixAt(i, contact.matrix);
+    });
+    pads.instanceMatrix.needsUpdate = true;
   }
   pcb.add(pads);
 
@@ -118,10 +170,36 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
       disc(lenses, silver, r * .054, .006, x - r * .09, .64, z - r * .14);
     }
   }
-  camera(-.86, -2.48, .36);
-  camera(-.86, -1.66, .36);
-  camera(-.12, -2.38, .236, true);
-  camera(-.12, -1.76, .236);
+  for (const lens of apertures) camera(lens.x, lens.z, lens.radius, lens.led);
+  const focus = new THREE.Vector3(apertures[0].x, 2.03 + .64, apertures[0].z);
+  // Explode the primary lens into a retaining ring, aperture and coated
+  // element. Their real separation produces changing reflections on the dive.
+  const barrel = new THREE.Group();
+  lenses.add(barrel);
+  barrel.position.set(focus.x, .624, focus.z);
+  const rings = [alloy, graphite, silver, optic].map((material, i) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry([.34, .284, .255, .183][i],
+      i === 1 ? .034 : .009, 8, high ? 96 : 48), material);
+    ring.rotation.x = Math.PI / 2;
+    barrel.add(ring);
+    return ring;
+  });
+  const iris = new THREE.InstancedMesh(new THREE.BoxGeometry(.012, .009, .055), alloy, 64);
+  for (let i = 0; i < iris.count; i++) {
+    const a = i * Math.PI * 2 / iris.count;
+    turn.position.set(Math.sin(a) * .218, 0, Math.cos(a) * .218);
+    turn.rotation.set(0, a + .32, 0);
+    turn.scale.setScalar(i % 4 ? .64 : 1);
+    turn.updateMatrix();
+    iris.setMatrixAt(i, turn.matrix);
+  }
+  barrel.add(iris);
+  const element = new THREE.Mesh(new THREE.SphereGeometry(.14, high ? 64 : 32, 24),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x101e43, metalness: .55, roughness: .12, clearcoat: .9, iridescence: high ? .26 : 0,
+    }));
+  element.scale.y = .38;
+  barrel.add(element);
   disc(lenses, gasket, .031, .02, -.12, .55, -2.07);
 
   plate(front, gasket, 2.978, 6.155, .065, .36, 0, -.153, 0);
@@ -141,25 +219,39 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   emblem.position.y = -.221;
   front.add(emblem);
 
-  function part(layer: THREE.Group, arrival: number, y: number, slide = 0) {
+  function part(layer: THREE.Group, arrival: number, y: number, dx: number, dy: number, dz: number) {
+    const t = 1 - arrival;
     layer.visible = arrival > 0;
-    layer.scale.setScalar(arrival);
-    layer.position.set(slide * (1 - arrival), y, 0);
+    layer.position.set(dx * t, y + dy * t, dz * t);
+    layer.rotation.set(.07 * dz * t, .1 * dx * t, .06 * dy * t);
   }
   return {
-    body,
+    body, focus,
     assemble(p: Pose) {
       const lift = 1 - p.close;
-      part(pcb, p.board, 1.18 * lift);
-      part(cell, p.battery, .28 * lift, 1.5);
-      part(lenses, p.cameras, 2.03 * lift, -1.2);
-      part(frame, p.frame, -.72 * lift);
-      part(front, p.display, -1.76 * lift);
-      part(back, p.cover, 2.45 * (1 - p.cover));
+      part(pcb, p.board, 1.18 * lift, -9, -2, -10);
+      part(cell, p.battery, .28 * lift, 12, -2, -6);
+      part(lenses, p.cameras, 2.03 * lift, -8, 6, 9);
+      part(frame, p.frame, -.72 * lift, -9, -10, 3);
+      part(front, p.display, -1.76 * lift, 6, -10, 9);
+      // Finish the lateral travel before lowering the shell over the lenses.
+      const slide = 1 - ramp(p.cover, 0, .55);
+      back.visible = p.cover > 0;
+      back.position.set(0, 6.8 * (1 - p.cover), -13 * slide);
+      back.rotation.x = -.5 * slide;
+      flyContacts(p.contacts);
+      barrel.visible = p.optics > 0;
+      barrel.position.y = .53 + .094 * ramp(p.optics, 0, .22);
+      rings.forEach((ring, i) => { ring.position.y = (.06 + .115 * i) * p.optics; });
+      iris.position.y = .34 * p.optics;
+      iris.rotation.y = 1.4 * p.optics;
+      element.position.y = .52 * p.optics;
       ink.opacity = p.power;
       screen.emissiveIntensity = .86 * p.power;
     },
     dispose() {
+      traces.dispose();
+      iris.dispose();
       pads.dispose();
       winding.dispose();
       logo.dispose();

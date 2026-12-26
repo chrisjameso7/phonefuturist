@@ -62,8 +62,10 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   renderer.shadowMap.enabled = high;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-3.6, 3.6, 1.8, -1.8, .1, 30);
-  camera.position.set(5, 5.8, 8).setLength(18);
+  const azimuth = Math.atan2(5, 8);
+  const camera = new THREE.PerspectiveCamera(35, 1, .08, 240);
+  const direction = new THREE.Vector3(5, 5.8, 8).normalize();
+  camera.position.copy(direction);
   camera.lookAt(0, 0, 0);
   const chip = new THREE.Group();
   const shadow = contactShadow();
@@ -81,6 +83,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   key.shadow.radius = 3;
   const rim = new THREE.DirectionalLight(0xabcaff, 3);
   rim.position.set(3, 2, -4);
+  const focus = new THREE.Vector3();
   const rig = new THREE.Group();
   scene.add(rig, shadow, fill, key, rim);
   const stack = Array.from({ length: 4 }, () => new THREE.Group());
@@ -166,19 +169,29 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
       if (gl.canvas.width !== pixelsX || gl.canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     },
     render(seconds: number, progress: number, x: number, y: number, unit: number) {
-      // Shift the orthographic frustum in CSS pixels. Moving the camera itself
-      // would also change the reflections and the original poster framing.
       const p = pose(progress);
-      // Offset the asymmetric exploded stack so the cameras clear the upper edge.
-      y += unit * .24 * p.cameras * (1 - p.close);
-      camera.left = -x / unit;
-      camera.right = (width - x) / unit;
-      camera.top = y / unit;
-      camera.bottom = (y - height) / unit;
-      camera.updateProjectionMatrix();
-      const upright = ramp(progress, .55, .75);
-      rig.rotation.set(.85 * upright, .42 * upright - .17 * p.escape * (1 - upright),
-        Math.PI * p.turn, 'YXZ');
+      // Orbit around the primary optic, then look almost parallel to the
+      // chassis as the plates seat. Keep the actual lighting fixed in the studio.
+      const upright = ramp(progress, .63, .75);
+      const yaw = -.17 * p.escape + .73 * p.macro - .81 * p.orbit + 1.4 * upright;
+      rig.rotation.set(.85 * upright + 1.01 * p.macro - .45 * p.edge, azimuth, 0, 'YXZ');
+      rig.rotateY(yaw - azimuth);
+      rig.rotateZ(Math.PI * p.turn);
+
+      // Long lens for the poster match, short dolly for depth as parts fly in.
+      // Shift the frustum rather than panning away from the hero's CSS anchor.
+      const dolly = ramp(progress, .3, .405) * (1 - ramp(progress, .66, .75));
+      const distance = 1 / (1 / 180 + dolly / 15 + p.macro / 4);
+      camera.position.copy(direction).multiplyScalar(distance);
+      const aim = ramp(progress, .36, .432) * (1 - ramp(progress, .446, .52));
+      focus.copy(handset.focus).applyQuaternion(rig.quaternion);
+      camera.position.addScaledVector(focus, aim);
+      unit *= Math.pow(7.2, p.macro) * (1 - .1 * p.edge);
+      y += unit * .24 * p.cameras * (1 - p.close) * (1 - p.macro);
+      // Preserve depth precision for sub-millimetre laminations in long shots.
+      camera.near = Math.max(.08, distance - 22);
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * unit * distance)));
+      camera.setViewOffset(width, height, width / 2 - x, height / 2 - y, width, height);
       handset.body.visible = progress > .3;
       if (handset.body.visible) handset.assemble(p);
 

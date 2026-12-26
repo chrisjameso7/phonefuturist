@@ -51,6 +51,28 @@ describe('homepage scroll sequence', () => {
     expect(samples.reverse().map(y => pose(progress(y, anchors)))).toEqual(forward.reverse());
   });
 
+  it('keeps the lens dive, edge view and rear reveal inside the assembly opening', () => {
+    const s = stops(180, 2000, 5200, 6000, 1400);
+    expect(s.approach).toBeGreaterThan(1300);
+    expect(s.reveal).toBeLessThan(2700);
+    expect(progress(s.approach, s)).toBeCloseTo(.35);
+    expect(progress(s.reveal, s)).toBeCloseTo(.75);
+    expect(pose(.435)).toMatchObject({ macro: 1, cameras: 1, close: 0 });
+    expect(pose(.61)).toMatchObject({ edge: 1, contacts: 1, optics: 0, macro: 0 });
+    expect(pose(.75)).toMatchObject({ edge: 0, orbit: 1 });
+  });
+
+  it('can scrub back through each intermediate optical and assembly pose', () => {
+    const s = stops(160, 720, 1450, 1700, 1300);
+    const samples = Array.from({ length: 171 }, (_, i) => progress(i * 10, s));
+    expect(samples).toEqual([...samples].sort((a, b) => a - b));
+    const forward = samples.map(pose);
+    for (const shot of forward) {
+      expect(Object.values(shot).every(value => value >= 0 && value <= 1)).toBe(true);
+    }
+    expect(samples.reverse().map(pose)).toEqual(forward.reverse());
+  });
+
   it('docks the same chip, closes the case and turns the display on last', () => {
     expect(pose(.15)).toMatchObject({ escape: 0, layers: 0, board: 0 });
     expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, battery: 0 });
