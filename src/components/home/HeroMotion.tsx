@@ -5,6 +5,8 @@ type Chip = ReturnType<typeof import('./chipScene').createChip>;
 type Playback = 'poster' | 'playing' | 'paused';
 
 function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) {
+  const hero = host.closest('.home-hero');
+  const signals = hero?.querySelector('[data-signals]');
   let chip: Chip | undefined;
   let visible = false;
   let loading = false;
@@ -28,6 +30,8 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
       last = now;
       try {
         chip.render(seconds);
+        // Advance all traces once per rendered frame, sharing the chip's clock and FPS cap.
+        signals?.setAttribute('stroke-dashoffset', String(-(seconds * 10 % 100)));
       } catch {
         return dispose();
       }
@@ -74,7 +78,7 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
     sync();
   });
   const resize = new ResizeObserver(() => { needsResize = true; });
-  view.observe(host);
+  view.observe(hero ?? host);
   resize.observe(host);
   canvas.addEventListener('webglcontextlost', dispose);
   window.addEventListener('load', sync);
@@ -90,6 +94,7 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
     document.removeEventListener('visibilitychange', sync);
     canvas.removeEventListener('webglcontextlost', dispose);
     canvas.remove();
+    signals?.removeAttribute('stroke-dashoffset');
     chip?.dispose();
     setPlayback('poster');
   }

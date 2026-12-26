@@ -1,0 +1,83 @@
+---
+// The chip sits at roughly (750, 160). Route signals from all four edges to its pins.
+// Each phase is a percentage of the path, independent of the card's aspect ratio.
+const signals = [
+  { d: 'M0 32H154L184 62H396L460 126H746', phase: 12 },
+  { d: 'M0 180H242L270 152H450L466 168H746', phase: 57 },
+  { d: 'M0 298H256L304 250H480L534 196H746', phase: 32 },
+  { d: 'M458 0L544 86H624L674 136H746', phase: 68 },
+  { d: 'M504 320L556 268H632L686 214H746', phase: 9 },
+  { d: 'M836 0V50L780 106V160', phase: 41 },
+  { d: 'M1000 66H948L878 136H760', phase: 22 },
+  { d: 'M1000 244H944L884 184H760', phase: 64 },
+  { d: 'M834 320V266L784 216V160', phase: 19 },
+];
+---
+<svg class="circuit" viewBox="0 0 1000 320" preserveAspectRatio="none" fill="none"
+  aria-hidden="true" focusable="false">
+  <g stroke="var(--hero-ink)" stroke-opacity=".10">
+    <path d="
+      M0 18H160L190 48H402L466 112H740
+      M0 46H148L178 76H256 M0 60H96L124 88H178
+      M0 106H66L90 130H226L250 106H390L424 140H740
+      M0 120H60L84 144H232L256 120H314
+      M0 166H236L260 142H344
+      M0 194H248L276 166H386L402 182H740
+      M0 228H104L124 208H256L284 180H336
+      M0 242H110L130 222H308L334 196H448
+      M0 284H250L298 236H474L514 196
+      M0 312H262L310 264H486L540 210H740
+      M210 0L238 28H330 M312 0L328 16H414L480 82H510
+      M438 0L538 100H618L668 150H740
+      M478 0L550 72H630L680 122H740
+      M536 0L582 46H644L690 92V160
+      M598 0L628 30H650L708 88V160
+      M686 0V38L726 78V160 M726 0V32L744 50V160
+      M762 0V160 M802 0V42L778 66
+      M854 0V56L798 112V160 M912 0L824 88V160
+      M994 0L956 38H936L892 82
+      M1000 52H942L872 122H760
+      M1000 80H954L884 150H760
+      M1000 116H976L944 148 M1000 164H760
+      M1000 204H974L948 178H926
+      M1000 230H950L890 170H760
+      M1000 258H938L878 198H760
+      M1000 302H956L902 248H870
+      M942 320L838 216H780 M900 320V304L814 218V160
+      M850 320V262L800 212V160 M818 320V272L768 222V160
+      M782 320V294L750 262V160 M730 320V160
+      M692 320V278L712 258V160 M638 320L694 264V160
+      M584 320L622 282H638L692 228
+      M484 320L550 254H626L656 224H740
+      M432 320L466 286H506L568 224H614
+      M292 320L332 280H406 M368 320L394 294H422" />
+    {signals.map(({ d }) => <path d={d} />)}
+    <path stroke-linecap="round" stroke-width="4" stroke-opacity=".17" d="
+      M256 76h0 M178 88h0 M314 120h0 M344 142h0 M336 180h0 M448 196h0 M514 196h0
+      M330 28h0 M510 82h0 M778 66h0 M892 82h0 M944 148h0 M926 178h0 M870 248h0
+      M692 228h0 M614 224h0 M406 280h0 M422 294h0" />
+  </g>
+  <g data-signals stroke="#075bcf" stroke-width="1.8">
+    {signals.map(({ d, phase }) => (
+      <path d={d} pathLength="100" stroke-dasharray={`0 ${phase} 5 ${95 - phase}`} />
+    ))}
+  </g>
+</svg>
+
+<style>
+  .circuit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .circuit path { vector-effect: non-scaling-stroke; }
+  [data-signals] { stroke-opacity: .52; }
+  :global([data-theme="light"]) [data-signals] { stroke-opacity: .32; }
+  [data-signals]:not([stroke-dashoffset]) { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-signals] { display: none; }
+  }
+</style>
