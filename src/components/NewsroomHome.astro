@@ -1,4 +1,5 @@
 ---
+import { publicPrefetch } from '../lib/page-cache';
 import HomeHero from './home/HomeHero.astro';
 import ConfidenceTag from './ConfidenceTag.astro';
 import AdSlot from './AdSlot.astro';
@@ -52,6 +53,7 @@ if (client) {
   for (const r of results) if (r) boards.push(r);
 }
 const hasScores = boards.some(b => b.rows.length > 0);
+const prefetch = publicPrefetch(Astro.request);
 ---
 <div class="nr-home">
   <HomeHero />
@@ -59,21 +61,21 @@ const hasScores = boards.some(b => b.rows.length > 0);
   {lead ? <section class="nr-front" aria-label="Top stories">
     <div class="nr-front-main">
       <article class="nr-lead">
-        <a class="nr-pic nr-pic-wide" href={lead.canonical_path} tabindex="-1" aria-hidden="true" data-section={lead.section}>
-          {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+        <a class="nr-pic nr-pic-wide" href={lead.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={lead.section}>
+          {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={lead}/><span class="nr-kicker">{lead.section}</span></div>
-        <h1><a href={lead.canonical_path}>{lead.title}</a></h1>
+        <h1><a href={lead.canonical_path} data-astro-prefetch={prefetch}>{lead.title}</a></h1>
         {lead.summary && <p class="nr-deck">{lead.summary}</p>}
         <p class="nr-byline">{lead.byline} · {day(lead.published_at)}</p>
       </article>
       {next.length > 0 && <div class="nr-next">
         {next.map(story => <article>
-          <a class="nr-pic" href={story.canonical_path} tabindex="-1" aria-hidden="true" data-section={story.section}>
-            {storyImage(story) && <img src={storyImage(story)!.url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+          <a class="nr-pic" href={story.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={story.section}>
+            {storyImage(story) && <img src={storyImage(story)!.url} alt="" width="720" height="480" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
           </a>
           <div class="nr-meta"><ConfidenceTag article={story}/></div>
-          <h2><a href={story.canonical_path}>{story.title}</a></h2>
+          <h2><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></h2>
           <p class="nr-byline">{story.byline} · {day(story.published_at)}</p>
         </article>)}
       </div>}
@@ -82,7 +84,7 @@ const hasScores = boards.some(b => b.rows.length > 0);
     {latest.length > 0 && <aside class="nr-rail" aria-labelledby="nr-latest">
       <h2 id="nr-latest" class="nr-label">The latest</h2>
       <ol>
-        {latest.map(story => <li><time datetime={story.published_at}>{day(story.published_at)}</time><a href={story.canonical_path}>{story.title}</a></li>)}
+        {latest.map(story => <li><time datetime={story.published_at}>{day(story.published_at)}</time><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></li>)}
       </ol>
       <a class="nr-more" href="/articles">All stories →</a>
     </aside>}
@@ -109,11 +111,11 @@ const hasScores = boards.some(b => b.rows.length > 0);
     <div class="nr-block-head"><h2 id="nr-chips">Chips</h2><a href="/articles">More stories →</a></div>
     <div class="nr-grid4">
       {chips.map(story => <article>
-        <a class="nr-pic" href={story.canonical_path} tabindex="-1" aria-hidden="true" data-section={story.section}>
-          {storyImage(story) && <img src={storyImage(story)!.url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+        <a class="nr-pic" href={story.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={story.section}>
+          {storyImage(story) && <img src={storyImage(story)!.url} alt="" width="720" height="480" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={story}/></div>
-        <h3><a href={story.canonical_path}>{story.title}</a></h3>
+        <h3><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></h3>
         <p class="nr-byline">{day(story.published_at)}</p>
       </article>)}
     </div>
@@ -127,7 +129,7 @@ const hasScores = boards.some(b => b.rows.length > 0);
       <div class="nr-list2">
         {longReads.map(story => <article>
           <p class="nr-kicker">{story.section === 'analysis' ? 'Analysis' : 'Report'}</p>
-          <h3><a href={story.canonical_path}>{story.title}</a></h3>
+          <h3><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></h3>
           {story.summary && <p>{story.summary}</p>}
         </article>)}
       </div>

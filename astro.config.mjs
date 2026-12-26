@@ -1,8 +1,15 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 
+// Hash only static build inputs. Both must be available before first paint.
+const hashFile = path => 'sha256-' + createHash('sha256')
+  .update(readFileSync(new URL(path, import.meta.url))).digest('base64');
+
 export default defineConfig({
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   output: 'server',
 
   // Supabase owns sessions; do not auto-provision a second session store.
@@ -45,7 +52,8 @@ export default defineConfig({
     // Middleware enforces the exact origin allowlist for all unsafe methods, including trusted domain aliases.
     checkOrigin: false,
     csp: {
-      scriptDirective: { resources: ["'self'"] },
+      styleDirective: { hashes: [hashFile('./src/styles/page-motion.css')], resources: ["'self'"] },
+      scriptDirective: { hashes: [hashFile('./src/lib/theme-init.js')], resources: ["'self'"] },
       directives: [
         "default-src 'self'",
         // connect-src is set per page in Page.astro (ad pages need Google's ad hosts);

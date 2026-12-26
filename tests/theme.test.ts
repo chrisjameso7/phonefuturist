@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const script=readFileSync(new URL('../public/theme-init.js',import.meta.url),'utf8');
+const script=readFileSync(new URL('../src/lib/theme-init.js',import.meta.url),'utf8');
 function appearance(saved:string|null=null,light=false,blocked=false){
  const dataset:Record<string,string>={},controls=[{value:''},{value:''}],events:Record<string,Function>={},windowEvents:Record<string,Function>={},mediaEvents:Record<string,Function>={};let stored=saved;
  const group=(name:string)=>['light','dark','system'].map(value=>({name,type:'radio',value,checked:false,matches:()=>true}));

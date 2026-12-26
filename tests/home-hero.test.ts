@@ -18,8 +18,12 @@ describe('homepage graphics budget', () => {
     expect(heroQuality(8, undefined, 16384, false)).toBe('high');
   });
 
+  it('avoids floating-point reflection maps when the GPU lacks float render targets', () => {
+    expect(heroQuality(8, 8, 16384, false, false)).toBe('medium');
+  });
+
   it('caps resolution, geometry and frame rate by tier', () => {
-    expect(heroProfile('low')).toEqual({ fps: 20, pixelRatio: 1, textureSize: 512, bevel: 1 });
+    expect(heroProfile('low')).toEqual({ fps: 0, pixelRatio: 1, textureSize: 0, bevel: 0 });
     expect(heroProfile('medium')).toMatchObject({ fps: 30, pixelRatio: 1.5 });
     expect(heroProfile('high')).toMatchObject({ fps: 60, pixelRatio: 2 });
   });

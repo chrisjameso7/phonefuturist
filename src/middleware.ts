@@ -1,4 +1,5 @@
 import {proMembers} from './lib/billing/pro-members';
+import { pageCache } from './lib/page-cache';
 import { defineMiddleware } from 'astro:middleware';
 import { serverClient, settings } from './lib/supabase';
 import { validOrigin,corsHeaders } from './lib/security';
@@ -83,8 +84,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Preserve Astro's generated script/style policy (Astro may emit it as a header).
   const contentPolicy=response.headers.get('Content-Security-Policy');
   response.headers.set('Content-Security-Policy', [contentPolicy,newsletterPreview ? "frame-ancestors 'self'; object-src 'none'" : "frame-ancestors 'none'; object-src 'none'"].filter(Boolean).join('; '));
-  // Initial foundation has no public response caching. Auth responses must never be shared.
-  response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('Cache-Control', pageCache(context.request, response, path));
   response.headers.append('Vary', 'Cookie');
   if (context.url.protocol === 'https:') response.headers.set('Strict-Transport-Security', 'max-age=31536000');
   return response;

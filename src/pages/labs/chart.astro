@@ -3,14 +3,14 @@
 // test (Camera Lab → Sharpness and noise). Standalone page with no site chrome, so it can fill a
 // laptop screen or print on one sheet.
 import '../../styles/button-motion.css';
+import pageMotion from '../../styles/page-motion.css?raw';
 export const prerender = true;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!-- Opt in before the first blocking script so the incoming document can join the swap. -->
-    <link rel="stylesheet" href="/page-motion.css" />
+    <style is:inline set:html={pageMotion}></style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light only" />
