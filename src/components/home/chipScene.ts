@@ -1,3 +1,5 @@
+import { pose, ramp } from './choreography';
+import { phone } from './phone';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { contactShadow, grainMap, studioMap } from './chipStudio';
@@ -61,7 +63,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-3.6, 3.6, 1.8, -1.8, .1, 30);
-  camera.position.set(5, 5.8, 8);
+  camera.position.set(5, 5.8, 8).setLength(18);
   camera.lookAt(0, 0, 0);
   const chip = new THREE.Group();
   const shadow = contactShadow();
@@ -72,16 +74,21 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   const key = new THREE.DirectionalLight(0xfff8ef, 2.6);
   key.position.set(-4, 6, 3);
   key.castShadow = high;
-  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 4, far: 12 });
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(512, 512);
   key.shadow.normalBias = .012;
   key.shadow.radius = 3;
   const rim = new THREE.DirectionalLight(0xabcaff, 3);
   rim.position.set(3, 2, -4);
-  scene.add(chip, shadow, fill, key, rim);
+  const rig = new THREE.Group();
+  scene.add(rig, shadow, fill, key, rim);
+  const stack = Array.from({ length: 4 }, () => new THREE.Group());
+  chip.add(...stack);
 
   const grain = high ? grainMap() : null;
+  const handset = phone(high, mark, grain);
+  rig.add(chip, handset.body);
   const alloy = (color: number) => new THREE.MeshStandardMaterial({
     color, metalness: high ? .85 : .52, roughness: high ? .54 : .32, roughnessMap: grain, normalMap: grain,
   });
@@ -93,7 +100,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
     const mesh = new THREE.Mesh(shape, material);
     mesh.position.y = y;
     mesh.castShadow = mesh.receiveShadow = high;
-    chip.add(mesh);
+    stack[y < -.21 ? 0 : y < -.1 ? 1 : y < .06 ? 2 : 3].add(mesh);
   }
   layer(2.62, .13, -.315, ceramic);
   layer(2.62, .035, -.237, steel);
@@ -110,10 +117,11 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
     anisotropy: high ? .55 : 0, normalMap: grain, roughnessMap: grain,
   });
   const contacts = new THREE.InstancedMesh(
-    new RoundedBoxGeometry(.067, .094, .235, 1, .017), copper, high ? 160 : 80,
+    new RoundedBoxGeometry(.067, .094, .235, 1, .017), copper, 80,
   );
+  const bumps = high ? new THREE.InstancedMesh(contacts.geometry, copper, 80) : null;
   const pin = new THREE.Object3D();
-  for (let i = 0; i < contacts.count; i++) {
+  for (let i = 0; i < (high ? 160 : 80); i++) {
     const inner = i >= 80;
     const angle = Math.floor((i % 80) / 20) * Math.PI / 2;
     pin.rotation.y = angle;
@@ -121,9 +129,11 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
     pin.position.set(((i % 20) - 9.5) * .115, inner ? -.04 : -.312, inner ? 1.15 : 1.343)
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
     pin.updateMatrix();
-    contacts.setMatrixAt(i, pin.matrix);
+    if (inner) bumps?.setMatrixAt(i - 80, pin.matrix);
+    else contacts.setMatrixAt(i, pin.matrix);
   }
-  chip.add(contacts);
+  stack[0].add(contacts);
+  if (bumps) stack[1].add(bumps);
 
   const lid = texture(profile.textureSize, ctx => drawLid(ctx, mark));
   lid.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -134,7 +144,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.29, 2.29), silicon);
   face.rotation.x = -Math.PI / 2;
   face.position.y = .326;
-  chip.add(face);
+  stack[3].add(face);
 
   function lightStudio() {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -145,18 +155,46 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   lightStudio();
   window.addEventListener('pf:theme-change', lightStudio);
 
+  let width = 0, height = 0;
   return {
-    resize(width: number) {
-      const pixels = Math.min(1600, Math.round(width * Math.min(devicePixelRatio, profile.pixelRatio)));
-      renderer.setSize(pixels, Math.round(pixels / 2), false);
+    resize(w: number, h: number) {
+      width = w;
+      height = h;
+      const budget = high ? 3_200_000 : 1_400_000;
+      const ratio = Math.min(devicePixelRatio, profile.pixelRatio, Math.sqrt(budget / (w * h)));
+      const pixelsX = Math.round(w * ratio), pixelsY = Math.round(h * ratio);
+      if (gl.canvas.width !== pixelsX || gl.canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     },
-    render(seconds: number) {
+    render(seconds: number, progress: number, x: number, y: number, unit: number) {
+      // Shift the orthographic frustum in CSS pixels. Moving the camera itself
+      // would also change the reflections and the original poster framing.
+      const p = pose(progress);
+      // Offset the asymmetric exploded stack so the cameras clear the upper edge.
+      y += unit * .24 * p.cameras * (1 - p.close);
+      camera.left = -x / unit;
+      camera.right = (width - x) / unit;
+      camera.top = y / unit;
+      camera.bottom = (y - height) / unit;
+      camera.updateProjectionMatrix();
+      const upright = ramp(progress, .55, .75);
+      rig.rotation.set(.85 * upright, .42 * upright - .17 * p.escape * (1 - upright),
+        Math.PI * p.turn, 'YXZ');
+      handset.body.visible = progress > .3;
+      if (handset.body.visible) handset.assemble(p);
+
       const float = Math.sin(seconds * 1.15);
-      chip.position.y = .06 + .095 * float;
-      chip.rotation.y = .20 * Math.sin(seconds * .51);
-      chip.rotation.x = .032 * Math.sin(seconds * .8);
+      const idle = 1 - p.escape;
+      const seat = .314 + 1.18 * (1 - p.close);
+      chip.position.set(.73 * p.dock, (.06 + .095 * float) * idle + seat * p.dock, -1.91 * p.dock);
+      chip.scale.setScalar(1 - .762 * p.dock);
+      chip.scale.y *= 1 - .32 * p.dock;
+      chip.rotation.y = idle * .20 * Math.sin(seconds * .51);
+      chip.rotation.x = idle * .032 * Math.sin(seconds * .8);
+      stack.forEach((layer, i) => { layer.position.y = (i - 1.5) * .78 * p.layers; });
       shadow.rotation.z = chip.rotation.y;
-      shadow.material.opacity = .32 - .06 * float;
+      shadow.position.y = -.49 - 1.2 * p.layers;
+      shadow.material.opacity = (.32 - .06 * float) * idle;
+      shadow.visible = idle > 0;
       renderer.render(scene, camera);
     },
     dispose() {
@@ -169,6 +207,8 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
         }
       });
       contacts.dispose();
+      bumps?.dispose();
+      handset.dispose();
       materials.forEach(material => material.dispose());
       key.shadow.dispose();
       grain?.dispose();

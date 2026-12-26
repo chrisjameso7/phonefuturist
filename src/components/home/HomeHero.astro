@@ -1,5 +1,6 @@
 ---
 import { publicPrefetch } from '../../lib/page-cache';
+import Signature from './Signature';
 import HeroCircuit from './HeroCircuit.astro';
 ---
 <section class="home-hero" aria-labelledby="hero-heading">
@@ -18,13 +19,10 @@ import HeroCircuit from './HeroCircuit.astro';
       srcset="/assets/home-chip-small.webp 640w, /assets/home-chip.webp 1440w"
       sizes="(max-width: 700px) 80vw, (max-width: 1100px) 70vw, 720px"
       decoding="async" fetchpriority="high" />
-    <pf-chip class="chip-canvas" aria-hidden="true"></pf-chip>
   </div>
 </section>
 
-<script>
-  import './heroMotion';
-</script>
+<Signature client:only="react" />
 
 <style>
   .home-hero {
@@ -38,7 +36,6 @@ import HeroCircuit from './HeroCircuit.astro';
     grid-template-rows: minmax(clamp(176px, 28vw, 340px), auto);
     align-items: center;
     position: relative;
-    isolation: isolate;
     overflow: hidden;
     margin-bottom: clamp(20px, 2.6vw, 36px);
     background: var(--hero-bg);
@@ -48,7 +45,7 @@ import HeroCircuit from './HeroCircuit.astro';
     padding-block: clamp(28px, 3.2vw, 46px);
     padding-left: clamp(24px, 4vw, 60px);
     text-transform: uppercase;
-    z-index: 1;
+    z-index: 2;
   }
   /* Leave a small gap around each letter where a trace crosses the copy. */
   @supports (paint-order: stroke fill) {
@@ -86,7 +83,7 @@ import HeroCircuit from './HeroCircuit.astro';
     text-decoration: none;
   }
   .chip-copy a:hover { background: #064bab; }
-  /* Poster and canvas share one reserved grid cell, independent of hydration. */
+  /* The poster is also the registration target for the fixed camera. */
   .chip-art {
     position: relative;
     align-self: stretch;
@@ -94,7 +91,7 @@ import HeroCircuit from './HeroCircuit.astro';
     overflow: clip;
     pointer-events: none;
   }
-  .chip-art img, .chip-art .chip-canvas {
+  .chip-art img {
     position: absolute;
     left: 50%;
     top: 50%;
@@ -105,13 +102,11 @@ import HeroCircuit from './HeroCircuit.astro';
     max-width: none;
     aspect-ratio: 2;
   }
-  .chip-art :global(canvas) { display: block; width: 100%; height: 100%; }
-  .chip-art:has(:global(canvas)) img { visibility: hidden; }
   @media (max-width: 700px) {
     .home-hero #hero-heading { font-size: clamp(1.0625rem, 5.1vw, 2.25rem) !important; }
     .chip-deck { display: none; }
     .chip-copy { padding: 22px 0 22px 18px; }
-    .chip-art img, .chip-art .chip-canvas { width: min(166%, 202cqh); }
+    .chip-art img { width: min(166%, 202cqh); }
     .chip-copy a { font-size: clamp(.75rem, 3.25vw, .875rem); margin-top: 16px; padding-inline: 12px; gap: 8px; }
   }
   @media (max-width: 375px) {

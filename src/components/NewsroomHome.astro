@@ -1,5 +1,6 @@
 ---
 import { publicPrefetch } from '../lib/page-cache';
+import SignatureFrame from './home/SignatureFrame.astro';
 import HomeHero from './home/HomeHero.astro';
 import ConfidenceTag from './ConfidenceTag.astro';
 import AdSlot from './AdSlot.astro';
@@ -90,6 +91,8 @@ const prefetch = publicPrefetch(Astro.request);
     </aside>}
   </section> : <p class="nr-empty">{unavailable ? 'Stories are temporarily unavailable. Please try again shortly.' : 'No stories yet.'} <a href="/articles">Open the newsroom</a></p>}
 
+  <SignatureFrame stage="assembly" />
+
   <section class="nr-labs" aria-labelledby="nr-labs-title">
     <div class="nr-labs-intro">
       <div>
@@ -146,4 +149,30 @@ const prefetch = publicPrefetch(Astro.request);
   </section>
 
   <div class="nr-newsletter"><NewsletterSignup/></div>
+  <SignatureFrame stage="finish" />
 </div>
+
+<style is:global>
+  /* The canvas sits above the circuit artwork and below every story surface. */
+  .nr-home .signature-stage {
+    position: fixed;
+    inset: 0;
+    height: 100lvh;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .signature-stage canvas { display: block; width: 100%; height: 100%; }
+  .nr-home.signature-live > :is(.nr-front, .nr-block, .nr-split, .nr-empty, .pf-ad) {
+    position: relative;
+    z-index: 2;
+    background-color: color-mix(in srgb, var(--pf-surface) 78%, transparent);
+  }
+  .nr-home.signature-live .newsletter-signup {
+    background: color-mix(in srgb, var(--pf-raised) 84%, transparent) !important;
+  }
+  .nr-home > :is(.nr-labs, .nr-newsletter), body:has(.nr-home) .publication-footer {
+    position: relative;
+    z-index: 2;
+  }
+  .signature-live :is(.chip-art, .signature-frame) img { visibility: hidden; }
+</style>
