@@ -42,7 +42,6 @@ body .confidence-rumor::before{content:"◌"}
  --nr-head:calc(var(--nr-row) + env(safe-area-inset-top,0px));
  --nr-track-height:max(44px,1.25rem);
  --nr-gap:clamp(16px,2vw,24px);
- --nr-spring:cubic-bezier(.34,1.56,.64,1);
  --nr-active:#075BCF;
  --nr-glass-base:#101010;
  --nr-glass-raised:#242424;

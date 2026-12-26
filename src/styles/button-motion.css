@@ -1,0 +1,35 @@
+:root {
+  --nr-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Use individual scale so a press never replaces a control's positioning transform.
+   Footer links already animate their label and highlight separately. */
+@media (prefers-reduced-motion: no-preference) {
+  body :is(
+    button, summary, input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
+    [role="button"], [role="switch"], [role="tab"],
+    nav a, .button, .pf-ui__button, .auth-google, .partner-cta,
+    .chip-copy a, .nr-btn, .nr-more, .nr-evidence a,
+    .story-section, .story-back, .article-engagement-actions > a,
+    .pf-app-link, .il-primary, .il-secondary, .il-back, .interactive-community-link a,
+    .community-open, .community-post-actions > a
+  ):not(:disabled, [aria-disabled="true"], [aria-busy="true"], .publication-footer nav a) {
+    --press-motion: scale 340ms var(--nr-spring);
+    transition: var(--press-motion), var(--button-effects, transform 150ms ease-out, opacity 150ms ease-out) !important;
+
+    &:focus-visible { scale: 1.015; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { scale: 1.015; }
+    }
+
+    &:active {
+      scale: .97;
+      --press-motion: scale 80ms ease-out;
+    }
+
+    /* Show the pressed state even on taps shorter than a frame. */
+    @media (pointer: coarse) {
+      &:active { --press-motion: scale 0s; }
+    }
+  }
+}
