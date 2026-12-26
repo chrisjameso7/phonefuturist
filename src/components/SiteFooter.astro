@@ -186,14 +186,14 @@ const groups = [
   }
   @media (prefers-reduced-motion: no-preference) {
     nav a::before, nav a span, .footer-identity .brand {
-      transition: transform 340ms var(--nr-spring), opacity 150ms ease;
+      transition: transform var(--nr-release), opacity 150ms ease;
     }
     nav a:active::before, nav a:active span, .footer-identity .brand:active {
       transform: scale(.97);
       transition-duration: 80ms;
     }
     .publication-footer :global(.newsletter-signup :is(a,input)) {
-      transition: transform 340ms var(--nr-spring), opacity 150ms ease !important;
+      transition: transform var(--nr-release), opacity 150ms ease !important;
     }
     .publication-footer :global(.newsletter-signup :is(a,input:enabled):active) {
       transform: scale(.97) !important;

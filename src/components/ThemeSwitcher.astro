@@ -72,9 +72,9 @@ const name = Astro.props.placement + '-theme';
     input:not(:checked):hover + span { background-color: color-mix(in srgb, var(--pf-primary) 6%, transparent); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .theme-options::before { transition: transform 410ms cubic-bezier(.28, 1.32, .55, 1); }
+    .theme-options::before { transition: transform var(--nr-release); }
     .theme-options:active { --thumb-scale: .97; }
-    span { transition: transform 340ms var(--nr-spring), background-color 140ms ease; }
+    span { transition: transform var(--nr-release), background-color 140ms ease; }
     input:active + span { transform: scale(.97); transition-duration: 80ms; }
   }
 </style>

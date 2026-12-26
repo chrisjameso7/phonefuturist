@@ -168,9 +168,9 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 /* Pictures: a fixed frame; a missing or blocked image becomes a labelled tile, never a broken box. */
 .nr-pic{position:relative;display:block;overflow:hidden;aspect-ratio:3/2;background:var(--pf-raised)}
 .nr-pic-wide{aspect-ratio:16/9}
-.nr-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.nr-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform 240ms var(--pf-ease-out)}
 .nr-pic:not(:has(img))::after{content:attr(data-section);position:absolute;left:14px;bottom:12px;font:500 11px/1 var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--pf-muted)}
-article:hover .nr-pic img{transform:scale(1.03)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){article:hover .nr-pic img{transform:scale(1.015)}}
 .story-picture.nr-img-failed{display:none}
 
 /* ---------- Homepage ---------- */
@@ -266,9 +266,6 @@ body .nr-story-top .story-hero figcaption{justify-content:flex-start!important}
 body .story-note,body .story .article-engagement{border-radius:0!important}
 body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 @media(max-width:860px){.nr-story-top.has-hero{grid-template-columns:minmax(0,1fr)}.nr-story-top.has-hero .story-hero{order:2}}
-/* Always visible: these sit low on the page, where a missed scroll-reveal would leave a blank gap. */
-body :is(.nr-newsletter .newsletter-signup,.story-related-grid>article).pf-reveal{opacity:1!important;transform:none!important;filter:none!important}
-
 /* ---------- Sharp corners for standard controls ---------- */
 :root{--pf-radius-sm:0px;--pf-radius-md:0px;--pf-radius-lg:0px}
 html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),.studio-nav nav a,.newsletter-signup,.article-sources,.story-note,.notice,[class*="badge"]:not(img),[class*="pill"],[class*="chip"],[class*="status"],[class*="-tag"],.pf-ui__button){border-radius:0!important}

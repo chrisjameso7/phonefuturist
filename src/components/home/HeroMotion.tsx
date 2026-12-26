@@ -109,11 +109,23 @@ export default function HeroMotion() {
       dispose?.();
       dispose = motion.matches ? undefined : observeChip(element);
     };
+    // Release WebGL even when history keeps this document in the back/forward cache.
+    const stop = () => {
+      dispose?.();
+      dispose = undefined;
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) sync();
+    };
     sync();
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', restore);
     motion.addEventListener('change', sync);
     return () => {
+      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('pageshow', restore);
       motion.removeEventListener('change', sync);
-      dispose?.();
+      stop();
     };
   }, []);
 

@@ -1,5 +1,6 @@
 :root {
-  --nr-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --nr-spring: cubic-bezier(.25, 1.24, .46, 1);
+  --nr-release: 260ms var(--nr-spring);
 }
 
 /* Use individual scale so a press never replaces a control's positioning transform.
@@ -8,18 +9,18 @@
   body :is(
     button, summary, input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
     [role="button"], [role="switch"], [role="tab"],
-    nav a, .button, .pf-ui__button, .auth-google, .partner-cta,
-    .chip-copy a, .nr-btn, .nr-more, .nr-evidence a,
+    nav a, .nr-utility a, .button, .button-outline, .lab-cta, .pf-ui__button, .auth-google, .partner-cta,
+    .chip-copy a, .nr-block-head a, .nr-btn, .nr-more, .nr-evidence a,
     .story-section, .story-back, .article-engagement-actions > a,
     .pf-app-link, .il-primary, .il-secondary, .il-back, .interactive-community-link a,
     .community-open, .community-post-actions > a
   ):not(:disabled, [aria-disabled="true"], [aria-busy="true"], .publication-footer nav a) {
-    --press-motion: scale 340ms var(--nr-spring);
+    --press-motion: scale var(--nr-release);
     transition: var(--press-motion), var(--button-effects, transform 150ms ease-out, opacity 150ms ease-out) !important;
 
-    &:focus-visible { scale: 1.015; }
+    &:focus-visible { scale: 1.012; }
     @media (hover: hover) and (pointer: fine) {
-      &:hover { scale: 1.015; }
+      &:hover { scale: 1.012; }
     }
 
     &:active {
@@ -32,4 +33,53 @@
       &:active { --press-motion: scale 0s; }
     }
   }
+
+  :is(.nr-section-track, .nr-utility, .menu-group) a {
+    --button-effects: background-color 140ms ease, color 140ms ease;
+  }
+
+  .chip-copy a svg { transition: translate var(--nr-release); }
+  .chip-copy a:focus-visible svg { translate: 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    .chip-copy a:hover svg { translate: 3px; }
+  }
+  .chip-copy a:active svg { translate: 4px; transition-duration: 80ms; }
+
+  /* Translate and scale compose with existing card/image transforms. */
+  body #main :is(.nr-home article, .article-grid > .article-card, .story-related-grid > article,
+      .nr-board, .lab-card-grid > a, .community-build, .pf-app-grid > article) {
+    transition: translate var(--nr-release), scale var(--nr-release), opacity 150ms ease !important;
+
+    &:has(:focus-visible), &:focus-visible { translate: 0 -2px; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { translate: 0 -2px; }
+    }
+    &:is(a:active, :has(a:active)) {
+      translate: 0;
+      scale: .99;
+      opacity: .94;
+      transition-duration: 80ms !important;
+      @media (pointer: coarse) { transition-duration: 0s !important; }
+    }
+  }
+
+  /* Confidence is metadata. It responds with its story without becoming a fake link. */
+  .confidence-tag { transition: scale var(--nr-release); }
+  .confidence-tag:active, :is(.nr-home article, .article-card, .story-related-grid article):has(a:active) .confidence-tag,
+  .story-section:active + .confidence-tag { scale: .97; transition-duration: 80ms; }
+
+  #main :is(h1, h2, h3, .story-deck, .nr-deck, .article-body, .article-sources, .nr-rail, .card-content p) a {
+    transition: opacity 150ms ease;
+    &:focus-visible { text-decoration: underline; text-underline-offset: .16em; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { opacity: .84; }
+    }
+  }
 }
+
+/* Keep inline editorial links in the text flow. Enlarge standalone actions only. */
+body :is(.button, .pf-ui__button, .pf-app-link, .nr-block-head a, .newsroom-pagination a) {
+  min-height: 44px;
+}
+.pf-app-link, .nr-block-head a { display: inline-flex; align-items: center; }
+body .newsroom-tabs a:focus-visible { outline-offset: -3px !important; }

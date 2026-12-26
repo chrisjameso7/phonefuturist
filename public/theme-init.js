@@ -23,6 +23,12 @@
  }
  apply();
  document.addEventListener('DOMContentLoaded',apply,{once:true});
+ // A history restore can bring back an older document and its old radio values.
+ window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  try {const saved=localStorage.getItem(key);preference=valid(saved)?saved:'light';} catch {}
+  apply();
+ });
  document.addEventListener('change',event=>{
   const control=event.target;
   if(!control?.matches?.('[data-appearance]')||!valid(control.value))return;

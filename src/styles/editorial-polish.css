@@ -83,11 +83,6 @@ body :is(.il-fields,.lab-fields) input[type=number] {font-variant-numeric:tabula
 @keyframes instrument-spin {to{transform:rotate(1turn)}}
 @keyframes instrument-in {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes instrument-number {from{opacity:.55}to{opacity:1}}
-@view-transition {navigation:auto;}
-::view-transition-old(root) {animation:instrument-route-out 150ms ease-out;}
-::view-transition-new(root) {animation:instrument-route-in 150ms ease-out;}
-@keyframes instrument-route-out {to{opacity:0}}
-@keyframes instrument-route-in {from{opacity:0}to{opacity:1}}
 @media(min-width:761px){.instrument-result-summary .instrument-chevron{visibility:hidden}.instrument-result-summary{pointer-events:none}}
 @media(max-width:760px){
  body:not(.product-mode)>main#main {width:100%!important;padding:16px 0 32px!important;}
@@ -104,7 +99,7 @@ body :is(.il-fields,.lab-fields) input[type=number] {font-variant-numeric:tabula
  body .community-sidebar {display:block;}
  body .lab-suggestion {min-height:100px;}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}::view-transition-old(root),::view-transition-new(root){animation:none!important;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
 
 body :is(.site-header,.mobile-appbar,.publication-footer) .brand-mark {display:block!important;visibility:visible!important;opacity:1!important;}
 
