@@ -47,6 +47,9 @@ function observeChip(host: HTMLElement) {
     if (!chip || disposed || document.hidden) return;
     if (last && now - last < interval - 1) return invalidate();
     try {
+      // Reveal the scroll space and measure it in the same frame as the
+      // first render. Failed starts and context loss leave only the hero.
+      if (!canvas.isConnected) home.classList.add('signature-live');
       if (needsResize) {
         layout = measure();
         needsResize = false;
@@ -78,10 +81,7 @@ function observeChip(host: HTMLElement) {
       const travel = mix(release, release * release, ramp(h / w, 1, 1.8));
       const safeX = Math.min(targetX, w - 2.1 * unit - 6);
       chip.render(seconds, p, safeX, mix(y - scroll, targetY, travel), unit);
-      if (!canvas.isConnected) {
-        host.append(canvas);
-        home.classList.add('signature-live');
-      }
+      if (!canvas.isConnected) host.append(canvas);
       // After release only changes to scroll, geometry or lighting need frames.
       if (p < .30) {
         traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
@@ -103,7 +103,8 @@ function observeChip(host: HTMLElement) {
       const best = heroQuality(cores, device.deviceMemory, Infinity, touch);
       if (best === 'low') return dispose();
       gl = canvas.getContext('webgl2', {
-        alpha: true, antialias: true, powerPreference: best === 'high' ? 'high-performance' : 'low-power',
+        alpha: true, antialias: best !== 'lite',
+        powerPreference: best === 'high' ? 'high-performance' : 'low-power',
       });
       if (!gl) return dispose();
       const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -130,7 +131,7 @@ function observeChip(host: HTMLElement) {
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
-    if (disposed || document.hidden || document.readyState !== 'complete') return;
+    if (disposed || document.hidden) return;
     if (chip) frame = requestAnimationFrame(draw);
     else if (!loading) frame = requestAnimationFrame(() => void start());
   }
@@ -145,8 +146,8 @@ function observeChip(host: HTMLElement) {
   window.addEventListener('resize', remeasure, { passive: true });
   window.addEventListener('pf:theme-change', invalidate);
   canvas.addEventListener('webglcontextlost', dispose);
-  window.addEventListener('load', sync);
   document.addEventListener('visibilitychange', sync);
+  // The island can start while unrelated story images and ads are loading.
   sync();
 
   function dispose() {
@@ -158,7 +159,6 @@ function observeChip(host: HTMLElement) {
     window.removeEventListener('resize', remeasure);
     window.removeEventListener('pf:theme-change', invalidate);
     resize.disconnect();
-    window.removeEventListener('load', sync);
     document.removeEventListener('visibilitychange', sync);
     canvas.removeEventListener('webglcontextlost', dispose);
     canvas.remove();

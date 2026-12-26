@@ -163,7 +163,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
     resize(w: number, h: number) {
       width = w;
       height = h;
-      const budget = high ? 3_200_000 : 1_400_000;
+      const budget = high ? 3_200_000 : tier === 'lite' ? 500_000 : 1_400_000;
       const ratio = Math.min(devicePixelRatio, profile.pixelRatio, Math.sqrt(budget / (w * h)));
       const pixelsX = Math.round(w * ratio), pixelsY = Math.round(h * ratio);
       if (gl.canvas.width !== pixelsX || gl.canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
