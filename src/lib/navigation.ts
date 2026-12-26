@@ -14,8 +14,8 @@ export function navigationFor(user:unknown,access:Access|null){
  return {signedIn:!!user,showStudio:!!user&&!!access?.active&&!!access.verified&&access.roles.some(role=>['writer','editor','publisher','admin'].includes(role))};
 }
 
-/** The drawer lists destinations that share one section in the desktop masthead. */
-export function activeMobileNavigation(url: URL): string | undefined {
+/** Resolve the shared category bar, account links and menu to the same destination. */
+export function activePublicationNavigation(url: URL): string | undefined {
   const path = url.pathname.replace(/\/+$/, '');
   const section = activeNavigation(url);
   if (section === 'lab' && path.startsWith('/interactive-leaks')) return 'interactive';

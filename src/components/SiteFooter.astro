@@ -35,9 +35,9 @@ const groups = [
       <nav aria-label={group.label}>
         <h2>{group.title}</h2>
         {group.rows.map(row => (
-          <div class="link-row">
+          <div class="link-row nr-glass">
             {row.map(([label, href]) => (
-              <a href={href} class:list={{ 'mobile-leaderboard': href === '/labs/leaderboard' }}
+              <a href={href}
                 aria-current={path === href ? 'page' : path === '/' && href === '/articles' ? 'location' : undefined}>
                 <span>{label}</span>
               </a>
@@ -46,186 +46,165 @@ const groups = [
         ))}
       </nav>
     ))}
-    <div class="nr-footer-appearance">
-      <h2>Appearance</h2>
-      <label class="appearance-choice"><span>Theme</span><select data-appearance aria-label="Appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label>
-      <ThemeSwitcher placement="footer" />
-    </div>
   </div>
-  <div class="footer-bottom">
-    <p>© 2026 PhoneFuturist. All rights reserved.</p>
-    <p>A Lumiere publication.</p>
+  <div class="footer-end">
+    <ThemeSwitcher placement="footer" />
+    <div class="footer-bottom">
+      <p>© 2026 PhoneFuturist. All rights reserved.</p>
+      <p>A Lumiere publication.</p>
+    </div>
   </div>
 </footer>
 
 <style>
   .publication-footer {
-    display: block;
-    width: min(100%, 1500px);
-    margin: 48px auto 0;
-    padding: 36px clamp(16px, 3vw, 48px) 24px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: .85rem;
+    --pf-surface: var(--nr-glass-base);
+    --pf-raised: var(--nr-glass-raised);
+    --pf-brand: var(--pf-primary);
+    --pf-action-ink: var(--pf-surface);
+    --accent: var(--pf-primary);
+    --on-accent: var(--pf-surface);
+    margin: clamp(16px, 3vw, 44px) auto 0;
+    width: var(--nr-wrap);
+    padding: clamp(12px, 2.5vw, 32px) 0 max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--nr-hairline);
+    color: var(--pf-secondary);
+    background: var(--pf-surface);
+    -webkit-tap-highlight-color: transparent;
   }
-  .footer-main { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding-bottom: 32px; }
-  .footer-identity p { margin: 12px 0 0; line-height: 1.6; }
-  nav { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-  :is(nav,.nr-footer-appearance) h2 { margin: 0 0 8px; color: var(--ink); font-size: .75rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
-  nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-  a:focus-visible { outline: 2px solid var(--accent, var(--pf-brand)); outline-offset: 4px; border-radius: var(--pf-radius-sm); }
-  .footer-bottom { display: flex; justify-content: space-between; align-items: baseline; gap: 16px 32px; padding-top: 22px; border-top: 1px solid var(--line); font-size: .75rem; line-height: 1.7; }
-  .footer-bottom p { margin: 0; }
-  .footer-bottom p:last-child { text-align: right; }
-  .link-row { display: contents; }
-  nav .mobile-leaderboard { display: none; }
-
-  @media (max-width: 760px) {
-    .publication-footer {
-      /* Neutral surfaces and focus rings, including the optional newsletter form. */
-      --pf-surface: #fff;
-      --pf-raised: #f3f3f3;
-      --pf-primary: #111;
-      --pf-secondary: #333;
-      --pf-muted: #444;
-      --pf-border: #dedede;
-      --pf-brand: var(--pf-primary);
-      --pf-action-ink: var(--pf-surface);
-      --ink: var(--pf-primary);
-      --accent: var(--pf-primary);
-      --on-accent: var(--pf-surface);
-      --surface-deep: var(--pf-surface);
-      --footer-glass: rgb(244 244 244 / 82%);
-      --footer-line: rgb(0 0 0 / 14%);
-      --footer-highlight: #fff;
-      --thumb-border: rgb(0 0 0 / 29%);
-      --footer-spring: cubic-bezier(.34, 1.56, .64, 1);
-      -webkit-tap-highlight-color: transparent;
-      margin-top: 16px;
-      padding: 8px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
-        max(16px, env(safe-area-inset-left));
-      background: var(--pf-surface);
-      border-color: var(--pf-border);
-      color: var(--pf-secondary);
-    }
-    :global([data-theme="dark"]) .publication-footer {
-      --pf-surface: #101010;
-      --pf-raised: #242424;
-      --pf-primary: #fafafa;
-      --pf-secondary: #dedede;
-      --pf-muted: #ccc;
-      --pf-border: #373737;
-      --footer-glass: rgb(39 39 39 / 82%);
-      --footer-line: rgb(255 255 255 / 16%);
-      --footer-highlight: #444;
-      --thumb-border: rgb(255 255 255 / 36%);
-    }
-    .publication-footer :global(.newsletter-signup) { margin-block: 8px 12px; }
-    .publication-footer :global(.newsletter-signup a) { display: inline-block; }
-    .publication-footer :global(.newsletter-signup input:focus) { box-shadow: none !important; }
-    .footer-main { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 14px; }
-    .footer-identity .brand { min-height: 44px; vertical-align: top; transform-origin: left; }
-    .footer-identity .brand .brand-word { font-size: 1.25rem; }
-    .footer-identity p {
-      margin: 0;
-      color: var(--pf-secondary);
-      font: 400 .9rem/1.45 var(--font-body);
-      text-wrap: balance;
-    }
-
-    nav { gap: 6px; align-items: stretch; }
-    .footer-main nav h2 {
-      margin: 0;
-      color: var(--pf-secondary) !important;
-      font: 600 .72rem/1.4 var(--font-data) !important;
-      letter-spacing: .09em !important;
-    }
-    /* One glass surface per row, with space for longer labels to grow. */
-    .link-row { display: flex; }
-    .link-row, .nr-footer-appearance :global(.theme-options) {
-      padding: 0 2px;
-      background: var(--footer-glass);
-      border: 1px solid var(--footer-line);
-      box-shadow: 0 2px 5px rgb(0 0 0 / 6%);
-      -webkit-backdrop-filter: blur(16px) grayscale(1);
-      backdrop-filter: blur(16px) grayscale(1);
-    }
-    @media (prefers-reduced-transparency: reduce) {
-      .link-row, .nr-footer-appearance :global(.theme-options) {
-        background: var(--pf-raised);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
-    }
-    nav a, .nr-footer-appearance :global(.theme-options label), .publication-footer :global(.newsletter-signup button) {
-      font: 400 clamp(.75rem, 3.5vw, .875rem)/1.25 var(--font-ui);
-      letter-spacing: .025em;
-      text-transform: uppercase;
-    }
-    nav a {
-      flex: 1 1 auto;
-      min-width: 0;
-      justify-content: center;
-      position: relative;
-      padding-inline: 3px;
-      color: var(--pf-primary);
-      text-align: center;
-    }
-    nav .mobile-leaderboard { display: inline-flex; }
-    nav a + a::after, .nr-footer-appearance :global(label + label)::after {
-      content: "";
-      position: absolute;
-      inset: 25% auto 25% 0;
-      width: 1px;
-      background: var(--footer-line);
-      pointer-events: none;
-    }
-    nav a span { position: relative; }
-    nav a::before {
-      content: "";
-      position: absolute;
-      inset: 3px 2px;
-      background: var(--footer-highlight);
-      box-shadow: 0 0 0 1px var(--footer-line), 0 1px 3px rgb(0 0 0 / 8%);
-      opacity: 0;
-      transform: scale(.96);
-    }
+  .publication-footer :global(.newsletter-signup) { margin: 0 0 var(--nr-gap); }
+  .publication-footer :global(.newsletter-signup a) { display: inline-block; }
+  .publication-footer :global(.newsletter-signup input:focus) { box-shadow: none !important; }
+  .footer-main, .footer-end {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--nr-gap);
+  }
+  .footer-identity .brand {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    transform-origin: left;
+    vertical-align: top;
+  }
+  .footer-identity .brand-mark { width: 48px; height: auto; }
+  .footer-identity .brand-word { font-size: clamp(1.25rem, 2vw, 1.65rem); }
+  .footer-identity p {
+    margin: 4px 0 0;
+    font: 400 .9375rem/1.5 var(--font-body);
+    text-wrap: balance;
+  }
+  nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .footer-main nav h2 {
+    margin: 0;
+    color: var(--pf-muted) !important;
+    font: 500 .72rem/1.4 var(--font-data) !important;
+    letter-spacing: .09em !important;
+    text-transform: uppercase;
+  }
+  .link-row {
+    --nr-glass-surface: var(--nr-glass-raised);
+    display: flex;
+    padding: 0 2px;
+    box-shadow: 0 2px 5px rgb(0 0 0 / 6%);
+  }
+  nav a {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    position: relative;
+    padding-inline: 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--pf-primary);
+    font: 400 clamp(.75rem, .7rem + .15vw, .875rem)/1.35 var(--font-ui);
+    letter-spacing: .08em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  nav a[aria-current] { font-weight: 500; }
+  nav a + a::after {
+    content: "";
+    position: absolute;
+    inset: 25% auto 25% 0;
+    width: 1px;
+    background: var(--nr-hairline);
+    pointer-events: none;
+  }
+  nav a span { position: relative; }
+  nav a::before {
+    content: "";
+    position: absolute;
+    inset: 3px 2px;
+    background: var(--nr-glass-base);
+    box-shadow: 0 0 0 1px var(--nr-hairline), 0 1px 3px rgb(0 0 0 / 8%);
+    opacity: 0;
+    transform: scale(.96);
+  }
+  nav a:is([aria-current], :active, :focus-visible)::before { opacity: 1; transform: scale(1); }
+  .footer-main nav a:focus-visible { outline-offset: -2px !important; }
+  @media (hover: hover) {
     nav a:hover { text-decoration: none; color: var(--pf-primary); }
-    nav a:is([aria-current], :active, :focus-visible)::before { opacity: 1; transform: scale(1); }
-    @media (hover: hover) {
-      nav a:hover::before { opacity: 1; transform: scale(1); }
-      .footer-identity .brand:hover { opacity: .8; }
-    }
-    .footer-main nav a:focus-visible { outline-offset: -2px !important; }
-
-    .nr-footer-appearance, .footer-bottom { padding-top: 12px; border-top: 1px solid var(--pf-border); }
-    .nr-footer-appearance :is(h2, .appearance-choice) { display: none; }
-    .footer-bottom { flex-direction: column; gap: 3px; line-height: 1.45; color: var(--pf-secondary); }
-    .footer-bottom p:last-child { text-align: left; color: var(--pf-muted); }
-
-    @media (prefers-reduced-motion: reduce) {
-      .publication-footer :global(.newsletter-signup :is(a,button,input)) {
-        transition: none !important;
-        transform: none !important;
-      }
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      nav a::before, nav a span, .footer-identity .brand {
-        transition: transform 340ms var(--footer-spring), opacity 150ms ease;
-      }
-      nav a:active::before, nav a:active span, .footer-identity .brand:active {
-        transform: scale(.97);
-        transition-duration: 80ms;
-      }
-      .publication-footer :global(.newsletter-signup :is(a,button,input)) {
-        transition: transform 340ms var(--footer-spring), opacity 150ms ease !important;
-      }
-      .publication-footer :global(.newsletter-signup :is(a,button:enabled,input:enabled):active) {
-        transform: scale(.97) !important;
-        transition-duration: 80ms !important;
-      }
+    nav a:hover::before { opacity: 1; transform: scale(1); }
+    .footer-identity .brand:hover { opacity: .8; }
+  }
+  .footer-end {
+    align-items: center;
+    margin-top: var(--nr-gap);
+    padding-top: var(--nr-gap);
+    border-top: 1px solid var(--nr-hairline);
+  }
+  .footer-bottom {
+    grid-column: 2 / -1;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    color: var(--pf-muted);
+    font: 400 .8125rem/1.5 var(--font-ui);
+  }
+  .footer-bottom p { margin: 0; }
+  @media (max-width: 1080px) {
+    .footer-main, .footer-end { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .footer-identity { grid-column: 1 / -1; }
+    .footer-bottom { flex-direction: column; text-align: right; }
+  }
+  @media (max-width: 720px) {
+    .footer-main, .footer-end { grid-template-columns: minmax(0, 1fr); }
+    .footer-bottom {
+      grid-column: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--nr-hairline);
+      text-align: left;
     }
   }
-  @media print { .publication-footer { margin-top: 24px; padding: 16px 0; } .footer-main { display: none; } .footer-bottom { color: var(--pf-muted); border-color: var(--pf-border); } }
+  @media (prefers-reduced-motion: no-preference) {
+    nav a::before, nav a span, .footer-identity .brand {
+      transition: transform 340ms var(--nr-spring), opacity 150ms ease;
+    }
+    nav a:active::before, nav a:active span, .footer-identity .brand:active {
+      transform: scale(.97);
+      transition-duration: 80ms;
+    }
+    .publication-footer :global(.newsletter-signup :is(a,button,input)) {
+      transition: transform 340ms var(--nr-spring), opacity 150ms ease !important;
+    }
+    .publication-footer :global(.newsletter-signup :is(a,button:enabled,input:enabled):active) {
+      transform: scale(.97) !important;
+      transition-duration: 80ms !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .publication-footer :global(.newsletter-signup :is(a,button,input)) { transform: none !important; }
+  }
+  @media print {
+    .footer-main, .footer-end :global(.theme-switcher) { display: none; }
+    .footer-end { display: block; }
+  }
 </style>

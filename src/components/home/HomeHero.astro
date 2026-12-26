@@ -20,11 +20,10 @@ import HeroMotion from './HeroMotion';
 
 <style>
   .home-hero {
-    --hero-ink: #f6fbff;
-    --hero-muted: #b8c9de;
-    --hero-accent: #56dfff;
-    --hero-bg: #071122;
-    --hero-glow: #0b407b;
+    --hero-ink: var(--pf-primary);
+    --hero-muted: var(--pf-secondary);
+    --hero-accent: var(--nr-link);
+    --hero-bg: var(--pf-raised);
     display: grid;
     grid-template-columns: 51% 49%;
     align-items: center;
@@ -32,15 +31,8 @@ import HeroMotion from './HeroMotion';
     isolation: isolate;
     overflow: hidden;
     margin-bottom: clamp(20px, 2.6vw, 36px);
-    background: radial-gradient(ellipse 42% 92% at 75% 52%, var(--hero-glow), transparent), var(--hero-bg);
+    background: var(--hero-bg);
     border: 1px solid var(--pf-border);
-  }
-  :global([data-theme="light"]) .home-hero {
-    --hero-ink: #07162c;
-    --hero-muted: #354964;
-    --hero-accent: #075bcf;
-    --hero-bg: #f2f7ff;
-    --hero-glow: #b9e3ff;
   }
   .chip-copy {
     padding-block: clamp(28px, 3.2vw, 46px);
@@ -65,7 +57,7 @@ import HeroMotion from './HeroMotion';
     margin: 14px 0 !important;
     text-wrap: balance;
   }
-  #hero-heading span { color: var(--hero-accent); }
+  #hero-heading span { display: block; color: var(--hero-accent); }
   .chip-deck { margin: 0; color: var(--hero-muted); font: 400 1.05rem/1.5 var(--font-body); max-width: 44ch; text-wrap: balance; }
   .chip-copy a {
     display: inline-flex;
@@ -80,15 +72,23 @@ import HeroMotion from './HeroMotion';
     text-decoration: none;
   }
   .chip-copy a:hover { background: #064bab; }
-  .chip-art { position: relative; align-self: stretch; container-type: size; pointer-events: none; }
+  /* Poster and canvas share one reserved grid cell, independent of hydration. */
+  .chip-art {
+    position: relative;
+    align-self: stretch;
+    min-height: clamp(176px, 28vw, 340px);
+    container-type: size;
+    overflow: clip;
+    pointer-events: none;
+  }
   .chip-art img, .chip-art :global(.chip-canvas) {
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
     height: auto;
-    width: 155%;
-    width: min(166%, 232cqh);
+    width: 135%;
+    width: min(145%, 210cqh);
     max-width: none;
     aspect-ratio: 2;
     mask-image: radial-gradient(ellipse 51% 50%, #000 78%, transparent);
@@ -118,16 +118,13 @@ import HeroMotion from './HeroMotion';
   .chip-art :global(button.chip-control:focus-visible) { outline: 2px solid currentColor; outline-offset: -4px; }
   .chip-art :global(button.chip-control:hover) { color: var(--hero-accent); }
   /* Keep a predictable two-line title while the condensed headline font loads. */
-  @media (max-width: 900px) {
-    .home-hero #hero-heading { font-size: clamp(1.55rem, 6.8vw, 2.5rem) !important; margin: 12px 0 0 !important; }
-    #hero-heading span { display: block; }
-    .chip-deck { display: none; }
-  }
   @media (max-width: 700px) {
+    .home-hero #hero-heading { font-size: clamp(1.55rem, 6.8vw, 2.5rem) !important; margin: 12px 0 0 !important; }
+    .chip-deck { display: none; }
     .chip-copy { padding: 22px 0 22px 18px; }
     .chip-label { font-size: .625rem; letter-spacing: .07em; gap: 6px; }
     .chip-label span { width: 14px; }
-    .chip-art img, .chip-art :global(.chip-canvas) { width: min(184%, 210cqh); }
+    .chip-art img, .chip-art :global(.chip-canvas) { width: min(166%, 202cqh); }
     .chip-copy a { font-size: .875rem; margin-top: 14px; padding-inline: 12px; gap: 9px; }
   }
   @media (max-width: 350px) {

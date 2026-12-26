@@ -11,7 +11,7 @@
  --nr-tag-confirmed-bg:#12301F; --nr-tag-confirmed-ink:#86EFAC;
  --nr-tag-reported-bg:#17244A; --nr-tag-reported-ink:#A9C1FF;
  --nr-tag-rumor-bg:#3A2A08; --nr-tag-rumor-ink:#FCD34D;
- --nr-wrap:min(1280px,calc(100% - 48px));
+ --nr-wrap:min(var(--pf-width-content),calc(100% - 2 * var(--nr-edge)));
 }
 :root[data-theme="light"]{
  --pf-bg:#FFFFFF; --pf-surface:#FFFFFF; --pf-raised:#F4F5F7; --pf-border:#E4E5E9;
@@ -35,43 +35,119 @@ body .confidence-reported::before{content:"●"}
 body .confidence-rumor{background:var(--nr-tag-rumor-bg);color:var(--nr-tag-rumor-ink)!important}
 body .confidence-rumor::before{content:"◌"}
 
-/* ---------- Masthead ---------- */
+/* ---------- Publication header, glass surfaces and controls ---------- */
+:root{
+ --nr-edge:max(16px, min(3vw,24px), env(safe-area-inset-left), env(safe-area-inset-right));
+ --nr-row:clamp(56px,6vw,76px);
+ --nr-head:calc(var(--nr-row) + env(safe-area-inset-top,0px));
+ --nr-track-height:max(44px,1.25rem);
+ --nr-gap:clamp(16px,2vw,24px);
+ --nr-spring:cubic-bezier(.34,1.56,.64,1);
+ --nr-active:#075BCF;
+ --nr-glass-base:#101010;
+ --nr-glass-raised:#242424;
+ --nr-hairline:rgb(255 255 255 / 16%);
+}
+:root[data-theme="light"]{
+ --nr-glass-base:#fff;
+ --nr-glass-raised:#f4f4f4;
+ --nr-hairline:rgb(0 0 0 / 14%);
+}
+.nr-masthead,.nr-sections{-webkit-tap-highlight-color:var(--nr-hairline)}
+body .nr-glass{
+ background:var(--nr-glass-surface,var(--nr-glass-base));
+ border:1px solid var(--nr-hairline);
+ box-shadow:0 4px 14px rgb(0 0 0 / 10%);
+}
+/* An opaque surface is the baseline, including browsers without live blur. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ body .nr-glass{
+   background:color-mix(in srgb,var(--nr-glass-surface,var(--nr-glass-base)) 90%,transparent);
+   -webkit-backdrop-filter:blur(18px);
+   backdrop-filter:blur(18px);
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ body .nr-glass{
+   background:var(--nr-glass-surface,var(--nr-glass-base));
+   -webkit-backdrop-filter:none;
+   backdrop-filter:none;
+ }
+}
+
+/* The two sticky siblings stay in flow. The festive strip between them scrolls away. */
+html:has(.nr-masthead){
+ --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 14px);
+ scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
+}
+html body:not(.product-mode){padding:0!important}
+body:not(.product-mode)>main#main{padding-top:var(--nr-gap)!important}
 .nr-wrap{width:var(--nr-wrap);margin-inline:auto;box-sizing:border-box}
-.nr-masthead{position:relative;z-index:20;background:var(--pf-bg);color:var(--pf-primary)}
-.nr-utility{border-bottom:1px solid var(--pf-border)}
-.nr-utility .nr-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;min-height:40px;font:500 12px/1 var(--font-data);letter-spacing:.03em;color:var(--pf-muted);text-transform:uppercase}
-.nr-utility nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
-.nr-utility :is(a,button){display:inline-flex;align-items:center;min-height:40px;padding:0;border:0;background:none;color:var(--pf-muted);font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:none;cursor:pointer}
-html body .nr-utility form button.nr-plain{width:auto!important;min-height:40px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:var(--pf-muted)!important;font:500 12px/1 var(--font-data)!important;letter-spacing:.03em!important;text-transform:uppercase!important}
-html body .nr-utility form button.nr-plain:hover{color:var(--pf-primary)!important}
-.nr-utility :is(a,button):hover{color:var(--pf-primary)}
-.nr-utility form{margin:0}
-.nr-brandrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding-top:24px}
-body .nr-masthead .nr-logo{display:inline-flex!important;align-items:center;gap:12px;text-decoration:none;color:var(--pf-primary)}
-body .nr-masthead .nr-logo .brand-mark{display:block!important;width:72px!important;height:33px!important;flex:none;object-fit:contain;background:transparent!important}
-body .nr-masthead .nr-logo .brand-word{font:800 clamp(2rem,3.4vw,2.9rem)/1 var(--font-ui)!important;letter-spacing:-.045em!important;color:var(--pf-primary)!important}
-.nr-tagline{margin:0;padding-bottom:6px;font:500 13px/1.4 var(--font-data);color:var(--pf-muted)}
-.nr-sections{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px;margin-top:20px;border-top:3px solid var(--pf-primary);border-bottom:1px solid var(--pf-border)}
-.nr-sections a{display:inline-flex;align-items:center;min-height:46px;color:var(--pf-primary);font:600 15px/1 var(--font-ui);text-decoration:none;box-shadow:inset 0 0 0 transparent;transition:box-shadow .2s ease}
-.nr-sections a:hover{box-shadow:inset 0 -3px 0 var(--pf-border)}
-.nr-sections a[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--nr-accent)}
-body .nr-accent-link{color:var(--nr-link)!important}
-body:not(.product-mode)>main#main{padding-top:28px!important}
-@media(min-width:761px){html body:not(.product-mode){padding-top:0!important}}
-.nr-mbar{display:none}
+.nr-masthead{
+ position:sticky;top:0;z-index:120;padding-top:env(safe-area-inset-top,0px);
+ background:var(--pf-bg);color:var(--pf-primary);
+}
+.nr-mbar{display:flex;align-items:center;gap:clamp(10px,2vw,28px);height:var(--nr-row)}
+body .nr-mbar .nr-mlogo{
+ display:inline-flex!important;align-items:center;gap:clamp(8px,1vw,12px);
+ min-height:44px;text-decoration:none;
+}
+body .nr-mbar .nr-mlogo .brand-mark{
+ display:block!important;width:clamp(46px,5vw,64px)!important;height:auto!important;
+ object-fit:contain;background:transparent!important;
+}
+body .nr-mbar .nr-mlogo .brand-word{
+ font:700 clamp(1.3rem,2.4vw,2.1rem)/1 var(--font-ui)!important;
+ letter-spacing:-.045em!important;color:var(--pf-primary)!important;
+}
+.nr-dateline{
+ display:grid;gap:3px;padding-left:20px;border-left:1px solid var(--pf-border);
+ color:var(--pf-muted);font:400 .875rem/1.25 var(--font-ui);
+}
+.nr-dateline time{font:500 .6875rem/1.4 var(--font-data);text-transform:uppercase;letter-spacing:.08em}
+.nr-utility{display:flex;align-items:center;gap:18px;margin-left:auto}
+.nr-utility a,.nr-section-track a{
+ display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:var(--nr-track-height);
+ color:var(--pf-primary);text-decoration:none;white-space:nowrap;
+ font:400 clamp(.75rem,3.25vw,.875rem)/1.2 var(--font-ui);
+ text-transform:uppercase;letter-spacing:.08em;
+}
+.nr-utility a{font-size:.8125rem;padding:0 10px}
+.nr-utility .nr-glass{padding-inline:18px;box-shadow:0 2px 6px rgb(0 0 0 / 6%)}
+.nr-sections{
+ position:sticky;top:var(--nr-head);z-index:119;
+ display:flex;align-items:center;margin-top:12px;padding:6px;overflow:hidden;
+}
+.nr-section-track{
+ display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;
+ scroll-snap-type:x mandatory;overscroll-behavior-x:contain;white-space:nowrap;
+}
+.nr-section-track::-webkit-scrollbar{display:none}
+.nr-section-track a{
+ flex:1 0 auto;padding:0 clamp(4px,6vw - 17px,12px);scroll-snap-align:start;
+}
+.nr-utility a:hover,.nr-section-track a:hover{background:var(--pf-raised)}
+.nr-utility a[aria-current],.nr-section-track a[aria-current]{
+ background:var(--nr-active);color:#fff;font-weight:500;
+}
+.nr-sections .nr-section-arrow[hidden]{display:none!important}
+.nr-sections .nr-section-arrow:not([hidden]){
+ display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;
+ background:transparent;color:var(--pf-primary);cursor:pointer;
+}
+.nr-sections .nr-section-arrow:disabled{opacity:.35;cursor:default}
+body :is(.nr-sections,.nr-utility) :is(a,button):focus-visible{
+ outline:2px solid currentColor!important;outline-offset:-3px!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ .nr-section-track{scroll-behavior:smooth}
+}
+html:has(.nr-mmenu[open]){overflow:hidden}
+@media(max-width:1100px){.nr-dateline{display:none}}
 @media(max-width:760px){
- /* Phones: one sticky bar with the logo and a menu drawer; the old app bars stay hidden. */
- html body:not(.product-mode){padding:0!important}
- html body:not(.product-mode) :is(.mobile-appbar,.mobile-tabbar,.site-header){display:none!important}
- body:not(.product-mode)>main#main{padding-top:16px!important}
- .nr-masthead{position:sticky;top:0;z-index:120;border-bottom:1px solid var(--pf-border);padding-top:env(safe-area-inset-top,0px)}
- .nr-masthead>:not(.nr-mbar){display:none!important}
- .nr-mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 calc(4px + max(12px,env(safe-area-inset-right))) 0 max(16px,env(safe-area-inset-left))}
- body .nr-mbar .nr-mlogo{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;text-decoration:none}
- body .nr-mbar .nr-mlogo .brand-mark{display:block!important;width:46px!important;height:22px!important;object-fit:contain;background:transparent!important}
- body .nr-mbar .nr-mlogo .brand-word{font:800 1.3rem/1 var(--font-ui)!important;letter-spacing:-.045em!important;color:var(--pf-primary)!important}
- html:has(.nr-mmenu[open]){overflow:hidden}
- .nr-masthead:has(~ main.home-page){border-bottom:0}
+ .nr-utility{display:none}
+ .nr-mbar{justify-content:space-between}
+ .nr-sections{width:calc(100% - 2 * var(--nr-edge) + 6px)}
 }
 
 /* ---------- Shared bits ---------- */
@@ -99,7 +175,6 @@ article:hover .nr-pic img{transform:scale(1.03)}
 .story-picture.nr-img-failed{display:none}
 
 /* ---------- Homepage ---------- */
-.nr-mobile-sections{display:none}
 .nr-front{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:40px}
 .nr-lead h1{margin:12px 0 0!important;max-width:24ch;font-size:clamp(2rem,3.3vw,2.75rem)!important;line-height:1.06!important;letter-spacing:-.03em!important}
 .nr-deck{margin:14px 0 0;max-width:60ch;font:400 1.15rem/1.55 var(--font-body);color:var(--pf-secondary)}
@@ -152,49 +227,6 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
- .nr-mobile-sections{
-   /* Stay below the 56px mobile masthead and its menu drawer. */
-   position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:110;
-   display:flex;align-items:center;margin:0 -3px 18px;padding:6px;overflow:hidden;
-   border:1px solid var(--pf-border);border-radius:0;
-   background:var(--pf-surface);
-   background:color-mix(in srgb,var(--pf-surface) 90%,transparent);
-   -webkit-backdrop-filter:blur(18px);
-   backdrop-filter:blur(18px);
-   box-shadow:0 4px 14px rgb(0 0 0 / 14%);
- }
- @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-   .nr-mobile-sections{background:var(--pf-surface)}
- }
- @media(prefers-reduced-transparency:reduce){
-   .nr-mobile-sections{
-     background:var(--pf-surface);
-     -webkit-backdrop-filter:none;
-     backdrop-filter:none;
-   }
- }
- .nr-section-track{
-   display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;
-   scroll-snap-type:x mandatory;overscroll-behavior-x:contain;white-space:nowrap;
- }
- .nr-section-track::-webkit-scrollbar{display:none}
- .nr-section-track a{
-   display:inline-flex;flex:none;align-items:center;justify-content:center;
-   min-width:44px;min-height:44px;padding:0 clamp(5px,6vw - 16px,12px);scroll-snap-align:start;border-radius:0;
-   color:var(--pf-primary);font:400 clamp(.75rem,3.25vw,.875rem)/1.2 var(--font-ui);
-   letter-spacing:.025em;text-transform:uppercase;text-decoration:none;
- }
- .nr-section-track a[aria-current="page"]{background:#075BCF;color:white}
- .nr-section-track a:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
- .nr-mobile-sections .nr-section-arrow[hidden]{display:none!important}
- .nr-mobile-sections .nr-section-arrow:not([hidden]){
-   display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;
-   background:transparent;color:var(--pf-primary);cursor:pointer;
- }
- .nr-mobile-sections .nr-section-arrow:disabled{opacity:.35;cursor:default}
- @media(prefers-reduced-motion:no-preference){
-   .nr-section-track{scroll-behavior:smooth}
- }
  .nr-pic-wide{aspect-ratio:16/10}
  .nr-lead h1{font-size:1.65rem!important;line-height:1.12!important}
  .nr-deck{font-size:1.02rem}
@@ -207,7 +239,7 @@ article:hover .nr-pic img{transform:scale(1.03)}
  .nr-next .nr-byline,.nr-grid4 .nr-byline{grid-area:by;margin-top:6px}
  .nr-grid4{grid-template-columns:minmax(0,1fr);gap:0;margin-top:4px}
  .nr-front{gap:28px}
- .nr-home{padding-inline:16px;box-sizing:border-box}
+ .nr-home{padding-inline:var(--nr-edge);box-sizing:border-box}
  .nr-labs{margin-top:36px;padding:20px;gap:20px}
  .nr-labs h2{font-size:1.4rem!important}
  .nr-block,.nr-split,.nr-newsletter{margin-top:36px}
@@ -222,19 +254,17 @@ body .reading-page{padding-top:8px!important}
 .nr-story-top.has-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,48px);align-items:start}
 body .nr-story-top .story-header{width:auto;margin:0}
 html body #main .nr-story-top .story-header h1{max-width:26ch;font-size:clamp(1.9rem,3.2vw,2.6rem)!important;line-height:1.1!important;letter-spacing:-.03em!important}
-body .nr-story-top .story-section{min-height:0;padding:0;margin:0 12px 14px 0;border-radius:0;background:none!important;color:var(--nr-link);font:500 12px/1.4 var(--font-data);letter-spacing:.1em}
-body .nr-story-top .story-deck{margin-top:16px;font-size:clamp(1.1rem,1.5vw,1.3rem)}
-body .nr-story-top .story-meta{margin-top:20px;font:500 12px/1.6 var(--font-data);letter-spacing:.03em;text-transform:uppercase}
+body .nr-story-top .story-meta{font:500 12px/1.6 var(--font-data);letter-spacing:.03em;text-transform:uppercase}
 body .nr-story-top .story-hero{width:auto;margin:0}
 body .nr-story-top .story-hero img{aspect-ratio:4/3!important;max-height:none!important;border-radius:0!important}
 body .nr-story-top .story-hero figcaption{justify-content:flex-start!important}
 .nr-story-top:not(.has-hero) .story-header{max-width:780px;margin-inline:auto}
-.nr-evidence{width:min(100%,720px);margin:clamp(28px,4vw,48px) auto 32px;padding:18px 20px;border:1px solid var(--pf-primary);box-sizing:border-box}
+.nr-evidence{width:var(--col);margin:clamp(28px,4vw,48px) auto 32px;padding:18px 20px;border:1px solid var(--pf-border);box-sizing:border-box}
 .nr-evidence-label{margin:0;font:500 11px/1.4 var(--font-data);letter-spacing:.12em;text-transform:uppercase;color:var(--pf-primary)}
-.nr-evidence-body{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin-top:10px}
+.nr-evidence-body{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
 .nr-evidence-body p{flex:1 1 280px;margin:0;color:var(--pf-secondary);font-size:15px;line-height:1.5}
-.nr-evidence a{display:inline-flex;align-items:center;min-height:36px;margin-top:6px;color:var(--nr-link);font:600 14px var(--font-ui);text-decoration:none}
-body .article-sources,body .story-note,body .story .article-engagement{border-radius:0!important}
+.nr-evidence a{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--nr-link);font:600 14px var(--font-ui);text-decoration:none}
+body .story-note,body .story .article-engagement{border-radius:0!important}
 body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 @media(max-width:860px){.nr-story-top.has-hero{grid-template-columns:minmax(0,1fr)}.nr-story-top.has-hero .story-hero{order:2}}
 /* Always visible: these sit low on the page, where a missed scroll-reveal would leave a blank gap. */
@@ -260,10 +290,10 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-board *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
 
 /* ---------- Square corners everywhere (house style) ----------
-   Everything is square except the mobile section navigation, people's avatars, colour swatches, dots, radio buttons and the
+   Everything is square except people's avatars, colour swatches, dots, radio buttons and the
    phone renders in Interactive Leaks and Community, which need their real rounded shapes.
    The two :not(#…) never match anything; they only lift specificity above older #main rules. */
-html body *:not(input[type="radio"]):not(input[type="range"]):not([class*="avatar"]):not([class*="avatar"] *):not([class*="swatch"]):not([class*="dot"]):not([class*="spinner"]):not([class*="ring"]):not(.community-device-thumbnail):not(.community-device-thumbnail *):not(.device-preview *):not(.device-fallback *):not(canvas):not(.nr-mobile-sections, .nr-section-track a):not(#nr-none-a):not(#nr-none-b){border-radius:0!important}
+html body *:not(input[type="radio"]):not(input[type="range"]):not([class*="avatar"]):not([class*="avatar"] *):not([class*="swatch"]):not([class*="dot"]):not([class*="spinner"]):not([class*="ring"]):not(.community-device-thumbnail):not(.community-device-thumbnail *):not(.device-preview *):not(.device-fallback *):not(canvas):not(#nr-none-a):not(#nr-none-b){border-radius:0!important}
 html body .newsletter-signup{background:var(--pf-raised)!important}
 html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-current],html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-pressed="true"],html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button)[aria-selected="true"]{box-shadow:none!important}
 
