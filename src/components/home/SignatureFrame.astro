@@ -1,0 +1,49 @@
+---
+interface Props { stage: 'assembly' | 'finish' }
+const { stage } = Astro.props;
+---
+<!-- Reserve a sightline between stories, including for readers without WebGL. -->
+<div class:list={['signature-frame', stage === 'assembly' ? 'signature-window' : 'signature-end']} aria-hidden="true">
+  {[false, true].map(flip => (
+    <svg class:list={{ flip }} viewBox="0 0 440 240" preserveAspectRatio="none" fill="none" stroke="currentColor">
+      <path d="M0 24h91l50 50h87l30 30h182 M0 36h87l50 50h87l30 30h186 M0 120h163l8 8h269
+        M0 145h74l45 45h91l50-50h180 M0 156h70l46 46h98l50-50h47 M0 224h220l38-38h49" />
+      <path stroke-width="5" stroke-linecap="round" d="M311 152h0 M307 186h0" />
+    </svg>
+  ))}
+  <img src={`/assets/phone-${stage}.webp`} width="960" height="960" loading="lazy" decoding="async" alt="" />
+</div>
+
+<style>
+  .signature-frame {
+    position: relative;
+    height: clamp(280px, 49svh, 530px);
+    margin-top: clamp(24px, 4vw, 52px);
+    pointer-events: none;
+    border-block: 1px solid var(--pf-border);
+    background: var(--pf-raised);
+  }
+  /* Reserve the scroll distance before hydration and history restoration.
+     A static poster stays in view even if the WebGL import never runs. */
+  @media (prefers-reduced-motion: no-preference) {
+    .signature-window { height: clamp(680px, 158svh, 2000px); }
+    .signature-window img {
+      position: sticky;
+      display: block;
+      top: 30svh;
+      height: clamp(280px, 49svh, 530px);
+    }
+  }
+  svg {
+    position: absolute;
+    width: 50%;
+    height: 78%;
+    top: 11%;
+    left: 0;
+    color: var(--pf-primary);
+    opacity: .08;
+  }
+  path { vector-effect: non-scaling-stroke; }
+  .flip { left: 50%; transform: scaleX(-1); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+</style>
