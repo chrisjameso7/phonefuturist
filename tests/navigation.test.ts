@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {navigationFor,activeNavigation,activeMobileNavigation} from '../src/lib/navigation';
+import {navigationFor,activeNavigation,activePublicationNavigation} from '../src/lib/navigation';
 
 describe('shared navigation route state',()=>{
  it.each([
@@ -43,12 +43,15 @@ describe('verified session navigation',()=>{
  });
 });
 
-describe('mobile menu destinations', () => {
+describe('publication category bar and menu destinations', () => {
   it.each([
     ['/', 'home'],
     ['/articles', 'newsroom'],
     ['/articles?section=leaks', 'leaks'],
     ['/news/story', 'news'],
+    ['/articles?section=analysis&offset=30', 'analysis'],
+    ['/reports/story', 'reports'],
+    ['/articles?section=unknown', undefined],
     ['/labs/leaderboard', 'lab'],
     ['/interactive-leaks/', 'interactive'],
     ['/interactive-leaks/simulate', 'interactive'],
@@ -61,7 +64,7 @@ describe('mobile menu destinations', () => {
     ['/account/password', 'security'],
     ['/login', 'login'],
     ['/accounting', undefined],
-  ])('selects the drawer destination for %s', (path, expected) => {
-    expect(activeMobileNavigation(new URL(path, 'https://phonefuturist.example'))).toBe(expected);
+  ])('selects the shared destination for %s', (path, expected) => {
+    expect(activePublicationNavigation(new URL(path, 'https://phonefuturist.example'))).toBe(expected);
   });
 });

@@ -1,14 +1,13 @@
 ---
-import { activeMobileNavigation } from '../lib/navigation';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 
 interface Props {
+  active: string | undefined;
   sectionLinks: string[][];
   showStudio: boolean;
   signedIn: boolean;
 }
-const { sectionLinks, showStudio, signedIn } = Astro.props;
-const active = activeMobileNavigation(Astro.url);
+const { active, sectionLinks, showStudio, signedIn } = Astro.props;
 const current = (key: string) => active === key ? 'page' : undefined;
 const sections = [
   { label: 'Home', href: '/', key: 'home' },
@@ -42,15 +41,15 @@ const groups = [
   },
 ];
 ---
-<button type="button" class="menu-toggle" aria-label="Open menu" aria-haspopup="dialog"
+<button type="button" class="menu-toggle nr-glass" aria-label="Open menu" aria-haspopup="dialog"
   aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
 </button>
 <dialog id="mobile-menu" class="nr-mmenu" aria-label="Site menu">
-  <button type="button" class="menu-toggle" aria-label="Close menu" commandfor="mobile-menu" command="close">
+  <button type="button" class="menu-toggle nr-glass" aria-label="Close menu" commandfor="mobile-menu" command="close">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
   </button>
-  <div class="nr-mmenu-panel">
+  <div class="nr-mmenu-panel nr-glass">
     <nav aria-label="Sections">
       <div class="menu-group" role="group" aria-labelledby="menu-main">
         <p id="menu-main">Main</p>
@@ -93,136 +92,106 @@ const groups = [
     menu.addEventListener('click', ({ target }) => {
       if (target === menu || (target instanceof Element && target.closest('a'))) menu.close();
     });
-    matchMedia('(max-width: 760px)').addEventListener('change', () => menu.close());
   }
 </script>
 
 <style>
-  @media (max-width: 760px) {
-    /* Keep rounded corners inside the drawer and square corners on the toggle. */
-    @layer mobile-menu {
-      .nr-mmenu-panel a, .nr-mmenu-panel form button { border-radius: 999px !important; }
-      .nr-mmenu-panel { border-radius: 24px !important; }
+  .menu-toggle {
+    --nr-glass-surface: var(--nr-glass-raised);
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--pf-primary);
+    cursor: pointer;
+  }
+  .menu-toggle:hover { border-color: var(--pf-muted); filter: none; }
+  svg {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .menu-toggle svg { width: 22px; height: 22px; stroke-linecap: square; }
+  /* Keep the close button over the opener even on a wide, centered masthead. */
+  .nr-mmenu {
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: calc(var(--nr-head) - (var(--nr-row) + 44px) / 2)
+      calc((100% - var(--nr-wrap)) / 2) max(12px, env(safe-area-inset-bottom));
+    border: 0;
+    background: transparent;
+    color: var(--pf-primary);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .nr-mmenu[open] { display: flex; }
+  .nr-mmenu::backdrop { top: var(--nr-head); background: rgb(0 0 0 / 22%); }
+  .nr-mmenu-panel {
+    width: min(100%, 400px);
+    padding: clamp(10px, 3vw, 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .menu-group { padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--nr-hairline); }
+  .menu-group p {
+    margin: 0 0 6px;
+    padding: 0 10px;
+    font: 500 .72rem/1.4 var(--font-data);
+    color: var(--pf-muted);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .menu-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+  .menu-group form { margin: 0; }
+  .menu-group a, .menu-group button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 0;
+    color: var(--pf-primary);
+    font: 400 clamp(.75rem, 3.45vw, .875rem)/1.35 var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .menu-group form button { background: transparent !important; color: var(--pf-primary) !important; }
+  .menu-group a:hover, .menu-group form button:hover { background: var(--pf-raised) !important; }
+  .menu-group a[aria-current] { background: var(--nr-active) !important; color: #fff; font-weight: 500; }
+  .menu-group :is(a,button):focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: -3px !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nr-mmenu, .nr-mmenu::backdrop {
+      opacity: 0;
+      transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
     }
-
-    .menu-toggle {
-      display: grid;
-      flex: 0 0 44px;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      border: 1px solid var(--pf-border);
-      background: var(--pf-raised);
-      color: var(--pf-primary);
-    }
-    svg {
-      flex: none;
-      width: 19px;
-      height: 19px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .menu-toggle svg { width: 22px; height: 22px; stroke-linecap: square; }
-    /* The transparent dialog catches outside taps. Its close button sits over the opener. */
-    .nr-mmenu {
-      position: fixed;
-      inset: 0;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 14px;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      max-width: none;
-      max-height: none;
-      margin: 0;
-      padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-      border: 0;
-      background: transparent;
-      color: var(--pf-primary);
-      overflow: hidden;
-      overscroll-behavior: contain;
-    }
-    .nr-mmenu[open] { display: flex; }
-    .nr-mmenu::backdrop {
-      top: calc(56px + env(safe-area-inset-top));
-      background: rgb(0 0 0 / 22%);
-    }
-    .nr-mmenu .menu-toggle { margin-right: 4px; }
-    .nr-mmenu-panel {
-      width: min(100%, 376px);
-      padding: 16px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      border: 1px solid var(--pf-border);
-      background: var(--pf-surface);
-      background: color-mix(in srgb, var(--pf-surface) 90%, transparent);
-      -webkit-backdrop-filter: blur(18px);
-      backdrop-filter: blur(18px);
-      box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
-    }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .nr-mmenu-panel { background: var(--pf-surface); }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-      .nr-mmenu-panel {
-        background: var(--pf-surface);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
-    }
-    .menu-group { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--pf-border); }
-    .menu-group p {
-      margin: 0 0 6px;
-      padding: 0 12px;
-      color: var(--pf-muted);
-      font: 500 .72rem/1.4 var(--font-data);
-      letter-spacing: .09em;
-      text-transform: uppercase;
-    }
-    .menu-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
-    .menu-group form { margin: 0; }
-    .menu-group a, .menu-group button {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      min-height: 44px;
-      padding: 7px 12px;
-      border: 0;
-      color: var(--pf-primary);
-      font: 500 1rem/1.25 var(--font-ui);
-      text-decoration: none;
-      overflow-wrap: anywhere;
-    }
-    .menu-group form button { background: transparent !important; color: var(--pf-primary) !important; }
-    @media (max-width: 350px) {
-      .menu-main a { font-size: .9375rem; }
-    }
-    .menu-group a:hover { background: var(--pf-raised); }
-    .menu-group form button:hover { background: var(--pf-raised) !important; }
-    .menu-group a[aria-current] { background: #075BCF; color: #fff; font-weight: 700; }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .nr-mmenu, .nr-mmenu::backdrop {
-        opacity: 0;
-        transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
-      }
-      .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 1; }
-      .nr-mmenu-panel { transition: transform 160ms ease; }
-      .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px); }
-      @starting-style {
-        .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 0; }
-        .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px); }
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .menu-toggle, .menu-group button { transition: none !important; }
+    .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 1; }
+    .nr-mmenu-panel { transition: transform 160ms ease; }
+    .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px); }
+    @starting-style {
+      .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 0; }
+      .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px); }
     }
   }
 </style>

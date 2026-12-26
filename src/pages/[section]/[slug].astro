@@ -49,8 +49,10 @@ const heroImage = article && !article.withdrawn
     {article ? <article class="story">
       <div class:list={['nr-story-top',{'has-hero':!!heroImage}]}>
       <header class="story-header">
-        <a class="story-section" href={`/articles?section=${article.section}`}>{article.section}</a>
-        <ConfidenceTag article={article}/>
+        <div class="story-badges">
+          <a class="story-section" href={`/articles?section=${article.section}`}>{article.section}</a>
+          <ConfidenceTag article={article}/>
+        </div>
         <h1>{article.title}</h1>
         <p class="story-deck">{article.summary}</p>
         <div class="story-meta">
@@ -131,24 +133,34 @@ const heroImage = article && !article.withdrawn
 
 <style>
   .story-scores{width:var(--col);margin:24px auto 0;padding-top:16px;border-top:1px solid var(--pf-border)}
-  .reading-page{--ease:cubic-bezier(.22,1,.36,1);--col:min(100%,720px);width:min(100%,1320px);margin:0 auto;padding:clamp(16px,3vw,40px) clamp(16px,4vw,48px) 80px;box-sizing:border-box}
-  .story{display:grid}
+  .reading-page{--ease:cubic-bezier(.22,1,.36,1);--col:min(100%,680px);width:min(100%,1320px);margin:0 auto;padding:clamp(16px,3vw,40px) clamp(16px,4vw,48px) 80px;box-sizing:border-box}
+  .story{display:grid;grid-template-columns:minmax(0,1fr)}
   .story-header{width:var(--col);margin:clamp(16px,4vw,56px) auto clamp(28px,4vw,48px)}
-  .story-section{display:inline-flex;align-items:center;min-height:28px;margin:0 10px 14px 0;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--pf-brand) 14%,transparent);color:var(--pf-brand);font:500 12px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;vertical-align:middle;transition:background-color .3s var(--ease)}
-  .story-section:hover{background:color-mix(in srgb,var(--pf-brand) 24%,transparent)}
-  .story-header :global(.confidence-tag){vertical-align:middle;margin:0 0 14px!important}
+  .story-badges{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .story-badges .story-section,.story-badges :global(.confidence-tag){
+    display:inline-flex;align-items:center;min-height:28px;padding:4px 9px!important;
+    font:500 .75rem/1.4 var(--font-data)!important;letter-spacing:.06em;text-transform:uppercase
+  }
+  .story-section{background:var(--pf-raised);color:var(--nr-link);text-decoration:none}
+  .story-section:hover{text-decoration:underline}
   .story-header h1{margin:4px 0 0;font-size:clamp(2.2rem,5vw,3.9rem)!important;line-height:1.04!important;letter-spacing:-.04em!important}
-  .story-deck{margin:22px 0 0;color:var(--pf-secondary);font:400 clamp(1.15rem,1.8vw,1.4rem)/1.5 var(--font-body)}
-  .story-meta{display:flex;flex-wrap:wrap;gap:6px 0;margin-top:26px;padding-top:18px;border-top:1px solid var(--pf-border);color:var(--pf-muted);font-size:.85rem}
+  .story-deck{margin:14px 0 0;color:var(--pf-secondary);font:400 clamp(1.1rem,1.5vw,1.3rem)/1.55 var(--font-body)}
+  .story-meta{display:flex;flex-wrap:wrap;gap:6px 0;margin-top:16px;padding-top:14px;border-top:1px solid var(--pf-border);color:var(--pf-muted);font-size:.85rem}
   .story-meta>*+*::before{content:"·";margin:0 10px;color:var(--pf-border-hover)}
   .story-hero{width:min(100%,1180px);margin:0 auto clamp(36px,5vw,64px)}
   .story-hero :global(.story-picture){margin:0}
   .story-hero :global(img){max-height:720px;border-radius:clamp(16px,2.4vw,30px)!important}
   .story-hero :global(figcaption){justify-content:center;margin-top:12px}
-  .article-body{width:var(--col)!important;margin:0 auto!important;color:var(--pf-primary)}
-  .article-body>p{margin:0 0 1.5em}
-  .article-body h2{margin:2.2em 0 .7em!important;font-size:clamp(1.6rem,2.6vw,2.1rem)!important;letter-spacing:-.03em!important}
-  .article-body h3{margin:1.9em 0 .6em!important;font-size:1.35rem!important;letter-spacing:-.02em!important}
+  .story .article-body{
+    width:var(--col);min-width:0;margin:0 auto;color:var(--pf-primary);
+    font-size:clamp(1.125rem,1rem + .25vw,1.1875rem)!important;line-height:1.65!important;
+  }
+  .article-body :is(p,li){line-height:inherit!important}
+  .article-body>p{margin:0 0 1.15em}
+  .article-body>p:first-of-type{font-style:normal}
+  .article-body :is(h2,h3){margin:1.5em 0 .5em!important}
+  .article-body h2{font-size:clamp(1.5rem,2vw,1.75rem)!important}
+  .article-body h3{font-size:clamp(1.25rem,1.6vw,1.4rem)!important}
   .article-body blockquote{margin:1.8em 0;padding:0 0 0 24px;border-left:3px solid var(--pf-brand);color:var(--pf-primary)!important;font-size:clamp(1.35rem,2.2vw,1.7rem)!important;line-height:1.4!important;font-style:italic}
   .article-body a{color:var(--pf-brand);text-underline-offset:.2em;text-decoration-thickness:1px}
   .article-body :is(ul,ol){padding-left:1.3rem;margin:0 0 1.6em}
@@ -166,13 +178,18 @@ const heroImage = article && !article.withdrawn
   .story-note h2{margin:0 0 8px;font-size:1.1rem!important}
   .story-note p{margin:0 0 8px}
   .story-note time{color:var(--pf-muted);font-size:.8rem}
-  .article-sources{padding:26px 24px;border:1px solid var(--pf-border);border-radius:20px;background:var(--pf-surface)}
+  .article-sources{min-width:0;padding:18px 0;border:0;overflow-wrap:anywhere}
   .article-sources .eyebrow{margin:0;font:500 12px/1.4 var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--pf-brand)}
   .article-sources h2{margin:6px 0 18px;font-size:1.4rem!important}
-  .article-sources ol{margin:0;padding-left:1.3rem}
-  .article-sources li{margin:0 0 14px;color:var(--pf-secondary)}
+  .article-sources ol{margin:0;padding-left:1.5rem}
+  .article-sources li{
+    margin:0;padding:clamp(12px,1.5vw,18px);background:var(--pf-raised);
+    border:1px solid var(--pf-border);color:var(--pf-primary);font:500 1rem/1.5 var(--font-ui)
+  }
+  .article-sources li+li{margin-top:10px}
   .article-sources li::marker{color:var(--pf-muted);font-family:var(--font-data)}
-  .article-sources li p{margin:4px 0 0;color:var(--pf-muted);font-size:.85rem}
+  .article-sources li a{color:var(--nr-link);text-underline-offset:.18em}
+  .article-sources li p{margin:6px 0 0;color:var(--pf-secondary);font:400 .9375rem/1.5 var(--font-body)}
   .story-related{margin:clamp(56px,7vw,96px) 0 0;padding-top:clamp(32px,4vw,48px);border-top:1px solid var(--pf-border)}
   .story-related>h2{margin:0 0 28px;font-size:clamp(1.6rem,3vw,2.4rem)!important;letter-spacing:-.035em!important}
   .story-related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
@@ -202,13 +219,12 @@ const heroImage = article && !article.withdrawn
     .reading-page{padding:8px 16px 64px}
     .story-header{margin-top:16px}
     .story-header h1{font-size:clamp(2rem,9vw,2.6rem)!important;line-height:1.06!important}
-    .story-deck{font-size:1.1rem}
     .story-meta{font-size:.8rem}
     .story-hero{margin-bottom:32px}
     .article-image{width:100%;margin:2em 0;transform:none}
     .story-related-grid{grid-template-columns:minmax(0,1fr);gap:28px}
     .story-related-grid article:nth-child(3){display:block}
-    .story :global(.article-engagement),.story-note,.article-sources{border-radius:18px}
+    .story :global(.article-engagement),.story-note{border-radius:18px}
   }
   @media(prefers-reduced-motion:reduce){.reading-progress{display:none}.story-related-grid :global(.story-picture img){transition:none}.story-related-grid article:hover :global(.story-picture img){transform:none}}
 </style>
