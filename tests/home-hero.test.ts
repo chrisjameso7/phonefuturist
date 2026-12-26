@@ -3,10 +3,18 @@ import { pose, progress, stops } from '../src/components/home/choreography';
 import { heroProfile, heroQuality } from '../src/components/home/quality';
 
 describe('homepage graphics budget', () => {
-  it('limits rendering when any one hardware constraint is present', () => {
-    expect(heroQuality(4, 8, 16384, false)).toBe('low');
-    expect(heroQuality(8, 4, 16384, false)).toBe('low');
-    expect(heroQuality(8, 8, 4096, false)).toBe('low');
+  it('keeps the poster on severely constrained hardware', () => {
+    expect(heroQuality(2, 8, 16384, false)).toBe('low');
+    expect(heroQuality(8, 2, 16384, true)).toBe('low');
+    expect(heroQuality(8, 8, 2048, false)).toBe('low');
+  });
+
+  it('keeps scroll animation within a smaller budget at the old cutoffs', () => {
+    expect(heroQuality(4, 8, 16384, false)).toBe('lite');
+    expect(heroQuality(8, 4, 16384, true)).toBe('lite');
+    expect(heroQuality(8, 8, 4096, false)).toBe('lite');
+    expect(heroQuality(4, undefined, 8192, true, false)).toBe('lite');
+    expect(heroProfile('lite')).toEqual({ fps: 24, pixelRatio: 1, textureSize: 512, bevel: 1 });
   });
 
   it('caps touch devices, midrange GPUs and six-core devices at medium', () => {

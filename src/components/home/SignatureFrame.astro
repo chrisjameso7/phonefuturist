@@ -2,7 +2,7 @@
 interface Props { stage: 'assembly' | 'finish' }
 const { stage } = Astro.props;
 ---
-<!-- Reserve a sightline between stories, including for readers without WebGL. -->
+<!-- Only the live scene needs space in the feed. The fallback stays in the hero. -->
 <div class:list={['signature-frame', stage === 'assembly' ? 'signature-window' : 'signature-end']} aria-hidden="true">
   {[false, true].map(flip => (
     <svg class:list={{ flip }} viewBox="0 0 440 240" preserveAspectRatio="none" fill="none" stroke="currentColor">
@@ -11,11 +11,11 @@ const { stage } = Astro.props;
       <path stroke-width="5" stroke-linecap="round" d="M311 152h0 M307 186h0" />
     </svg>
   ))}
-  <img src={`/assets/phone-${stage}.webp`} width="960" height="960" loading="lazy" decoding="async" alt="" />
 </div>
 
 <style>
   .signature-frame {
+    display: none;
     position: relative;
     height: clamp(280px, 49svh, 530px);
     margin-top: clamp(24px, 4vw, 52px);
@@ -23,17 +23,8 @@ const { stage } = Astro.props;
     border-block: 1px solid var(--pf-border);
     background: var(--pf-raised);
   }
-  /* Reserve the scroll distance before hydration and history restoration.
-     A static poster stays in view even if the WebGL import never runs. */
-  @media (prefers-reduced-motion: no-preference) {
-    .signature-window { height: clamp(680px, 158svh, 2000px); }
-    .signature-window img {
-      position: sticky;
-      display: block;
-      top: 30svh;
-      height: clamp(280px, 49svh, 530px);
-    }
-  }
+  :global(.signature-live) .signature-frame { display: block; }
+  .signature-window { height: clamp(680px, 158svh, 2000px); }
   svg {
     position: absolute;
     width: 50%;
@@ -45,5 +36,4 @@ const { stage } = Astro.props;
   }
   path { vector-effect: non-scaling-stroke; }
   .flip { left: 50%; transform: scaleX(-1); }
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 </style>
