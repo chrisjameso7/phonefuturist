@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { heroProfile, type HeroTier } from './quality';
 
-// Paint the fine features once, instead of animating hundreds of individual traces.
+// Paint the fine details on the chip lid once.
 function texture(size: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const surface = document.createElement('canvas');
   surface.width = surface.height = size;
@@ -41,38 +41,6 @@ function drawLid(ctx: CanvasRenderingContext2D, mark: HTMLImageElement) {
     ctx.fillRect(-370, -370, 5, 70);
   }
   ctx.drawImage(mark, -316, -142, 632, 284);
-}
-
-function drawBoard(ctx: CanvasRenderingContext2D) {
-  ctx.translate(512, 512);
-  for (let side = 0; side < 4; side++) {
-    ctx.rotate(Math.PI / 2);
-    for (let i = -11; i <= 11; i++) {
-      const x = i * 13;
-      const bend = 186 + (Math.abs(i) % 4) * 22;
-      const offset = i * 9;
-      const end = 330 + ((i + 12) * 73 + side * 31) % 155;
-      ctx.beginPath();
-      ctx.moveTo(x, 100);
-      ctx.lineTo(x, bend);
-      ctx.lineTo(x + offset, bend + Math.abs(offset));
-      ctx.lineTo(x + offset, end);
-      ctx.lineWidth = i % 4 ? 1.4 : 2.6;
-      ctx.strokeStyle = i % 4 ? '#298be884' : '#5984bbaa';
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + offset, end, i % 4 ? 3 : 5, 0, Math.PI * 2);
-      ctx.fillStyle = i % 4 ? '#3989d6aa' : '#7e9cc4';
-      ctx.fill();
-    }
-  }
-  // Fade out the ends so the board blends into the theme underneath it.
-  const edge = ctx.createRadialGradient(0, 0, 210, 0, 0, 510);
-  edge.addColorStop(0, '#000');
-  edge.addColorStop(1, 'transparent');
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.fillStyle = edge;
-  ctx.fillRect(-512, -512, 1024, 1024);
 }
 
 export function createChip(gl: WebGL2RenderingContext, tier: HeroTier, mark: HTMLImageElement) {
@@ -123,17 +91,12 @@ export function createChip(gl: WebGL2RenderingContext, tier: HeroTier, mark: HTM
   chip.add(contacts);
 
   const lid = texture(profile.textureSize, ctx => drawLid(ctx, mark));
-  const board = texture(profile.textureSize, drawBoard);
   lid.anisotropy = tier === 'low' ? 1 : 4;
-  function plane(width: number, y: number, map: THREE.Texture, parent: THREE.Object3D) {
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(width, width),
-      new THREE.MeshBasicMaterial({ map, transparent: parent === scene }));
-    face.rotation.x = -Math.PI / 2;
-    face.position.y = y;
-    parent.add(face);
-  }
-  plane(2.34, .329, lid, chip);
-  plane(8, -.64, board, scene);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.34, 2.34),
+    new THREE.MeshBasicMaterial({ map: lid }));
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = .329;
+  chip.add(face);
 
   return {
     resize(width: number) {
@@ -157,7 +120,6 @@ export function createChip(gl: WebGL2RenderingContext, tier: HeroTier, mark: HTM
       contacts.dispose();
       materials.forEach(material => material.dispose());
       lid.dispose();
-      board.dispose();
       renderer.dispose();
     },
   };

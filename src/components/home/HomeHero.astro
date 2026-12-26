@@ -1,7 +1,9 @@
 ---
+import HeroCircuit from './HeroCircuit.astro';
 import HeroMotion from './HeroMotion';
 ---
 <section class="home-hero" aria-labelledby="hero-heading">
+  <HeroCircuit />
   <div class="chip-copy">
     <h2 id="hero-heading">From silicon <span>to screen.</span></h2>
     <p class="chip-deck">Choose a chip, display and battery. See how your phone performs in our simulator.</p>
@@ -40,6 +42,13 @@ import HeroMotion from './HeroMotion';
     padding-left: clamp(24px, 4vw, 60px);
     text-transform: uppercase;
     z-index: 1;
+  }
+  /* Leave a small gap around each letter where a trace crosses the copy. */
+  @supports (paint-order: stroke fill) {
+    .chip-copy h2, .chip-deck {
+      -webkit-text-stroke: 3px var(--hero-bg);
+      paint-order: stroke fill;
+    }
   }
   .home-hero #hero-heading {
     font: 400 clamp(2rem, 4.15vw, 3.75rem)/1.1 var(--font-ui) !important;
@@ -88,7 +97,6 @@ import HeroMotion from './HeroMotion';
     width: min(145%, 210cqh);
     max-width: none;
     aspect-ratio: 2;
-    mask-image: radial-gradient(ellipse 51% 50%, #000 78%, transparent);
   }
   .chip-art :global(canvas) { display: block; width: 100%; height: 100%; }
   .chip-art:has(:global(canvas)) img { visibility: hidden; }
