@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { heroProfile, heroQuality } from './quality';
 
 type Chip = ReturnType<typeof import('./chipScene').createChip>;
-type Playback = 'poster' | 'playing' | 'paused';
 
-function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) {
+function observeChip(host: HTMLElement) {
   const hero = host.closest('.home-hero');
   const signals = hero?.querySelector('[data-signals]');
   let chip: Chip | undefined;
   let visible = false;
   let loading = false;
   let disposed = false;
-  let paused = false;
   let needsResize = true;
   let frame = 0;
   let last = 0;
@@ -35,10 +33,7 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
       } catch {
         return dispose();
       }
-      if (!canvas.isConnected) {
-        host.append(canvas);
-        setPlayback('playing');
-      }
+      if (!canvas.isConnected) host.append(canvas);
     }
     frame = requestAnimationFrame(draw);
   }
@@ -68,7 +63,7 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
-    if (disposed || !visible || document.hidden || paused || document.readyState !== 'complete') return;
+    if (disposed || !visible || document.hidden || document.readyState !== 'complete') return;
     if (chip) frame = requestAnimationFrame(draw);
     else if (!loading) frame = requestAnimationFrame(() => void start());
   }
@@ -96,50 +91,31 @@ function observeChip(host: HTMLElement, setPlayback: (state: Playback) => void) 
     canvas.remove();
     signals?.removeAttribute('stroke-dashoffset');
     chip?.dispose();
-    setPlayback('poster');
   }
 
-  return {
-    dispose,
-    toggle() {
-      paused = !paused;
-      setPlayback(paused ? 'paused' : 'playing');
-      sync();
-    },
-  };
+  return dispose;
 }
 
 export default function HeroMotion() {
   const host = useRef<HTMLDivElement>(null);
-  const controller = useRef<ReturnType<typeof observeChip> | null>(null);
-  const [playback, setPlayback] = useState<Playback>('poster');
 
   useEffect(() => {
     const device = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (device.connection?.saveData || !window.IntersectionObserver || !window.ResizeObserver) return;
+    const element = host.current;
+    if (!element || device.connection?.saveData || !window.IntersectionObserver || !window.ResizeObserver) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    function sync() {
-      controller.current?.dispose();
-      controller.current = !motion.matches && host.current ? observeChip(host.current, setPlayback) : null;
-    }
+    let dispose: (() => void) | undefined;
+    const sync = () => {
+      dispose?.();
+      dispose = motion.matches ? undefined : observeChip(element);
+    };
     sync();
     motion.addEventListener('change', sync);
     return () => {
       motion.removeEventListener('change', sync);
-      controller.current?.dispose();
+      dispose?.();
     };
   }, []);
 
-  const paused = playback === 'paused';
-  return <>
-    <div className="chip-canvas" ref={host} aria-hidden="true" />
-    {playback !== 'poster' && (
-      <button type="button" className="chip-control" aria-label={paused ? 'Play animation' : 'Pause animation'}
-        onClick={() => controller.current?.toggle()}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d={paused ? 'M4 2L14 8 4 14Z' : 'M4 2h3v12H4zm5 0h3v12H9z'} />
-        </svg>
-      </button>
-    )}
-  </>;
+  return <div className="chip-canvas" ref={host} aria-hidden="true" />;
 }
