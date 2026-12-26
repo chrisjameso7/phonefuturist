@@ -1,0 +1,24 @@
+/* Cross-document View Transitions keep each route's CSP, forms, islands and native
+   scroll restoration intact. Name the stationary chrome without runtime inline styles. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  .nr-masthead { view-transition-name: masthead; }
+  .nr-sections { view-transition-name: categories; }
+  .publication-footer { view-transition-name: publication-footer; }
+
+  /* Use the destination's chrome immediately, including the new active tab. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(*) { opacity: 0; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: page-in 210ms cubic-bezier(.25, .8, .3, 1) both;
+    mix-blend-mode: plus-lighter;
+  }
+  ::view-transition-old(root) { opacity: 1; animation-name: page-out; }
+}
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }

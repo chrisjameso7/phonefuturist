@@ -109,6 +109,8 @@ if(Astro.csp){
 <html lang="en" data-signed-in={signedIn ? "true" : undefined}>
   <head>
     <meta charset="utf-8" />
+    <!-- Opt in before the first blocking script so the incoming document can join the swap. -->
+    <link rel="stylesheet" href="/page-motion.css" />
 
     <script is:inline nonce={adsNonce} src="/theme-init.js"></script>
 
@@ -224,8 +226,6 @@ if(Astro.csp){
   enhanceNavigation();
   import { enhanceInstruments } from '../lib/instrument-client';
   enhanceInstruments();
-  import { enhanceReveal } from '../lib/reveal-client';
-  enhanceReveal();
   // Story images come from many hosts; a blocked or missing one falls back to a labelled tile.
   const markFailed=(img:HTMLImageElement)=>{const box=img.closest('.nr-pic,.story-picture');box?.classList.add('nr-img-failed');img.remove();};
   document.querySelectorAll<HTMLImageElement>('img[data-nr-img],.story-picture img').forEach(img=>{

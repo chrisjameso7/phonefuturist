@@ -62,5 +62,16 @@ describe('Publication appearance',()=>{
   a.windowEvents.storage({key:'phonefuturist-theme',newValue:null});
   expect(selected()).toEqual(['light','light','light']);
  });
+ it('restores the saved theme and both radio groups on a history cache return',()=>{
+  const a=appearance('system',true);
+  a.events.DOMContentLoaded();
+  a.media.matches=false;
+  a.windowEvents.pageshow({persisted:true});
+  expect(a.dataset.theme).toBe('dark');
+  expect(a.dataset.themePreference).toBe('system');
+  for(const group of [a.radios,a.footer]){
+   expect(group.filter(r=>r.checked).map(r=>r.value)).toEqual(['system']);
+  }
+ });
  it('works when local storage is unavailable',()=>{const a=appearance(null,false,true);a.choose('light');expect(a.dataset.theme).toBe('light');expect(a.controls[0].value).toBe('light');});
 });

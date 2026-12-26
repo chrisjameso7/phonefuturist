@@ -42,13 +42,13 @@ const groups = [
 ];
 ---
 <button type="button" class="menu-toggle nr-glass" aria-label="Open menu" aria-haspopup="dialog"
-  aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  aria-expanded="false" aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 12h18" /><path d="M3 12h18" /><path d="M3 12h18" />
+  </svg>
 </button>
 <dialog id="mobile-menu" class="nr-mmenu" aria-label="Site menu">
-  <button type="button" class="menu-toggle nr-glass" aria-label="Close menu" commandfor="mobile-menu" command="close">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
-  </button>
+  <button type="button" class="menu-toggle menu-close" aria-label="Close menu" commandfor="mobile-menu" command="close"></button>
   <div class="nr-mmenu-panel nr-glass">
     <nav aria-label="Sections">
       <div class="menu-group" role="group" aria-labelledby="menu-main">
@@ -77,11 +77,17 @@ const groups = [
 
 <script>
   const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
-  if (menu) {
+  const opener = document.querySelector<HTMLButtonElement>('[command="show-modal"][commandfor="mobile-menu"]');
+  if (menu && opener) {
+    const syncExpanded = () => opener.setAttribute('aria-expanded', String(menu.open));
+    menu.addEventListener('toggle', syncExpanded);
     // Keep native dialog focus management and Escape on browsers without commandfor.
     if (!('commandForElement' in HTMLButtonElement.prototype)) {
-      document.querySelector('[command="show-modal"][commandfor="mobile-menu"]')
-        ?.addEventListener('click', () => menu.showModal());
+      opener.addEventListener('click', () => {
+        menu.showModal();
+        syncExpanded();
+      });
+      menu.addEventListener('close', syncExpanded);
       menu.querySelector('[command="close"]')?.addEventListener('click', () => menu.close());
     }
     menu.addEventListener('click', ({ target }) => {
@@ -103,24 +109,35 @@ const groups = [
     cursor: pointer;
   }
   .menu-toggle:hover { border-color: var(--pf-muted); filter: none; }
-  svg {
-    flex: none;
-    width: 19px;
-    height: 19px;
+  .menu-toggle svg {
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    stroke-linecap: square;
   }
-  .menu-toggle svg { width: 22px; height: 22px; stroke-linecap: square; }
+  .menu-toggle path { transform-origin: center; }
+  .menu-toggle path:first-child { transform: translateY(-6px); }
+  .menu-toggle path:last-child { transform: translateY(6px); }
+  .menu-toggle:has(+ dialog[open]) path:first-child { transform: rotate(45deg); }
+  .menu-toggle:has(+ dialog[open]) path:nth-child(2) { opacity: 0; transform: scaleX(.25); }
+  .menu-toggle:has(+ dialog[open]) path:last-child { transform: rotate(-45deg); }
+
+  /* The modal owns the hit target and focus. The single icon underneath it
+     can reverse mid-transition, even on Escape or a backdrop click. */
+  .nr-mmenu .menu-close {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
   /* Keep the close button over the opener even on a wide, centered masthead. */
   .nr-mmenu {
     position: fixed;
     inset: 0;
     flex-direction: column;
     align-items: flex-end;
-    gap: 12px;
+    gap: calc(12px + (var(--nr-row) - 44px) / 2);
     width: 100%;
     height: 100%;
     height: 100dvh;
@@ -176,17 +193,25 @@ const groups = [
     outline: 2px solid currentColor !important;
     outline-offset: -3px !important;
   }
+  @media (prefers-reduced-transparency: no-preference) {
+    .nr-mmenu::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  }
   @media (prefers-reduced-motion: no-preference) {
+    .menu-toggle path { transition: transform var(--nr-release), opacity 110ms ease; }
     .nr-mmenu, .nr-mmenu::backdrop {
       opacity: 0;
-      transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+      transition: opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
     }
     .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 1; }
-    .nr-mmenu-panel { transition: transform 160ms ease; }
-    .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px); }
+    .nr-mmenu-panel {
+      transform-origin: top right;
+      transition: transform 180ms ease-out;
+    }
+    .nr-mmenu[open] .nr-mmenu-panel { transition: transform 250ms var(--nr-spring); }
+    .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px) scale(.985); }
     @starting-style {
       .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 0; }
-      .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px); }
+      .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px) scale(.985); }
     }
   }
 </style>
