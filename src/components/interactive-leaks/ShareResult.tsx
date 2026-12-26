@@ -30,7 +30,7 @@ export default function ShareResult({run}:{run:AlphaRun}) {
       <div className="il-share-actions"><button type="button" disabled={busy} onClick={()=>download('card')}>Download result card</button><button type="button" disabled={busy} onClick={()=>download('receipt')}>Download simulation receipt (PDF)</button><button type="button" onClick={copy}>Copy result summary</button>{webShare&&<button type="button" onClick={share}>Share</button>}</div>
       <p role="status">{message}</p><PublishBuild run={run}/>
       <details className="il-advanced-export"><summary>Advanced export</summary><button type="button" onClick={downloadRecord}>Download simulation record (.json)</button></details>
-      {preview&&(previewPdf?<a href={preview} target="_blank" rel="noopener noreferrer">Open PDF receipt ↗</a>:<img src={preview} alt="Generated simulation export preview" className="il-export-preview"/>)}
+      {preview&&(previewPdf?<a href={preview} target="_blank" rel="noopener noreferrer">Open PDF receipt ↗</a>:<img width="1080" height="1350" src={preview} alt="Generated simulation export preview" className="il-export-preview"/>)}
       {manualCopy&&<label>Result summary<textarea readOnly rows={9} value={resultSummary(run)} onFocus={event=>event.currentTarget.select()}/></label>}
     </section>}
   </div>;

@@ -1,4 +1,5 @@
 ---
+import { publicPrefetch } from '../../lib/page-cache';
 import StoryImage from '../../components/StoryImage.astro';
 import NewsletterSignup from '../../components/NewsletterSignup.astro';
 import ConfidenceTag from '../../components/ConfidenceTag.astro';
@@ -42,6 +43,7 @@ const heroImage = article && !article.withdrawn
     ? article.card_image
     : article.blocks.find(block=>block.type==='image' && safeHttps(block.url))
   : null;
+const prefetch = publicPrefetch(Astro.request);
 ---
 <Page title={article?.title ?? 'Article unavailable'} description={article?.summary} newsletterInContent={!!article} image={heroImage?.url} imageAlt={(heroImage as {alt?:string}|null)?.alt} ogType={article && !article.withdrawn ? 'article' : 'website'} publishedTime={article?.published_at} author={article?.byline}>
   <div class="reading-progress" aria-hidden="true"></div>
@@ -50,7 +52,7 @@ const heroImage = article && !article.withdrawn
       <div class:list={['nr-story-top',{'has-hero':!!heroImage}]}>
       <header class="story-header">
         <div class="story-badges">
-          <a class="story-section" href={`/articles?section=${article.section}`}>{article.section}</a>
+          <a data-astro-prefetch={prefetch} class="story-section" href={`/articles?section=${article.section}`}>{article.section}</a>
           <ConfidenceTag article={article}/>
         </div>
         <h1>{article.title}</h1>
@@ -120,7 +122,7 @@ const heroImage = article && !article.withdrawn
           {related.map(item => <article>
             <StoryImage article={item} />
             <span class="story-related-section">{item.section}</span>
-            <h3><a href={item.canonical_path}>{item.title}</a></h3>
+            <h3><a href={item.canonical_path} data-astro-prefetch={prefetch}>{item.title}</a></h3>
             <time datetime={item.published_at}>{new Date(item.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</time>
           </article>)}
         </div>
@@ -169,7 +171,9 @@ const heroImage = article && !article.withdrawn
   .article-body li{margin:.45em 0}
   .article-body li::marker{color:var(--pf-brand)}
   .article-image{width:min(1100px,calc(100vw - 40px));margin:2.6em 50%;transform:translateX(-50%)}
-  .article-image img{display:block;width:100%;height:auto;border-radius:clamp(14px,2vw,24px);border:0}
+  /* External editorial images have no dimensions in the publication feed.
+     Reserve the frame and preserve the complete graphic, including tall charts. */
+  .article-image img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:clamp(14px,2vw,24px);border:0}
   .article-image figcaption{margin-top:12px;color:var(--pf-muted);font:400 .8rem/1.5 var(--font-ui);text-align:center}
   .article-image-credit{display:inline;margin:0 0 0 10px}
   .story :global(.article-engagement){width:var(--col);margin:48px auto 0;box-sizing:border-box;padding:18px 20px;border:1px solid var(--pf-border);border-radius:20px}

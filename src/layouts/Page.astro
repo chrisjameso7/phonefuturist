@@ -1,4 +1,7 @@
 ---
+import { publicPrefetch } from '../lib/page-cache';
+import pageMotion from '../styles/page-motion.css?raw';
+import themeInit from '../lib/theme-init.js?raw';
 import SiteFooter from '../components/SiteFooter.astro';
 import MobileMenu from '../components/MobileMenu.astro';
 import FestiveLights from '../components/FestiveLights.astro';
@@ -103,16 +106,18 @@ if(Astro.csp){
   Astro.csp.insertDirective("connect-src 'self'");
  }
 }
+const prefetch = publicPrefetch(Astro.request);
 ---
 
 <!doctype html>
 <html lang="en" data-signed-in={signedIn ? "true" : undefined}>
   <head>
     <meta charset="utf-8" />
-    <!-- Opt in before the first blocking script so the incoming document can join the swap. -->
-    <link rel="stylesheet" href="/page-motion.css" />
-
-    <script is:inline nonce={adsNonce} src="/theme-init.js"></script>
+    <!-- Opt in to the incoming transition and resolve appearance without network requests. -->
+    <style is:inline set:html={pageMotion}></style>
+    <script is:inline nonce={adsNonce} set:html={themeInit}></script>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/breeze-sans-400.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/breeze-sans-700.woff2" crossorigin="anonymous" />
 
     <meta
       name="viewport"
@@ -163,7 +168,7 @@ if(Astro.csp){
         <>
           <header class="nr-masthead">
             <div class="nr-mbar nr-wrap">
-              <a class="brand brand-lockup nr-mlogo" href="/" aria-label="PhoneFuturist home">
+              <a data-astro-prefetch={prefetch} class="brand brand-lockup nr-mlogo" href="/" aria-label="PhoneFuturist home">
                 <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="58" height="26" />
                 <span class="brand-word">PhoneFuturist</span>
               </a>
@@ -189,7 +194,7 @@ if(Astro.csp){
             </button>
             <div class="nr-section-track">
               {categories.map(([label, href, key]) => (
-                <a href={href} aria-current={active === key ? 'page' : undefined}>{label}</a>
+                <a href={href} data-astro-prefetch={key !== 'community' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
               ))}
             </div>
             <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>

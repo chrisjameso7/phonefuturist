@@ -1,7 +1,7 @@
 Breeze Sans
 Copyright (c) 2014 Samsung Electronics Co., Ltd. Typeface designed by Dalton Maag Ltd.
 Distributed with Tizen under the Apache License, Version 2.0 (below).
-Modified for the web by PhoneFuturist: converted to WOFF, subset to Latin, Greek and Cyrillic, and the broken GSUB table removed.
+Modified for the web by PhoneFuturist: converted to WOFF2, subset to Latin, Greek and Cyrillic, and the broken GSUB table removed.
 
 
                                  Apache License

@@ -3,28 +3,28 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(/fonts/breeze-sans-condensed-700.woff) format('woff');
+  src: url(/fonts/breeze-sans-condensed-700.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Breeze Sans';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/fonts/breeze-sans-400.woff) format('woff');
+  src: url(/fonts/breeze-sans-400.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Breeze Sans';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(/fonts/breeze-sans-500.woff) format('woff');
+  src: url(/fonts/breeze-sans-500.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Breeze Sans';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(/fonts/breeze-sans-700.woff) format('woff');
+  src: url(/fonts/breeze-sans-700.woff2) format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Mono';

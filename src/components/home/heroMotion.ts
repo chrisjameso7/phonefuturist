@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { heroProfile, heroQuality } from './quality';
 
 type Chip = ReturnType<typeof import('./chipScene').createChip>;
@@ -115,38 +114,43 @@ function observeChip(host: HTMLElement) {
   return dispose;
 }
 
-export default function HeroMotion() {
-  const host = useRef<HTMLDivElement>(null);
+// The server-rendered poster needs no React runtime. Upgrade this element only
+// on the homepage and clean up on both DOM removal and native history changes.
+class HeroMotion extends HTMLElement {
+  private disconnect?: () => void;
 
-  useEffect(() => {
+  connectedCallback() {
     const device = navigator as Navigator & { connection?: { saveData?: boolean } };
-    const element = host.current;
-    if (!element || device.connection?.saveData || !window.IntersectionObserver || !window.ResizeObserver) return;
+    if (device.connection?.saveData || !window.IntersectionObserver || !window.ResizeObserver) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let dispose: (() => void) | undefined;
-    const sync = () => {
-      dispose?.();
-      dispose = motion.matches ? undefined : observeChip(element);
+    let stop: (() => void) | undefined;
+    const exit = () => {
+      stop?.();
+      stop = undefined;
     };
-    // Release WebGL even when history keeps this document in the back/forward cache.
-    const stop = () => {
-      dispose?.();
-      dispose = undefined;
+    const sync = () => {
+      exit();
+      if (!motion.matches) stop = observeChip(this);
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) sync();
     };
     sync();
-    window.addEventListener('pagehide', stop);
+    window.addEventListener('pagehide', exit);
     window.addEventListener('pageshow', restore);
     motion.addEventListener('change', sync);
-    return () => {
-      window.removeEventListener('pagehide', stop);
+    this.disconnect = () => {
+      window.removeEventListener('pagehide', exit);
       window.removeEventListener('pageshow', restore);
       motion.removeEventListener('change', sync);
-      stop();
+      exit();
     };
-  }, []);
+  }
 
-  return <div className="chip-canvas" ref={host} aria-hidden="true" />;
+  disconnectedCallback() {
+    this.disconnect?.();
+    this.disconnect = undefined;
+  }
 }
+
+customElements.define('pf-chip', HeroMotion);

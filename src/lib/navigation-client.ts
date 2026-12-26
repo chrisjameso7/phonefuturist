@@ -7,11 +7,13 @@ export function enhanceNavigation() {
 
   const update = () => {
     // Measure the available row with both arrow slots returned to it.
-    const available = track.clientWidth + prev.offsetWidth + next.offsetWidth;
-    const overflow = track.scrollWidth > available + 1;
-    prev.hidden = !overflow || track.scrollLeft <= 1;
+    // Batch layout reads before toggling arrow visibility.
+    const { clientWidth, scrollWidth, scrollLeft } = track;
+    const available = clientWidth + prev.offsetWidth + next.offsetWidth;
+    const overflow = scrollWidth > available + 1;
+    prev.hidden = !overflow || scrollLeft <= 1;
     next.hidden = !overflow;
-    next.disabled = track.scrollWidth - track.clientWidth - track.scrollLeft <= 1;
+    next.disabled = scrollWidth - clientWidth - scrollLeft <= 1;
   };
 
   const current = track.querySelector<HTMLElement>('[aria-current]');
@@ -37,5 +39,6 @@ export function enhanceNavigation() {
   // Arrow visibility changes the track width. Only recenter on a real bar resize.
   const observer = new ResizeObserver(revealCurrent);
   observer.observe(track.parentElement!);
+  new ResizeObserver(update).observe(track);
   document.fonts.ready.then(revealCurrent);
 }

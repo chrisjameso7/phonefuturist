@@ -6,7 +6,7 @@ import Page from '../layouts/Page.astro';
     <p class="vd-kicker">PF Labs</p>
     <h1>Tests that keep running when you leave the app</h1>
     <p class="vd-lede">When you start PF Bench, PF Labs runs a timed test for up to eight minutes. If you leave the app, the test keeps running and its progress shows in a notification. The notification goes away the moment the test finishes or you cancel it. PF Labs does no other background work.</p>
-    <video src="/media/pf-labs-foreground-service-demo.mp4" controls playsinline preload="metadata"></video>
+    <video width="320" height="640" src="/media/pf-labs-foreground-service-demo.mp4" controls playsinline preload="metadata"></video>
     <ol class="vd-steps">
       <li>Tap Run PF Bench.</li>
       <li>Leave the app. The test keeps going.</li>
@@ -21,6 +21,6 @@ import Page from '../layouts/Page.astro';
 .vd-kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;margin:0}
 .vd h1{margin:0;font-size:clamp(2rem,5vw,3rem);line-height:1.05}
 .vd-lede{color:var(--muted);line-height:1.6;margin:0}
-.vd video{width:min(100%,380px);justify-self:center;background:#000;border:1px solid var(--pf-border)}
+.vd video{width:min(100%,380px);height:auto;justify-self:center;background:#000;border:1px solid var(--pf-border)}
 .vd-steps{line-height:1.7;color:var(--muted);margin:0;padding-left:1.2em}
 </style>

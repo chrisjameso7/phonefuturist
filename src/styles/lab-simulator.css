@@ -1542,6 +1542,7 @@
 }
 
 .lab-simulator-shell .il-export-preview {
+  height: auto;
   max-width: 100%;
   max-height: 500px;
   margin: 18px auto;
