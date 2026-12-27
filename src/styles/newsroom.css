@@ -215,15 +215,36 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 .nr-list2 .nr-kicker{color:var(--nr-link)}
 .nr-list2 h3{margin:6px 0 0!important;font-size:1.25rem!important;line-height:1.22!important}
 .nr-list2 p:not(.nr-kicker){margin:8px 0 0;color:var(--pf-secondary);font-size:15px;line-height:1.5}
-.nr-legend{align-self:start;padding-top:12px;border-top:3px solid var(--nr-accent)}
-.nr-legend ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:16px}
-.nr-legend p{margin:6px 0 0;color:var(--pf-secondary);font-size:15px;line-height:1.45}
+/* Story labels share the page gutter, with a surface-coloured heading tab. */
+.nr-legend{
+ --nr-link:var(--pf-primary);
+ align-self:start;
+ background:#204582;
+ color:var(--pf-primary);
+ text-transform:uppercase;
+ padding-bottom:6px;
+}
+:root[data-theme="light"] .nr-legend{background:#598afb}
+.nr-legend h2{width:fit-content;margin:0;background:var(--pf-surface);font-size:1.25rem;line-height:1.15}
+.nr-legend h2 a{display:flex;align-items:center;gap:14px;min-height:44px;padding-inline:var(--nr-edge)}
+.nr-legend h2 svg{flex:none}
+.nr-legend ul{list-style:none;margin:0;padding-inline:var(--nr-edge)}
+.nr-legend li{padding-block:16px;border-bottom:1px solid color-mix(in srgb,currentColor 38%,transparent)}
+.nr-legend p{margin:7px 0 0;color:inherit;font:700 .9375rem/1.4 var(--font-ui);text-wrap:pretty}
+.nr-legend .nr-more{margin:6px var(--nr-edge) 0}
+.nr-legend a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .nr-newsletter{margin-top:56px}
 .nr-empty{padding:48px 0;color:var(--pf-secondary)}
 
 @media(max-width:1020px){
  .nr-front,.nr-split,.nr-labs{grid-template-columns:minmax(0,1fr)}
  .nr-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nr-legend{margin-inline:-24px}
+}
+@media(min-width:640px) and (max-width:1020px){
+ .nr-legend li{display:grid;grid-template-columns:7rem 1fr;align-items:center;gap:16px}
+ .nr-legend .confidence-tag{justify-self:start}
+ .nr-legend p{margin:0}
 }
 @media(max-width:760px){
  .nr-pic-wide{aspect-ratio:16/10}
@@ -239,6 +260,7 @@ html:has(.nr-mmenu[open]){overflow:hidden}
  .nr-grid4{grid-template-columns:minmax(0,1fr);gap:0;margin-top:4px}
  .nr-front{gap:28px}
  .nr-home{padding-inline:var(--nr-edge);box-sizing:border-box}
+ .nr-legend{margin-inline:calc(-1 * var(--nr-edge))}
  .nr-labs{margin-top:36px;padding:20px;gap:20px}
  .nr-labs h2{font-size:1.4rem!important}
  .nr-block,.nr-split,.nr-newsletter{margin-top:36px}
