@@ -43,7 +43,7 @@ if (client) {
         .filter(r => typeof r[key] === 'number')
         .slice(0, 3)
         .map(r => ({ label: String(r.device_label ?? 'Unknown phone'), score: r[key] as number }));
-      return { name, href: `/labs/leaderboard?test=${test}&form=phone`, rows };
+      return { name, href: `https://pflabs.phonefuturist.com/leaderboard?test=${test}&form=phone`, rows };
     } catch { return null; }
   };
   const results = await Promise.all([
@@ -100,7 +100,7 @@ const prefetch = publicPrefetch(Astro.request);
         <h2 id="nr-labs-title">We don’t just report specs. We measure phones.</h2>
         <p>Every score here comes from real phones running our tests in the PF Labs app. Each phone model counts once.</p>
       </div>
-      <div class="nr-labs-actions"><a class="nr-btn nr-btn-light" href="/labs/leaderboard">Full leaderboard</a><a class="nr-btn nr-btn-ghost" href="/labs">Get PF Labs</a></div>
+      <div class="nr-labs-actions"><a class="nr-btn nr-btn-light" href="https://pflabs.phonefuturist.com/leaderboard">Full leaderboard</a><a class="nr-btn nr-btn-ghost" href="https://pflabs.phonefuturist.com">Get PF Labs</a></div>
     </div>
     {hasScores ? <div class="nr-boards">
       {boards.filter(b => b.rows.length > 0).map(board => <a class="nr-board" href={board.href}>

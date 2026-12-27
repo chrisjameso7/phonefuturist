@@ -79,7 +79,7 @@ const sectionLinks = [['News', 'news'], ['Leaks', 'leaks'], ['Analysis', 'analys
 const categories = [
   ['Top', '/', 'home'],
   ...sectionLinks.map(([label, key]) => [label, '/articles?section=' + key, key]),
-  ['PF Labs', '/labs', 'lab'],
+  ['PF Labs', 'https://pflabs.phonefuturist.com', 'lab'],
   ['Interactive Leaks', '/interactive-leaks', 'interactive'],
   ['Latest', '/articles', 'newsroom'],
   ['Community', '/interactive-leaks/explore', 'community'],
@@ -192,7 +192,7 @@ const prefetch = publicPrefetch(Astro.request);
             </button>
             <div class="nr-section-track">
               {categories.map(([label, href, key]) => (
-                <a href={href} data-astro-prefetch={key !== 'community' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
+                <a href={href} data-astro-prefetch={key !== 'community' && key !== 'lab' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
               ))}
             </div>
             <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>
