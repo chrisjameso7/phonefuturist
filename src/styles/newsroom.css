@@ -74,7 +74,7 @@ body .nr-glass{
  }
 }
 
-/* The two sticky siblings stay in flow. The festive strip between them scrolls away. */
+/* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
  --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 14px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));

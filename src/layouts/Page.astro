@@ -4,8 +4,7 @@ import pageMotion from '../styles/page-motion.css?raw';
 import themeInit from '../lib/theme-init.js?raw';
 import SiteFooter from '../components/SiteFooter.astro';
 import MobileMenu from '../components/MobileMenu.astro';
-import FestiveLights from '../components/FestiveLights.astro';
-import { festiveGreeting, isFestive } from '../lib/festive';
+import { festiveGreeting } from '../lib/festive';
 import {ADSENSE_CLIENT,canShowAds} from '../lib/advertising';
 import '../styles/global.css';
 import '../styles/observatory.css';
@@ -185,7 +184,6 @@ const prefetch = publicPrefetch(Astro.request);
               <MobileMenu {active} {sectionLinks} {showStudio} {signedIn} />
             </div>
           </header>
-          {!privatePage && isFestive(now) && <FestiveLights />}
           <nav class="nr-sections nr-glass nr-wrap" aria-label="Sections">
             <button type="button" class="nr-section-arrow nr-section-prev" aria-label="Show previous sections" hidden>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
