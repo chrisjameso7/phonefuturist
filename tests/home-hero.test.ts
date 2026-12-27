@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pose, progress, stops } from '../src/components/home/choreography';
+import { joint, joints, lockPhase, pose, progress, stops, type Joint } from '../src/components/home/choreography';
 import { bufferSize, deadline, heroProfile, heroQuality, resolutionController, scrollFrameGuard } from '../src/components/home/quality';
 
 describe('homepage graphics budget', () => {
@@ -13,16 +13,16 @@ describe('homepage graphics budget', () => {
     expect(heroQuality(4, 8, 16384, false)).toBe('lite');
     expect(heroQuality(8, 4, 16384, true)).toBe('mobileLite');
     expect(heroQuality(8, 8, 4096, false)).toBe('lite');
-    expect(heroQuality(4, undefined, 8192, true, false)).toBe('mobileLite');
+    expect(heroQuality(4, undefined, 8192, true)).toBe('mobileLite');
     expect(heroProfile('lite')).toEqual({ fps: 24, pixelRatio: 1, textureSize: 512, bevel: 1 });
   });
 
   it('keeps fast phones on mobile and slower phones at 30 fps', () => {
-    expect(heroQuality(16, 16, 32768, true, true, 8)).toBe('mobile');
-    expect(heroQuality(8, 8, 16384, true, true, 16.7)).toBe('mobile');
+    expect(heroQuality(16, 16, 32768, true, 8)).toBe('mobile');
+    expect(heroQuality(8, 8, 16384, true, 16.7)).toBe('mobile');
     expect(heroQuality(8, undefined, 16384, true)).toBe('mobile');
-    expect(heroQuality(8, 8, 16384, true, true, 27)).toBe('mobileLite');
-    expect(heroQuality(8, 8, 16384, true, true, 60)).toBe('low');
+    expect(heroQuality(8, 8, 16384, true, 27)).toBe('mobileLite');
+    expect(heroQuality(8, 8, 16384, true, 60)).toBe('low');
     expect(heroProfile('mobile')).toEqual({ fps: 60, pixelRatio: 1.25, textureSize: 512, bevel: 1 });
     expect(heroProfile('mobileLite')).toMatchObject({ fps: 30, pixelRatio: 1, textureSize: 512 });
   });
@@ -36,14 +36,14 @@ describe('homepage graphics budget', () => {
     expect(heroQuality(8, undefined, 16384, false)).toBe('high');
   });
 
-  it('avoids floating-point reflection maps when the GPU lacks float render targets', () => {
-    expect(heroQuality(8, 8, 16384, false, false)).toBe('medium');
+  it('does not require floating point render targets for the desktop atlas', () => {
+    expect(heroQuality(8, 8, 16384, false, 16)).toBe('high');
   });
 
   it('downgrades slow probes, even on nominally powerful hardware', () => {
-    expect(heroQuality(12, 8, 16384, false, true, 27)).toBe('medium');
-    expect(heroQuality(12, 8, 16384, false, true, 42)).toBe('lite');
-    expect(heroQuality(12, 8, 16384, false, true, 60)).toBe('low');
+    expect(heroQuality(12, 8, 16384, false, 27)).toBe('medium');
+    expect(heroQuality(12, 8, 16384, false, 42)).toBe('lite');
+    expect(heroQuality(12, 8, 16384, false, 60)).toBe('low');
   });
 
   it.each([60, 90, 120, 144])('paces the economy loop at 24 frames per second on %i Hz', hz => {
@@ -135,15 +135,15 @@ describe('homepage scroll sequence', () => {
     expect(samples.reverse().map(y => pose(progress(y, anchors)))).toEqual(forward.reverse());
   });
 
-  it('keeps the lens dive, edge view and rear reveal inside the assembly opening', () => {
+  it('keeps the grid, exploded stack and rear reveal inside the assembly opening', () => {
     const s = stops(180, 2000, 5200, 6000, 1400);
     expect(s.approach).toBeGreaterThan(1300);
     expect(s.reveal).toBeLessThan(2700);
     expect(progress(s.approach, s)).toBeCloseTo(.32);
     expect(progress(s.reveal, s)).toBeCloseTo(.8);
-    expect(pose(.516)).toMatchObject({ macro: 1, cameras: 1, close: 0 });
-    expect(pose(.666)).toMatchObject({ edge: 1, contacts: 1, optics: 0, macro: 0 });
-    expect(pose(.80)).toMatchObject({ edge: 0, orbit: 1 });
+    expect(pose(.32)).toMatchObject({ hologram: 1, layers: 1, dock: 0 });
+    expect(pose(.55)).toMatchObject({ spread: 1, dock: 1, solid: 0 });
+    expect(pose(.80)).toMatchObject({ spread: 0, solid: 1 });
   });
 
   it('can scrub back through each intermediate optical and assembly pose', () => {
@@ -157,25 +157,28 @@ describe('homepage scroll sequence', () => {
     expect(samples.reverse().map(pose)).toEqual(forward.reverse());
   });
 
-  it('seats every joint in order with no residual spring displacement', () => {
-    const order = ['board', 'dock', 'memory', 'storage', 'powerIC', 'battery', 'connector',
-      'sensor', 'cameras', 'glass', 'speaker', 'haptic', 'port', 'antenna', 'flex', 'frame',
-      'display', 'selfie', 'bezel', 'cover', 'screws'] as const;
-    const samples = Array.from({ length: 801 }, (_, i) => pose(i / 1000));
-    let previous = -1;
-    for (const name of order) {
-      const contact = samples.findIndex(shot => shot[name] > 1);
-      expect(contact, name).toBeGreaterThan(previous);
-      expect(pose(.8)[name], name).toBeCloseTo(1);
+  it('seats each layer in order and scans across contact in both directions', () => {
+    let previous = 0;
+    for (const name of Object.keys(joints) as Joint[]) {
+      const [start, end] = joints[name];
+      const contact = start + .82 * (end - start);
+      expect(contact).toBeGreaterThan(previous);
+      expect(joint(start, start, end)).toBe(0);
+      expect(joint(contact, start, end)).toBeGreaterThan(1);
+      expect(joint(end, start, end)).toBeCloseTo(1);
+      expect(lockPhase(start, name)).toBe(0);
+      expect(lockPhase(contact, name)).toBeGreaterThan(0);
+      expect(lockPhase(contact, name)).toBeLessThan(1);
+      expect(lockPhase(.81, name)).toBe(1);
       previous = contact;
     }
   });
 
-  it('docks the same chip, closes the case and turns the display on last', () => {
-    expect(pose(.12)).toMatchObject({ escape: 0, layers: 0, board: 0 });
-    expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, battery: 0 });
-    expect(pose(.53)).toMatchObject({ dock: 1, layers: 0, board: 1, battery: 1, cameras: 1, close: 0 });
-    expect(pose(.80)).toMatchObject({ close: 1, cover: 1, turn: 0, power: 0 });
+  it('docks the chip, closes the back and turns the display on last', () => {
+    expect(pose(.12)).toMatchObject({ escape: 0, layers: 0, hologram: 0 });
+    expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, hologram: 1 });
+    expect(pose(.53)).toMatchObject({ dock: 1, layers: 0, solid: 0 });
+    expect(pose(.80)).toMatchObject({ solid: 1, turn: 0, power: 0 });
     expect(pose(.95)).toMatchObject({ turn: 1, power: 1 });
   });
 });

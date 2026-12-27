@@ -22,9 +22,9 @@ export function stops(heroHeight: number, assemblyY: number, finishY: number, sc
   const finish = Math.min(end * .98, Math.max(end * .66, finishY));
   const assembly = Math.min(finish * .88, Math.max(Math.min(end * .22, heroHeight * 2), assemblyY));
   const escape = Math.min(assembly * .54, heroHeight * 1.35);
-  // Keep the macro and closing shots in the clear space between stories.
-  const approach = assembly - Math.min((assembly - escape) * .86, windowHeight * .42);
-  const reveal = assembly + Math.min((finish - assembly) * .86, windowHeight * .36);
+  // Keep the exploded view and closing shots in the clear space between stories.
+  const approach = assembly - Math.min((assembly - escape) * .86, windowHeight * .37);
+  const reveal = assembly + Math.min((finish - assembly) * .86, windowHeight * .335);
   return { release: escape * .14, escape, approach, assembly, reveal, finish, end };
 }
 
@@ -45,50 +45,37 @@ export function joint(p: number, start: number, end: number) {
   return 1.008 * ramp(p, start, contact) - .008 * ramp(p, contact, end);
 }
 
+// The same contact beats drive both the layer transforms and the scan fronts.
+export const joints = {
+  board: [.322, .382],
+  dock: [.347, .414],
+  thermal: [.362, .439],
+  battery: [.408, .49],
+  camera: [.46, .529],
+  optics: [.505, .575],
+  ports: [.539, .605],
+  coil: [.566, .633],
+  frame: [.591, .667],
+  oled: [.639, .716],
+  back: [.682, .787],
+} as const;
+export type Joint = keyof typeof joints;
+
+export function lockPhase(p: number, name: Joint) {
+  const [start, end] = joints[name];
+  const contact = start + .82 * (end - start);
+  return ramp(p, contact - .012, contact + .034);
+}
+
 export function pose(p: number) {
   return {
     escape: ramp(p, .12, .28),
-    layers: ramp(p, .13, .28) * (1 - ramp(p, .315, .38)),
-    board: joint(p, .28, .346),
-    contacts: ramp(p, .305, .366),
-    dock: joint(p, .321, .393),
-    glint: ramp(p, .373, .383) * (1 - ramp(p, .383, .408)),
-    memory: joint(p, .376, .419),
-    storage: joint(p, .388, .432),
-    powerIC: joint(p, .401, .44),
-    cooling: joint(p, .392, .427),
-    spreader: joint(p, .404, .438),
-    shields: joint(p, .432, .462),
-    tray: joint(p, .405, .447),
-    battery: joint(p, .419, .466),
-    connector: joint(p, .455, .481),
-    sensor: joint(p, .466, .5),
-    prism: joint(p, .487, .51),
-    cameras: joint(p, .475, .515),
-    optics: ramp(p, .485, .516) * (1 - ramp(p, .519, .553)),
-    glass: joint(p, .518, .559),
-    speaker: joint(p, .534, .574),
-    haptic: joint(p, .546, .586),
-    port: joint(p, .558, .598),
-    antenna: joint(p, .57, .61),
-    flex: joint(p, .586, .622),
-    wireless: joint(p, .569, .624),
-    switches: joint(p, .607, .642),
-    keys: joint(p, .633, .665),
-    seal: joint(p, .613, .661),
-    frame: joint(p, .602, .651),
-    close: joint(p, .615, .666),
-    display: joint(p, .635, .704),
-    selfie: joint(p, .665, .709),
-    bezel: joint(p, .689, .723),
-    cover: .54 * ramp(p, .685, .723) + .46 * joint(p, .723, .768),
-    screws: joint(p, .755, .8),
-    macro: ramp(p, .46, .516) * (1 - ramp(p, .516, .573)),
-    orbit: ramp(p, .52, .664),
-    edge: ramp(p, .574, .666) * (1 - ramp(p, .666, .776)),
-    turn: ramp(p, .80, .91),
-    power: ramp(p, .887, .95),
+    layers: ramp(p, .145, .28) * (1 - ramp(p, .34, .414)),
+    hologram: ramp(p, .155, .245),
+    dock: joint(p, ...joints.dock),
+    spread: ramp(p, .278, .425) * (1 - ramp(p, .59, .763)),
+    solid: ramp(p, .741, .8),
+    turn: ramp(p, .8, .912),
+    power: ramp(p, .89, .95),
   };
 }
-
-export type Pose = ReturnType<typeof pose>;

@@ -7,14 +7,13 @@ const profiles = {
   high:       { fps: 60, pixelRatio: 2,    textureSize: 2048, bevel: 3 },
 };
 
-export function heroQuality(cores: number, memory: number | undefined, maxTexture: number, mobile: boolean,
-  floatTargets = true, frameMs = 0) {
+export function heroQuality(cores: number, memory: number | undefined, maxTexture: number, mobile: boolean, frameMs = 0) {
   if (cores < 4 || (memory !== undefined && memory < 4) || maxTexture < 4096 || frameMs > 55) return 'low';
   // A fast phone can earn more frames, never the desktop graphics pipeline.
   const limited = cores === 4 || memory === 4 || maxTexture < 8192 || frameMs > 32;
   if (mobile) return limited || cores < 8 || frameMs > 21 ? 'mobileLite' : 'mobile';
   if (limited) return 'lite';
-  if (!floatTargets || cores < 8 || maxTexture < 16384 || frameMs > 21) return 'medium';
+  if (cores < 8 || maxTexture < 16384 || frameMs > 21) return 'medium';
   return 'high';
 }
 

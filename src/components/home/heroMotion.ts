@@ -113,9 +113,9 @@ function observeChip(host: HTMLElement, mobile: boolean) {
         ? remaining - visible / 2
         : middle + track(endY);
       const targetX = mix(x, w / 2, ramp(p, .22, .36));
-      const expanded = Math.min(w / 7.35, Math.min(assemblyHeight, 1.38 * (h - middle)) / 7.6);
+      const expanded = Math.min(w / 4.45, (2 * (h - middle)) / 8.1, assemblyHeight / 8.1);
       const closed = Math.min(w / 4, Math.max(visible, 100) / 6.8);
-      const unit = mix(scale, mix(expanded, closed, ramp(p, .676, .78)), release);
+      const unit = mix(scale, mix(expanded, closed, ramp(p, .8, .925)), ramp(p, .2, .28));
       if (last) seconds += Math.min(now - last, 100) / 1000;
       last = now;
       // Stay beside the CTA until the bottom of the stack crosses the hero.
@@ -175,15 +175,12 @@ function observeChip(host: HTMLElement, mobile: boolean) {
         return;
       }
       const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      const floatTargets = !mobile && !!gl.getExtension('EXT_color_buffer_float');
-      const tier = heroQuality(cores, device.deviceMemory, textureLimit, mobile, floatTargets, frameMs);
+      const tier = heroQuality(cores, device.deviceMemory, textureLimit, mobile, frameMs);
       if (tier === 'low') return dispose();
       const profile = heroProfile(tier);
-      const [{ createChip }, mark, die, maps] = await Promise.all([
-        import('./chipScene'), artwork('/assets/phonefuturist-mark.svg'),
+      const [{ createChip }, sheet, die] = await Promise.all([
+        import('./chipScene'), artwork(tier === 'high' ? '/assets/blueprint-3072.webp' : '/assets/blueprint-1024.webp'),
         artwork(profile.textureSize === 512 ? '/assets/signature-die-small.webp' : '/assets/signature-die.webp'),
-        tier === 'high' ? Promise.all([artwork('/assets/signature-satin.webp'), artwork('/assets/signature-board.webp')])
-          .then(([satin, board]) => ({ satin, board })) : undefined,
       ]);
       if (disposed) return;
       if (document.hidden) {
@@ -193,7 +190,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       }
       interval = 1000 / profile.fps;
       limited = tier === 'mobileLite';
-      chip = createChip(gl, tier, mark, die, maps);
+      chip = createChip(gl, tier, sheet, die);
       home.classList.toggle('signature-mobile', mobile);
       home.classList.toggle('signature-limited', limited);
       home.classList.toggle('signature-economy', tier !== 'high');
