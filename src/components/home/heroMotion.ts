@@ -15,7 +15,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
   const hero = home.querySelector<HTMLElement>('.home-hero')!;
   const poster = hero.querySelector('img')!;
   const assembly = home.querySelector<HTMLElement>('.signature-window')!;
-  const finish = home.querySelector<HTMLElement>('.signature-end')!;
+  const stories = home.querySelector<HTMLElement>('.nr-split')!;
   const signals = hero.querySelector('[data-signals]');
   const traces = hero.querySelector('[data-traces]');
   let gl: WebGL2RenderingContext | null = null;
@@ -45,11 +45,16 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     const top = (document.querySelector('.nr-sections')?.clientHeight ?? 0)
       + (document.querySelector('.nr-masthead')?.clientHeight ?? 0) + 12;
     const middle = (h + top) / 2;
-    const boardY = center(assembly), endY = center(finish);
-    const anchors = stops(hero.offsetHeight, boardY - middle, endY - middle,
-      document.documentElement.scrollHeight - document.documentElement.clientHeight, assembly.clientHeight);
+    // Fit the final pose inside the existing story/legend scrim. The signup
+    // and footer contribute no animation space, even when their heights change.
+    const feed = stories.getBoundingClientRect();
+    const bottom = feed.bottom + scrollY;
+    const slot = Math.min(feed.height, h * .49, 530);
+    const range = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const anchors = stops(hero.offsetHeight, center(assembly) - middle, bottom - slot / 2 - middle,
+      Math.min(range, bottom - middle), assembly.clientHeight);
     chip!.resize(w, h, resolutionScale, limited);
-    return { w, h, middle, endY, anchors, assemblyHeight: assembly.clientHeight, slot: finish.clientHeight,
+    return { w, h, middle, anchors, assemblyHeight: assembly.clientHeight, slot, parked: false,
       x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
   }
   let layout: ReturnType<typeof measure>;
@@ -90,34 +95,33 @@ function observeChip(host: HTMLElement, mobile: boolean) {
         layout = measure();
         needsResize = false;
       }
-      const { w, h, middle, endY, anchors, assemblyHeight, slot, x, y, scale } = layout;
+      const { w, h, middle, anchors, assemblyHeight, slot, x, y, scale } = layout;
+      // After power-on let the last frame scroll away with the stories.
+      // Reuse the pixels until a resize or a reverse scrub needs WebGL again.
+      const parked = scroll >= anchors.finish;
+      if (parked || canvas.style.transform) {
+        canvas.style.transform = parked ? `translateY(${Math.max(-h, anchors.finish - scroll)}px)` : '';
+      }
+      if (parked && layout.parked) return;
+      layout.parked = parked;
       // Smooth small touch deltas, but track the hero exactly and snap to
       // restored scroll positions. Always render the final pose before sleeping.
       const gap = scroll - position;
-      const smooth = mobile && dt > 0 && scroll > anchors.escape && Math.abs(gap) < h / 2;
+      const smooth = mobile && !parked && dt > 0 && scroll > anchors.escape && Math.abs(gap) < h / 2;
       position = smooth ? scroll - gap * Math.exp(-Math.min(dt, 100) / 28) : scroll;
       if (Math.abs(position - scroll) < .2) position = scroll;
-      const p = progress(position, anchors);
+      const p = progress(Math.min(position, anchors.finish), anchors);
       const release = ramp(p, .12, .28);
       const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
-      // Gently follow the openings in the feed as they pass the reading area.
-      const track = (anchor: number) => {
-        const d = anchor - scroll - middle;
-        return d * Math.exp(-((d / (.55 * h)) ** 2));
-      };
-      // Settle into the visible part of the last slot above the footer, even
-      // on short screens where the footer can fill the entire viewport.
-      const remaining = endY - scroll + slot / 2;
-      const visible = Math.max(0, Math.min(remaining, slot));
-      const targetY = endY - scroll < middle
-        ? remaining - visible / 2
-        : middle + track(endY);
+      const distance = Math.max(0, anchors.finish - scroll);
+      const targetY = middle + distance * Math.exp(-((distance / (.55 * h)) ** 2));
       const targetX = mix(x, w / 2, ramp(p, .22, .36));
       const expanded = Math.min(w / 4.45, (2 * (h - middle)) / 8.1, assemblyHeight / 8.1);
-      const closed = Math.min(w / 4, Math.max(visible, 100) / 6.8);
+      const closed = Math.min(w / 4, slot / 6.8);
       const unit = mix(scale, mix(expanded, closed, ramp(p, .8, .925)), ramp(p, .2, .28));
       if (last) seconds += Math.min(now - last, 100) / 1000;
-      last = now;
+      // Scrolling past the parked frame isn't a sample for the GPU budget.
+      last = parked ? 0 : now;
       // Stay beside the CTA until the bottom of the stack crosses the hero.
       const travel = mix(release, release * release, ramp(h / w, 1, 1.8));
       const safeX = Math.min(targetX, w - 2.1 * unit - 6);
@@ -211,7 +215,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     invalidate();
   };
   const resize = new ResizeObserver(remeasure);
-  for (const box of [host, hero, home, poster, document.body]) resize.observe(box);
+  for (const box of [host, hero, home, poster, stories, document.body]) resize.observe(box);
   window.addEventListener('scroll', invalidate, { passive: true });
   // ResizeObserver follows the stable 100lvh stage, not address-bar scroll events.
   if (!mobile) window.addEventListener('resize', remeasure, { passive: true });
@@ -261,7 +265,7 @@ export function mount(host: HTMLElement) {
     if (!motion.matches && host.isConnected) stop = observeChip(host, handheld || constrained.matches);
   };
   function changeBudget() {
-    // Keep the feed slots in flow while replacing a desktop context on resize.
+    // Keep the assembly space in flow while replacing a desktop context on resize.
     const live = host.closest('.nr-home.signature-live');
     sync();
     if (stop) live?.classList.add('signature-live');

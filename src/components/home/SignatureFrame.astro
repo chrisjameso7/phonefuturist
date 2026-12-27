@@ -1,20 +1,15 @@
----
-interface Props { stage: 'assembly' | 'finish' }
-const { stage } = Astro.props;
----
 <!-- Only the live scene needs space in the feed. The fallback stays in the hero. -->
-<div class:list={['signature-frame', stage === 'assembly' ? 'signature-window' : 'signature-end']} aria-hidden="true"></div>
+<div class="signature-frame signature-window" aria-hidden="true"></div>
 
 <style>
   .signature-frame {
     display: none;
     position: relative;
-    height: clamp(280px, 49svh, 530px);
+    height: clamp(920px, 218svh, 2560px);
     margin-top: clamp(24px, 4vw, 52px);
     pointer-events: none;
     border-block: 1px solid var(--pf-border);
     background: var(--pf-raised);
   }
   :global(.signature-live) .signature-frame { display: block; }
-  .signature-window { height: clamp(920px, 218svh, 2560px); }
 </style>
