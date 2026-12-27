@@ -88,7 +88,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, sheet: HT
     render(seconds: number, progress: number, x: number, y: number, unit: number) {
       const p = pose(progress);
       // Screen-space units keep the chip registered with the hero slot and
-      // permit a continuous handoff from the solid stack to the four die masks.
+      // permit a continuous handoff from the solid stack to the four baked die layers.
       const idle = 1 - p.escape;
       const float = Math.sin(seconds * 1.15);
       const travel = ramp(progress, .275, .406);
@@ -110,13 +110,15 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, sheet: HT
       camera.far = size * 12;
       camera.updateProjectionMatrix();
 
-      chip.visible = p.hologram < 1;
+      chip.visible = p.separation < 1;
       if (chip.visible) {
-        for (const material of surfaces) material.opacity = 1 - p.hologram;
+        for (const material of surfaces) material.opacity = 1 - p.separation;
         chip.position.z = (.06 + .095 * float) * idle;
         stack.forEach((layer, i) => { layer.position.y = (i - 1.5) * .86 * p.layers; });
         shadow.position.y = -.49 - 1.2 * p.layers;
-        shadow.material.opacity = (.32 - .06 * float) * idle * (1 - p.hologram);
+        // Retire the contact plane before the four package layers fade in.
+        shadow.visible = progress < .155;
+        shadow.material.opacity = (.32 - .06 * float) * (1 - ramp(progress, .12, .155));
       }
       handset.assemble(progress, p);
       renderer.render(scene, camera);

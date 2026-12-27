@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { BufferGeometry, FrontSide, Mesh, ShaderMaterial } from 'three';
 import { mm, sheet, soc, tiles } from '../src/components/home/handsetLayout';
 import { phone } from '../src/components/home/phone';
 
-it('packs disjoint schematic tiles with the handset, lens and display datums aligned', () => {
+it('packs disjoint studio tiles with the handset, lens and display datums aligned', () => {
   const drawings = Object.values(tiles);
   for (const [index, [x,y,w,h]] of drawings.entries()) {
     expect(x >= 0 && y >= 0 && x+w <= sheet && y+h <= sheet).toBe(true);
@@ -16,34 +16,54 @@ it('packs disjoint schematic tiles with the handset, lens and display datums ali
   expect(tiles.frame.slice(2)).toEqual(tiles.back.slice(2));
 });
 
-describe.each([true, false])('holographic phone (high detail = %s)', high => {
+describe.each([true, false])('studio phone (high detail = %s)', high => {
   const model = phone({} as HTMLImageElement, high);
-  const panel = (name: string) => model.body.getObjectByName(name) as Mesh<PlaneGeometry, ShaderMaterial>;
+  const panel = (name: string) => model.body.getObjectByName(name) as Mesh<BufferGeometry, ShaderMaterial>;
   const sample = (progress: number) => {
     model.assemble(progress);
     model.body.updateMatrixWorld(true);
     const state: unknown[] = [];
     model.body.traverseVisible(o => {
       if (o instanceof Mesh) state.push([o.name, o.matrixWorld.toArray(),
-        o.material.uniforms?.scan.value, o.material.uniforms?.alpha.value]);
+        o.material.uniforms?.gain.value, o.material.uniforms?.alpha.value]);
     });
     return state;
   };
 
-  it('uses one texture and two triangles per panel with no shadow casters', () => {
+  it('uses one atlas with a single draw per beveled panel and no shadow casters', () => {
     const atlas = panel('frame').material.uniforms.atlas.value;
-    const quads = model.body.children.filter(o => o instanceof Mesh && o.geometry instanceof PlaneGeometry);
-    expect(quads).toHaveLength(Object.keys(tiles).length);
-    for (const quad of quads) {
+    const panels = model.body.children.filter(o => o instanceof Mesh && o.material instanceof ShaderMaterial);
+    expect(panels).toHaveLength(Object.keys(tiles).length);
+    for (const quad of panels) {
       expect(quad.castShadow || quad.receiveShadow).toBe(false);
-      const { geometry, material } = quad as Mesh<PlaneGeometry, ShaderMaterial>;
-      expect(geometry.index?.count).toBe(6);
+      const { geometry, material } = quad as Mesh<BufferGeometry, ShaderMaterial>;
+      expect(geometry.index?.count).toBeGreaterThanOrEqual(6);
+      expect(geometry.groups).toHaveLength(0);
+      expect(material.side).toBe(FrontSide);
       expect(material.uniforms.atlas.value).toBe(atlas);
       expect(material.depthWrite).toBe(false);
     }
   });
 
-  it('registers four grid layers on the socket and slides the camera covers onto the sensors', () => {
+  it('keeps a bounded number of draws with all edges and alignment guides', () => {
+    let peak = 0;
+    for (let i = 0; i <= 1000; i++) {
+      model.assemble(i / 1000);
+      let count = 0;
+      model.body.traverseVisible(object => { if (object !== model.body) count++; });
+      peak = Math.max(peak, count);
+    }
+    expect(peak).toBeLessThanOrEqual(15);
+    expect(peak).toBeGreaterThanOrEqual(11);
+    sample(.55);
+    for (const name of ['frame','back','battery','oled','optics']) {
+      const geometry = panel(name).geometry;
+      geometry.computeBoundingBox();
+      expect(geometry.boundingBox!.min.z).toBeLessThan(0);
+    }
+  });
+
+  it('registers four package layers on the socket and slides the camera covers onto the sensors', () => {
     sample(.32);
     const dies = ['pins', 'substrate', 'interposer', 'die'].map(panel);
     expect(dies).toHaveLength(4);
@@ -69,16 +89,21 @@ describe.each([true, false])('holographic phone (high detail = %s)', high => {
   it('hides enclosed planes, then powers on the infinity mark', () => {
     sample(.8);
     expect(panel('back').visible).toBe(true);
+    expect(panel('optics').visible).toBe(true);
+    expect(panel('optics').position.z).toBeCloseTo(panel('back').position.z);
     expect(panel('front').visible).toBe(false);
     expect(panel('battery').visible).toBe(false);
     sample(.88);
+    expect(panel('optics').visible).toBe(false);
     expect(panel('front').visible).toBe(true);
     expect(panel('mark').visible).toBe(false);
+    expect(panel('front').material.uniforms.gain.value).toBeLessThan(.3);
     expect(sample(1)).toHaveLength(3);
     expect(panel('mark').visible).toBe(true);
+    expect(panel('front').material.uniforms.gain.value).toBeCloseTo(1);
   });
 
-  it('retraces every layer and scanline on reverse scroll', () => {
+  it('retraces every layer and contact highlight on reverse scroll', () => {
     const points = Array.from({ length: 101 }, (_, i) => i / 100);
     const forward = points.map(sample);
     expect(points.reverse().map(sample)).toEqual(forward.reverse());
