@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
     }
     if (!validPassword(password)) return redirect(action === 'signup' ? '/join?error=auth' : '/login?error=auth', 303);
     // Web sign-up is closed: new accounts are created in the PF Labs app.
-    if (action === 'signup') return redirect('/labs', 303);
+    if (action === 'signup') return redirect('/', 303);
     if (action === 'login') {
       const { error } = await client.auth.signInWithPassword({ email, password });
       return redirect(error ? '/login?error=auth' : next, 303);

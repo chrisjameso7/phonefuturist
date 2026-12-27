@@ -3,7 +3,7 @@ import { pageCache } from './lib/page-cache';
 import { defineMiddleware } from 'astro:middleware';
 import { serverClient, settings } from './lib/supabase';
 import { validOrigin,corsHeaders } from './lib/security';
-import { PFLABS_HOST, PFLABS_ROOT, pflabsRoute } from './lib/labs/site';
+import { PFLABS_HOST, PFLABS_ROOT, movedToPflabs, pflabsRoute } from './lib/labs/site';
 
 function pflabsHeaders(response: Response) {
   const csp = response.headers.get('Content-Security-Policy');
@@ -27,9 +27,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if ('redirect' in to) return context.redirect(to.redirect + context.url.search, 302);
     return pflabsHeaders(await next(to.page + context.url.search));
   }
-  if (path === PFLABS_ROOT || path.startsWith(PFLABS_ROOT + '/')) {
-    context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
-    return pflabsHeaders(await next());
+  const moved = movedToPflabs(path);
+  // Local previews have no second address, so the pages stay reachable there.
+  if (moved && ['GET', 'HEAD'].includes(context.request.method)) {
+    if (!['localhost', '127.0.0.1'].includes(context.url.hostname)) return context.redirect(moved + context.url.search, 301);
+    if (path.startsWith(PFLABS_ROOT)) {
+      context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
+      return pflabsHeaders(await next());
+    }
   }
   const protectedPage = path === '/account' || path.startsWith('/account/') || path === '/studio' || path.startsWith('/studio/');
   // The legacy /simulate page is only a public redirect to the simulator.
