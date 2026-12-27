@@ -393,6 +393,8 @@ fun PostResultCard(reason: String?, post: PostState, onPost: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                     Button(onClick = onPost, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Post result") }
+                    // Only seen when a run wasn't posted by itself, so the setting behind that is right here.
+                    com.phonefuturist.labs.settings.AppSettings.let { ToggleRow(I18n.t("Post results automatically"), it.autoPost, it::changeAutoPost) }
                 }
                 PostState.Posting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
