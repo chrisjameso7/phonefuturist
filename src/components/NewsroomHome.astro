@@ -172,6 +172,14 @@ const prefetch = publicPrefetch(Astro.request);
     z-index: 1;
     pointer-events: none;
   }
+  /* Don't sample the moving WebGL layer through the sticky bar on mobile. */
+  body:has(.nr-home.signature-mobile) .nr-sections.nr-glass {
+    background: var(--nr-glass-base);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .signature-mobile .signature-stage { contain: paint; }
+  .signature-limited .signature-window .pulse { display: none; }
   .signature-stage canvas { display: block; width: 100%; height: 100%; }
   /* Keep the feed slot measurable while a pending ad reserves its own height.
      Only a filled unit should push Analysis & reports down the page. */

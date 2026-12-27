@@ -1,92 +1,94 @@
-import { describe, expect, it } from 'vitest';
-import { Box3, InstancedMesh, Raycaster, Vector3 } from 'three';
-import { pose } from '../src/components/home/choreography';
-import { cameras, mm, shell, soc } from '../src/components/home/handsetLayout';
+import { describe, expect, it, vi } from 'vitest';
+import { Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { mm, sheet, soc, tiles } from '../src/components/home/handsetLayout';
 import { phone } from '../src/components/home/phone';
 
-// Exercise the assembled meshes themselves, without a renderer or browser.
-describe.each([true, false])('flagship layout (high detail = %s)', high => {
-  const model = phone(high, {} as HTMLImageElement, null, 1);
-  const part = (name: string) => model.body.getObjectByName(name)!;
-  const update = (p: number) => {
-    model.assemble(pose(p));
+it('packs disjoint schematic tiles with the handset, lens and display datums aligned', () => {
+  const drawings = Object.values(tiles);
+  for (const [index, [x,y,w,h]] of drawings.entries()) {
+    expect(x >= 0 && y >= 0 && x+w <= sheet && y+h <= sheet).toBe(true);
+    for (const [u,v,width,height] of drawings.slice(index+1)) {
+      expect(x+w <= u || y+h <= v || u+width <= x || v+height <= y).toBe(true);
+    }
+  }
+  expect(tiles.camera.slice(2)).toEqual(tiles.optics.slice(2));
+  expect(tiles.oled.slice(2)).toEqual(tiles.front.slice(2));
+  expect(tiles.frame.slice(2)).toEqual(tiles.back.slice(2));
+});
+
+describe.each([true, false])('holographic phone (high detail = %s)', high => {
+  const model = phone({} as HTMLImageElement, high);
+  const panel = (name: string) => model.body.getObjectByName(name) as Mesh<PlaneGeometry, ShaderMaterial>;
+  const sample = (progress: number) => {
+    model.assemble(progress);
     model.body.updateMatrixWorld(true);
-  };
-  const bounds = (name: string) => new Box3().setFromObject(part(name))
-    .applyMatrix4(model.body.matrixWorld.clone().invert());
-  const rearRay = (x: number, z: number) => new Raycaster(
-    model.body.localToWorld(new Vector3(x, 20, z)), new Vector3(0, -1, 0));
-  update(1);
-
-  it('holds the reported body, glass, camera height and screen ratio', () => {
-    const rear = bounds('rear'), glass = bounds('display');
-    expect(bounds('right rail').max.x - bounds('left rail').min.x).toBeCloseTo(73.77);
-    expect(bounds('midframe').max.z - bounds('midframe').min.z).toBeCloseTo(154.06);
-    expect(rear.max.y).toBeLessThan(shell.island);
-    expect(rear.min.y + .68).toBeCloseTo(shell.depth);
-    expect(bounds('covers').max.y).toBeCloseTo(shell.island);
-    expect(glass.getSize(new Vector3()).z).toBeCloseTo(152.36);
-    expect(glass.getSize(new Vector3()).x).toBeCloseTo(72.18);
-    const active = bounds('OLED').getSize(new Vector3());
-    expect(active.z / active.x).toBeCloseTo(19.5/9);
-    expect(Math.hypot(active.x, active.z)/25.4).toBeCloseTo(6.48);
-  });
-
-  it('reserves the cell bay, ribbon channels and wireless stack', () => {
-    const battery = bounds('battery'), coil = bounds('wireless');
-    const size = battery.getSize(new Vector3());
-    const fraction = size.x * size.z / (69 * 149);
-    expect(fraction).toBeGreaterThan(.4);
-    expect(fraction).toBeLessThan(.5);
-    expect(bounds('board').max.z).toBeLessThan(battery.min.z);
-    expect(battery.max.z).toBeLessThan(bounds('daughterboard').min.z);
-    // Probe the straight wall at the battery, excluding the curved corner returns.
-    const rail = new Raycaster(model.body.localToWorld(new Vector3(0, 4, 10)), new Vector3(1,0,0));
-    expect(rail.intersectObject(part('right rail'))[0].distance / mm - battery.max.x).toBeGreaterThan(3);
-    expect(battery.max.y).toBeLessThan(bounds('ferrite').min.y);
-    expect(coil.max.y).toBeLessThan(bounds('rear').min.y);
-  });
-
-  it('clears the stepped board, rear bores and thermal interface', () => {
-    for (const lens of cameras) {
-      for (let i = 0; i < 16; i++) {
-        const ray = rearRay(lens.x + Math.cos(i*Math.PI/8)*lens.r, lens.z + Math.sin(i*Math.PI/8)*lens.r);
-        expect(ray.intersectObject(part('rear'))).toHaveLength(0);
-        expect(ray.intersectObject(part('board'))).toHaveLength(0);
-      }
-    }
-    for (let x = -3; x <= 19; x++) {
-      expect(rearRay(x, -44.5).intersectObject(part('board'))).toHaveLength(0);
-    }
-    const hit = rearRay(soc.x, soc.z).intersectObject(part('board'))[0];
-    expect(20 - hit.distance / mm).toBeCloseTo(soc.base);
-    expect(bounds('spreader').min.y).toBeCloseTo(soc.base + soc.height);
-    expect(bounds('vapor chamber').max.y).toBeLessThan(bounds('carrier').min.y);
-  });
-
-  it('reverses moving assemblies and cleans up all instance buffers', () => {
-    const sample = () => {
-      const matrices: number[][] = [];
-      model.body.traverseVisible(o => matrices.push(o.matrixWorld.toArray()));
-      return matrices;
-    };
-    const settled = sample();
-    update(.603);
-    const forward = sample();
-    update(.94);
-    update(.603);
-    expect(sample()).toEqual(forward);
-    update(1);
-    expect(sample()).toEqual(settled);
-    const buffers = new Set<InstancedMesh>();
-    model.body.traverse(o => {
-      if (o instanceof InstancedMesh) {
-        buffers.add(o);
-        o.addEventListener('dispose', () => buffers.delete(o));
-      }
+    const state: unknown[] = [];
+    model.body.traverseVisible(o => {
+      if (o instanceof Mesh) state.push([o.name, o.matrixWorld.toArray(),
+        o.material.uniforms?.scan.value, o.material.uniforms?.alpha.value]);
     });
-    expect(buffers.size).toBeGreaterThan(0);
+    return state;
+  };
+
+  it('uses one texture and two triangles per panel with no shadow casters', () => {
+    const atlas = panel('frame').material.uniforms.atlas.value;
+    const quads = model.body.children.filter(o => o instanceof Mesh && o.geometry instanceof PlaneGeometry);
+    expect(quads).toHaveLength(Object.keys(tiles).length);
+    for (const quad of quads) {
+      expect(quad.castShadow || quad.receiveShadow).toBe(false);
+      const { geometry, material } = quad as Mesh<PlaneGeometry, ShaderMaterial>;
+      expect(geometry.index?.count).toBe(6);
+      expect(material.uniforms.atlas.value).toBe(atlas);
+      expect(material.depthWrite).toBe(false);
+    }
+  });
+
+  it('registers four grid layers on the socket and slides the camera covers onto the sensors', () => {
+    sample(.32);
+    const dies = ['pins', 'substrate', 'interposer', 'die'].map(panel);
+    expect(dies).toHaveLength(4);
+    expect(new Set(dies.map(o => o.position.z)).size).toBe(4);
+    expect(panel('frame').visible).toBe(false);
+    sample(.414);
+    for (const die of dies) {
+      expect(die.position.x).toBeCloseTo(soc.x * mm);
+      expect(die.position.y).toBeCloseTo(-soc.z * mm);
+      expect(die.position.z).toBeCloseTo(0);
+    }
+    sample(.55);
+    expect(panel('oled').position.z).toBeLessThan(panel('frame').position.z);
+    expect(panel('frame').position.z).toBeLessThan(panel('battery').position.z);
+    expect(panel('back').position.z).toBeGreaterThan(panel('coil').position.z);
+    sample(.605);
+    expect(panel('optics').position.x).toEqual(panel('camera').position.x);
+    expect(panel('optics').position.y).toEqual(panel('camera').position.y);
+    expect(panel('optics').position.z - panel('camera').position.z).toBeCloseTo(.06);
+    expect(panel('ports').position.z).toBeCloseTo(-.02);
+  });
+
+  it('hides enclosed planes, then powers on the infinity mark', () => {
+    sample(.8);
+    expect(panel('back').visible).toBe(true);
+    expect(panel('front').visible).toBe(false);
+    expect(panel('battery').visible).toBe(false);
+    sample(.88);
+    expect(panel('front').visible).toBe(true);
+    expect(panel('mark').visible).toBe(false);
+    expect(sample(1)).toHaveLength(3);
+    expect(panel('mark').visible).toBe(true);
+  });
+
+  it('retraces every layer and scanline on reverse scroll', () => {
+    const points = Array.from({ length: 101 }, (_, i) => i / 100);
+    const forward = points.map(sample);
+    expect(points.reverse().map(sample)).toEqual(forward.reverse());
+    expect(model.body.visible).toBe(false);
+  });
+
+  it('releases the shared atlas on teardown', () => {
+    const dispose = vi.fn();
+    panel('frame').material.uniforms.atlas.value.addEventListener('dispose', dispose);
     model.dispose();
-    expect(buffers.size).toBe(0);
+    expect(dispose).toHaveBeenCalledOnce();
   });
 });
