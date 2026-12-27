@@ -22,10 +22,19 @@ export function stops(heroHeight: number, assemblyY: number, finishY: number, sc
   const finish = Math.min(end * .98, Math.max(end * .66, finishY));
   const assembly = Math.min(finish * .88, Math.max(Math.min(end * .22, heroHeight * 2), assemblyY));
   const escape = Math.min(assembly * .54, heroHeight * 1.35);
-  // Keep the exploded view and closing shots in the clear space between stories.
+  // Leave at least a third of the closing scroll for the turn and power-on.
   const approach = assembly - Math.min((assembly - escape) * .86, windowHeight * .37);
-  const reveal = assembly + Math.min((finish - assembly) * .86, windowHeight * .335);
+  const reveal = assembly + Math.min((finish - assembly) * 2 / 3, windowHeight * .335);
   return { release: escape * .14, escape, approach, assembly, reveal, finish, end };
+}
+
+// Leave a short hold between power-on and the top of PF Labs reaching the phone.
+export function labsFinish(labsTop: number, height: number, header: number) {
+  const available = Math.max(1, height - header);
+  const middle = header + available / 2;
+  const slot = Math.min(530, available * .72);
+  const end = labsTop - middle;
+  return { middle, slot, end, finish: end - slot / 2 - height * .1 };
 }
 
 export function progress(y: number, s: Stops) {

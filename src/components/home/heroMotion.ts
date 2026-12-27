@@ -1,4 +1,4 @@
-import { progress, ramp, stops } from './choreography';
+import { labsFinish, progress, ramp, stops } from './choreography';
 import { deadline, heroProfile, heroQuality, resolutionController, scrollFrameGuard } from './quality';
 
 type Chip = ReturnType<typeof import('./chipScene').createChip>;
@@ -15,7 +15,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
   const hero = home.querySelector<HTMLElement>('.home-hero')!;
   const poster = hero.querySelector('img')!;
   const assembly = home.querySelector<HTMLElement>('.signature-window')!;
-  const stories = home.querySelector<HTMLElement>('.nr-split')!;
+  const labs = home.querySelector<HTMLElement>('.nr-labs')!;
   const signals = hero.querySelector('[data-signals]');
   const traces = hero.querySelector('[data-traces]');
   let gl: WebGL2RenderingContext | null = null;
@@ -44,22 +44,17 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     const center = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2;
     const top = (document.querySelector('.nr-sections')?.clientHeight ?? 0)
       + (document.querySelector('.nr-masthead')?.clientHeight ?? 0) + 12;
-    const middle = (h + top) / 2;
-    // Fit the final pose inside the existing story/legend scrim. The signup
-    // and footer contribute no animation space, even when their heights change.
-    const feed = stories.getBoundingClientRect();
-    const bottom = feed.bottom + scrollY;
-    const slot = Math.min(feed.height, h * .49, 530);
-    const range = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    const anchors = stops(hero.offsetHeight, center(assembly) - middle, bottom - slot / 2 - middle,
-      Math.min(range, bottom - middle), assembly.clientHeight);
+    const labsTop = labs.getBoundingClientRect().top + scrollY;
+    const { middle, slot, finish, end } = labsFinish(labsTop, h, top);
+    const anchors = stops(hero.offsetHeight, center(assembly) - middle, finish, end, assembly.clientHeight);
     chip!.resize(w, h, resolutionScale, limited);
-    return { w, h, middle, anchors, assemblyHeight: assembly.clientHeight, slot, parked: false,
+    return { w, h, middle, anchors, assemblyHeight: assembly.clientHeight, labsTop, slot, parked: false,
       x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
   }
   let layout: ReturnType<typeof measure>;
 
   function invalidate() {
+    if (!needsResize && layout.parked && scrollY >= layout.labsTop && canvas.style.visibility === 'hidden') return;
     if (!frame && chip && !disposed && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
@@ -95,12 +90,14 @@ function observeChip(host: HTMLElement, mobile: boolean) {
         layout = measure();
         needsResize = false;
       }
-      const { w, h, middle, anchors, assemblyHeight, slot, x, y, scale } = layout;
-      // After power-on let the last frame scroll away with the stories.
-      // Reuse the pixels until a resize or a reverse scrub needs WebGL again.
+      const { w, h, middle, anchors, assemblyHeight, labsTop, slot, x, y, scale } = layout;
+      // Hold the completed phone still and let the black panel cover it.
+      // Clip at its top edge even when the leaderboard is shorter than the phone.
       const parked = scroll >= anchors.finish;
-      if (parked || canvas.style.transform) {
-        canvas.style.transform = parked ? `translateY(${Math.max(-h, anchors.finish - scroll)}px)` : '';
+      if (parked || canvas.style.clipPath) {
+        const edge = labsTop - scroll;
+        canvas.style.visibility = edge <= 0 ? 'hidden' : '';
+        canvas.style.clipPath = parked ? `inset(0 0 ${Math.max(0, Math.min(h, h - edge))}px)` : '';
       }
       if (parked && layout.parked) return;
       layout.parked = parked;
@@ -113,8 +110,6 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       const p = progress(Math.min(position, anchors.finish), anchors);
       const release = ramp(p, .12, .28);
       const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
-      const distance = Math.max(0, anchors.finish - scroll);
-      const targetY = middle + distance * Math.exp(-((distance / (.55 * h)) ** 2));
       const targetX = mix(x, w / 2, ramp(p, .22, .36));
       const expanded = Math.min(w / 4.45, (2 * (h - middle)) / 8.1, assemblyHeight / 8.1);
       const closed = Math.min(w / 4, slot / 6.8);
@@ -125,7 +120,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       // Stay beside the CTA until the bottom of the stack crosses the hero.
       const travel = mix(release, release * release, ramp(h / w, 1, 1.8));
       const safeX = Math.min(targetX, w - 2.1 * unit - 6);
-      chip.render(seconds, p, safeX, mix(y - scroll, targetY, travel), unit);
+      chip.render(seconds, p, safeX, mix(y - scroll, middle, travel), unit);
       if (!canvas.isConnected) host.append(canvas);
       // After release only changes to scroll, geometry or lighting need frames.
       if (p < .28 && !limited && (!mobile || now - lastSignal >= 1000 / 24)) {
@@ -215,7 +210,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     invalidate();
   };
   const resize = new ResizeObserver(remeasure);
-  for (const box of [host, hero, home, poster, stories, document.body]) resize.observe(box);
+  for (const box of [host, hero, home, poster, assembly, labs, document.body]) resize.observe(box);
   window.addEventListener('scroll', invalidate, { passive: true });
   // ResizeObserver follows the stable 100lvh stage, not address-bar scroll events.
   if (!mobile) window.addEventListener('resize', remeasure, { passive: true });
