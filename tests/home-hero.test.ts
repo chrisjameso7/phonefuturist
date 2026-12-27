@@ -141,7 +141,7 @@ describe('homepage scroll sequence', () => {
     expect(s.reveal).toBeLessThan(2700);
     expect(progress(s.approach, s)).toBeCloseTo(.32);
     expect(progress(s.reveal, s)).toBeCloseTo(.8);
-    expect(pose(.32)).toMatchObject({ hologram: 1, layers: 1, dock: 0 });
+    expect(pose(.32)).toMatchObject({ separation: 1, layers: 1, dock: 0 });
     expect(pose(.55)).toMatchObject({ spread: 1, dock: 1, solid: 0 });
     expect(pose(.80)).toMatchObject({ spread: 0, solid: 1 });
   });
@@ -157,7 +157,7 @@ describe('homepage scroll sequence', () => {
     expect(samples.reverse().map(pose)).toEqual(forward.reverse());
   });
 
-  it('seats each layer in order and scans across contact in both directions', () => {
+  it('seats each layer in order and highlights contact in both directions', () => {
     let previous = 0;
     for (const name of Object.keys(joints) as Joint[]) {
       const [start, end] = joints[name];
@@ -175,8 +175,8 @@ describe('homepage scroll sequence', () => {
   });
 
   it('docks the chip, closes the back and turns the display on last', () => {
-    expect(pose(.12)).toMatchObject({ escape: 0, layers: 0, hologram: 0 });
-    expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, hologram: 1 });
+    expect(pose(.12)).toMatchObject({ escape: 0, layers: 0, separation: 0 });
+    expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, separation: 1 });
     expect(pose(.53)).toMatchObject({ dock: 1, layers: 0, solid: 0 });
     expect(pose(.80)).toMatchObject({ solid: 1, turn: 0, power: 0 });
     expect(pose(.95)).toMatchObject({ turn: 1, power: 1 });

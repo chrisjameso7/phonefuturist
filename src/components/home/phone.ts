@@ -1,39 +1,46 @@
 import * as THREE from 'three';
 import { joint, joints, lockPhase, pose, ramp, type Joint } from './choreography';
 import { mm, shell, sheet, soc, tiles, type Tile } from './handsetLayout';
+import { studioGeometry } from './studioGeometry';
 
-// The atlas contains premultiplied display colours. One lookup per fragment,
-// including the scan at contact. No full-screen compositing or blur pass.
+// One premultiplied sRGB texture lookup for a face, vertex lighting for the
+// bevels. The softbox reflection follows the changing view of the sidewall.
 function plane(atlas: THREE.Texture, name: Tile, order: number) {
   const [u, v, w, h, x, z] = tiles[name];
-  const geometry = new THREE.PlaneGeometry(w * mm, h * mm);
+  const geometry = studioGeometry(name);
   const material = new THREE.ShaderMaterial({
     uniforms: {
       atlas: { value: atlas },
       tile: { value: new THREE.Vector4(u / sheet, 1 - (v + h) / sheet, w / sheet, h / sheet) },
-      scan: { value: 0 },
+      gain: { value: 1 },
       alpha: { value: 1 },
     },
     vertexShader: `
       varying vec2 point;
+      varying float edge;
       void main() {
         point = uv;
+        edge = 0.;
+        if (normal.z < .99) {
+          vec3 n = normalize(normalMatrix * normal);
+          float strip = max(0., dot(n, vec3(-.76, .29, .58)));
+          float rim = max(0., dot(n, vec3(.68, -.12, .72)));
+          edge = .11 + .20 * normal.z + .54 * pow(strip, 12.) + .42 * pow(rim, 9.);
+        }
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
       }`,
     fragmentShader: `
       uniform sampler2D atlas;
       uniform vec4 tile;
-      uniform float scan, alpha;
+      uniform float gain, alpha;
       varying vec2 point;
+      varying float edge;
       void main() {
-        vec4 paint = texture2D(atlas, tile.xy + point * tile.zw);
-        float distanceToScan = abs(1.08 - 1.16 * scan - point.y);
-        float pulse = 1. - smoothstep(.002, .062, distanceToScan);
-        paint.rgb = mix(paint.rgb, vec3(.75, .89, 1.) * paint.a, pulse * .88);
-        gl_FragColor = paint * alpha;
+        vec4 paint = edge > 0. ? vec4(edge * vec3(.87,.93,1.), 1.)
+          : texture2D(atlas, tile.xy + point * tile.zw);
+        gl_FragColor = vec4(min(paint.rgb * gain, vec3(paint.a)), paint.a) * alpha;
       }`,
     premultipliedAlpha: true, transparent: true, depthWrite: false,
-    side: THREE.DoubleSide, forceSinglePass: true,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
@@ -43,10 +50,11 @@ function plane(atlas: THREE.Texture, name: Tile, order: number) {
 }
 
 type Panel = ReturnType<typeof plane>;
-function show(mesh: Panel, opacity: number, scan = 0) {
+function show(mesh: Panel, opacity: number, phase = 0, brightness = 1) {
   mesh.visible = opacity > .001;
   mesh.material.uniforms.alpha.value = opacity;
-  mesh.material.uniforms.scan.value = scan;
+  // A 12% lift on contact, with identical timing in reverse.
+  mesh.material.uniforms.gain.value = brightness + .12 * Math.sin(Math.PI * phase);
 }
 
 // Offsets along the shared normal in scene units. A small relative offset
@@ -65,7 +73,7 @@ const planes = [
 ] as const satisfies readonly [Joint & Tile, number, number][];
 
 // A thin continuous edge keeps the phone visible as it turns through 90°.
-// Only the perimeter has triangles. Both faces come from the atlas.
+// It fills the seam between the rear and front glass in the closed pose.
 function rim() {
   const positions: number[] = [];
   const r = 9;
@@ -87,7 +95,7 @@ function rim() {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshMatcapMaterial({ color: 0x879cb9, transparent: true, depthWrite: false }));
+  return new THREE.Mesh(geometry, new THREE.MeshMatcapMaterial({ color: 0x606977, transparent: true, depthWrite: false }));
 }
 
 function registrationLines() {
@@ -95,10 +103,9 @@ function registrationLines() {
   for (const x of [-1.21, 1.21]) for (const y of [-2.79, 2.79]) points.push(x,y,-1, x,y,1);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  const guides = new THREE.LineSegments(geometry, new THREE.LineDashedMaterial({
-    color: 0x317dea, transparent: true, depthWrite: false, dashSize: .034, gapSize: .032,
+  const guides = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+    color: 0x9ba7b6, transparent: true, depthWrite: false,
   }));
-  guides.computeLineDistances();
   return guides;
 }
 
@@ -127,8 +134,8 @@ export function phone(image: HTMLImageElement, high: boolean) {
   body.add(guides, ...layers.map(layer => layer.mesh), ...dies, edge, front, mark);
 
   function assemble(p: number, state = pose(p)) {
-    const { hologram, dock, spread, solid, turn, power } = state;
-    body.visible = hologram > 0;
+    const { separation, dock, spread, solid, turn, power } = state;
+    body.visible = separation > 0;
     if (!body.visible) return;
     const rear = turn < .5;
     const stack = 1 - ramp(p, .712, .774);
@@ -138,7 +145,8 @@ export function phone(image: HTMLImageElement, high: boolean) {
       const reveal = ramp(p, Math.max(.322, start - .227), Math.max(.36, start - .09));
       mesh.position.z = depth + offset * free;
       mesh.rotation.y = -.07 * free;
-      const alpha = name === 'back' ? (rear ? .51 + .49 * solid : 0) : stack;
+      if (name === 'optics') mesh.position.z += .05 * solid;
+      const alpha = name === 'back' || name === 'optics' ? Number(rear) : stack;
       show(mesh, reveal * alpha, lockPhase(p, name));
     }
     dies.forEach((mesh, i) => {
@@ -146,14 +154,14 @@ export function phone(image: HTMLImageElement, high: boolean) {
       mesh.scale.setScalar(2 * scale);
       mesh.position.set(soc.x * mm * dock, -soc.z * mm * dock,
         (i - 1.5) * (.19 * (1 - dock) + .86 * state.layers) + .32 * Math.sin(dock*Math.PI));
-      show(mesh, hologram * (1 - ramp(p, .413, .458)), lockPhase(p, 'dock'));
+      show(mesh, separation * (1 - ramp(p, .413, .458)), lockPhase(p, 'dock'));
     });
     guides.visible = spread > 0;
     guides.scale.z = 3.26 * (1 - ramp(p, .585, .72));
-    guides.material.opacity = .8 * spread;
+    guides.material.opacity = .65 * spread;
     edge.visible = solid > 0;
     edge.material.opacity = solid;
-    show(front, rear ? 0 : 1);
+    show(front, rear ? 0 : 1, 0, .22 + .78 * power);
     show(mark, power);
   }
 

@@ -45,7 +45,7 @@ export function joint(p: number, start: number, end: number) {
   return 1.008 * ramp(p, start, contact) - .008 * ramp(p, contact, end);
 }
 
-// The same contact beats drive both the layer transforms and the scan fronts.
+// The same contact beats drive both the layer transforms and the brief highlight on seating.
 export const joints = {
   board: [.322, .382],
   dock: [.347, .414],
@@ -71,7 +71,7 @@ export function pose(p: number) {
   return {
     escape: ramp(p, .12, .28),
     layers: ramp(p, .145, .28) * (1 - ramp(p, .34, .414)),
-    hologram: ramp(p, .155, .245),
+    separation: ramp(p, .155, .245),
     dock: joint(p, ...joints.dock),
     spread: ramp(p, .278, .425) * (1 - ramp(p, .59, .763)),
     solid: ramp(p, .741, .8),

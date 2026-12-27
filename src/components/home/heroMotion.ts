@@ -124,14 +124,10 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       chip.render(seconds, p, safeX, mix(y - scroll, targetY, travel), unit);
       if (!canvas.isConnected) host.append(canvas);
       // After release only changes to scroll, geometry or lighting need frames.
-      if (!limited && (!mobile || now - lastSignal >= 1000 / 24)) {
+      if (p < .28 && !limited && (!mobile || now - lastSignal >= 1000 / 24)) {
         lastSignal = now;
-        if (p < .28) {
-          if (!mobile) traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
-          signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
-        } else if (p >= .32 && p <= .8) {
-          assembly.style.setProperty('--pulse', String(-Math.round(840 * p)));
-        }
+        if (!mobile) traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
+        signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
       }
       consecutive = p < .28 || position !== scroll;
       if (consecutive) invalidate();
@@ -179,7 +175,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       if (tier === 'low') return dispose();
       const profile = heroProfile(tier);
       const [{ createChip }, sheet, die] = await Promise.all([
-        import('./chipScene'), artwork(tier === 'high' ? '/assets/blueprint-3072.webp' : '/assets/blueprint-1024.webp'),
+        import('./chipScene'), artwork(tier === 'high' ? '/assets/studio-phone-3072.webp' : '/assets/studio-phone-1024.webp'),
         artwork(profile.textureSize === 512 ? '/assets/signature-die-small.webp' : '/assets/signature-die.webp'),
       ]);
       if (disposed) return;
@@ -230,7 +226,6 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     disposed = true;
     cancelAnimationFrame(frame);
     home.classList.remove('signature-live', 'signature-economy', 'signature-mobile', 'signature-limited');
-    assembly.style.removeProperty('--pulse');
     window.removeEventListener('scroll', invalidate);
     window.removeEventListener('resize', remeasure);
     window.removeEventListener('pf:theme-change', invalidate);
