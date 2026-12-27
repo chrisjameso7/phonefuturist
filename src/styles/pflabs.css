@@ -1,0 +1,55 @@
+/* The PF Labs site. Colours and type match the app. */
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(/fonts/inter-500.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(/fonts/inter-700.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-mono-500.ttf) format('truetype')}
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#141416;--line:#26262a;--text:#f2f2f3;--soft:#a3a3aa;--blue:#128fff;--link:#4dacff;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.6rem,7vw,5rem)}
+h2{font-size:clamp(1.9rem,4.2vw,3rem)}
+h3{font-size:1.0625rem;font-weight:500;line-height:1.4}
+a{color:inherit;text-underline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+.wrap{width:min(100% - 40px,1120px);margin-inline:auto}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:20px;top:12px;z-index:2;background:var(--text);color:var(--bg);padding:10px 14px}
+.top{display:flex;align-items:center;gap:28px;padding-block:18px}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:1.125rem;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.top nav{display:flex;gap:6px;margin-left:auto}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;color:var(--soft);font-size:.9375rem;text-decoration:none}
+.top nav a:hover,.top nav a[aria-current]{color:var(--text)}
+.get,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--text);color:var(--bg);font-weight:500;text-decoration:none;white-space:nowrap}
+.get{font-size:.9375rem}
+.btn{min-height:54px;padding-inline:28px}
+.get:hover,.btn:hover{background:#fff}
+.quiet{display:inline-flex;align-items:center;min-height:44px;color:var(--link);font-weight:500;text-decoration:none}
+.quiet:hover{text-decoration:underline}
+.lead{color:var(--soft);font-size:clamp(1.0625rem,1.6vw,1.25rem);line-height:1.55;max-width:34em;text-wrap:pretty}
+.mono{font-family:var(--mono);font-weight:500}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 40px;margin-top:clamp(72px,10vw,128px);padding-block:28px 40px;border-top:1px solid var(--line);color:var(--soft);font-size:.875rem}
+.foot nav{display:flex;flex-wrap:wrap;gap:0 22px}
+.foot nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.foot nav a:hover{color:var(--text)}
+@media(max-width:640px){
+  .top{gap:12px;flex-wrap:wrap;padding-block:12px}
+  .top nav{order:3;width:100%;margin:0 -12px}
+  .get{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Long text: privacy and support. */
+.prose{max-width:720px;padding-top:clamp(32px,6vw,72px)}
+.prose h1{font-size:clamp(2.2rem,5vw,3.4rem)}
+.prose h2{font-size:1.5rem;letter-spacing:-.02em;line-height:1.25;margin:44px 0 12px}
+.prose :is(p,li){color:#c4c4ca;line-height:1.7}
+.prose p+p,.prose p+ul,.prose ul+p{margin-top:14px}
+.prose ul{padding-left:20px}
+.prose li+li{margin-top:10px}
+.prose strong{color:var(--text);font-weight:500}
+.prose a{color:var(--link)}
+.prose .date{color:var(--soft);font-size:.9375rem;margin:14px 0 28px}

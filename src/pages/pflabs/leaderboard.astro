@@ -1,0 +1,74 @@
+---
+import LabsSite from '../../layouts/LabsSite.astro';
+import { PFLABS_HOST, PFLABS_ROOT, PLAY_STORE } from '../../lib/labs/site';
+import { BOARDS, FORM_NAMES, loadBoard, pickBoard, type BoardId } from '../../lib/labs/board';
+import { APP_FORM_FACTORS, type AppFormFactor } from '../../lib/labs/app-results';
+export const prerender = false;
+const { test, form } = pickBoard(Astro.url.searchParams);
+const rows = await loadBoard(Astro, test, form);
+const [[mainKey], ...rest] = BOARDS[test].columns;
+const top = Math.max(1, ...(rows ?? []).map(r => Number(r[mainKey] ?? 0)));
+const fmt = (v: unknown) => typeof v === 'number' ? v.toLocaleString('en-US') : '–';
+const base = Astro.url.hostname === PFLABS_HOST ? '' : PFLABS_ROOT;
+const href = (t: BoardId, f: AppFormFactor) => `${base}/leaderboard?test=${t}&form=${f}`;
+const about = {
+  bench: 'Processor, graphics, memory and real work.',
+  camera: 'How fast the main back camera opens, focuses and shoots, and how much video it records without dropping frames. It doesn’t score photo quality.',
+  volume: 'A heavy 3D scene, scored over 60 seconds.',
+}[test];
+if (!rows) Astro.response.status = 503;
+---
+<LabsSite title={`${BOARDS[test].name} leaderboard: ${FORM_NAMES[form].toLowerCase()} · PF Labs`} description="Median PF Labs scores for every phone model, from runs posted in the app.">
+  <section class="board wrap">
+    <h1>Leaderboard</h1>
+    <nav class="tabs" aria-label="Test">{(Object.keys(BOARDS) as BoardId[]).map(t => <a href={href(t, form)} aria-current={t === test ? 'page' : undefined}>{BOARDS[t].name}</a>)}</nav>
+    <nav class="tabs small" aria-label="Device type">{APP_FORM_FACTORS.map(f => <a href={href(test, f)} aria-current={f === form ? 'page' : undefined}>{FORM_NAMES[f]}</a>)}</nav>
+    <p class="lead">{about} Median score for each model. Runs on a charger don’t count.</p>
+
+    {!rows && <p class="empty">The leaderboard is unavailable right now. Try again in a minute.</p>}
+    {rows?.length === 0 && <p class="empty">No {FORM_NAMES[form].toLowerCase()} here yet. Run {BOARDS[test].name} in the app and yours could be first.</p>}
+    {!!rows?.length && (
+      <ol>
+        {rows.map((r, i) => (
+          <li>
+            <span class="rank mono">{i + 1}</span>
+            <div class="who"><strong>{r.device_label}</strong><span>{[r.chip, `${r.runs} ${Number(r.runs) === 1 ? 'run' : 'runs'}`].filter(Boolean).join(' · ')}</span></div>
+            <strong class="score mono">{fmt(r[mainKey])}</strong>
+            <progress max={top} value={Number(r[mainKey] ?? 0)} aria-hidden="true"></progress>
+            <dl>{rest.map(([key, label]) => <div><dt>{label}</dt><dd class="mono">{fmt(r[key])}</dd></div>)}</dl>
+          </li>
+        ))}
+      </ol>
+    )}
+    <p class="add"><a class="btn" href={PLAY_STORE} rel="noopener">Add your phone</a><span>Scores post from the app, without your name.</span></p>
+  </section>
+</LabsSite>
+
+<style>
+.board{padding-top:clamp(28px,5vw,56px);display:grid;gap:18px;justify-items:start}
+.board h1{font-size:clamp(2.4rem,6vw,4rem);margin-bottom:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 24px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);font-size:1.25rem;font-weight:500;letter-spacing:-.02em;text-decoration:none;border-bottom:2px solid transparent}
+.tabs a:hover{color:var(--text)}
+.tabs a[aria-current]{color:var(--text);border-color:var(--blue)}
+.small{margin-top:-10px}
+.small a{font-size:1rem;letter-spacing:0;font-weight:400}
+.empty{width:100%;padding-block:48px;border-block:1px solid var(--line);color:var(--soft)}
+ol{list-style:none;padding:0;width:100%;margin-top:10px}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding-block:22px;border-top:1px solid var(--line)}
+li:last-child{border-bottom:1px solid var(--line)}
+.rank{color:var(--link);align-self:start;padding-top:3px}
+.who{display:grid;min-width:0}
+.who strong{font-size:1.1875rem;font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
+.who span{color:var(--soft);font-size:.875rem;overflow-wrap:anywhere}
+.score{font-size:1.75rem;letter-spacing:-.04em}
+progress{grid-column:2/-1;appearance:none;width:100%;height:3px;border:0;margin-block:10px 8px;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--blue)}
+progress::-moz-progress-bar{background:var(--blue)}
+li dl{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 28px}
+li dl div{display:flex;gap:8px;align-items:baseline;font-size:.875rem}
+li dt{color:var(--soft)}
+.add{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:22px;color:var(--soft)}
+@media(max-width:480px){li{grid-template-columns:26px minmax(0,1fr) auto}}
+</style>

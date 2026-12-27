@@ -1,0 +1,129 @@
+---
+import LabsSite from '../../layouts/LabsSite.astro';
+import { PFLABS_HOST, PFLABS_ROOT, PLAY_STORE } from '../../lib/labs/site';
+export const prerender = false;
+const base = Astro.url.hostname === PFLABS_HOST ? '' : PFLABS_ROOT;
+const tests: [string, [string, string][]][] = [
+  ['Camera', [
+    ['Camera score', 'Speed and video in one number, in about a minute.'],
+    ['Camera speed', 'Start-up, focus, shutter lag and time between shots.'],
+    ['Video', 'The frame rate your phone really records, and every frame it drops.'],
+    ['Sharpness and noise', 'The finest detail your camera resolves, measured with our free chart.'],
+    ['Camera X-ray', 'What your camera app changes, compared with a clean shot of the same scene.'],
+  ]],
+  ['Speed', [
+    ['PF Bench', 'Single-core, multi-core, graphics, memory and storage, then real work like photos, maps and documents.'],
+    ['PF Volume', 'A 3D scene with soft shadows and reflections. Scored in 60 seconds, or pushed for 20 minutes.'],
+  ]],
+  ['Heat and battery', [
+    ['Throttling test', 'How much speed is left after 3, 10 or 20 minutes of full load, and how fast it comes back.'],
+    ['Flight Recorder', 'Clock speeds, temperature and battery, logged every second of a test.'],
+    ['Battery and charging', 'Live watts, voltage and temperature.'],
+  ]],
+  ['Your phone', [
+    ['Device Passport', 'A dated check of software, battery, storage, cameras and sensors, for before you buy or sell.'],
+    ['Display Lab', 'Real refresh rate, grayscale steps, colour ramps and uniformity.'],
+    ['Inspector', 'Chip, cores, cameras, sensors and what your phone reports about itself.'],
+  ]],
+];
+---
+<LabsSite title="PF Labs: test what your phone really does" description="PF Labs measures your phone's camera, speed and heat, then shows how it compares with other phones. Free for Android, with no ads.">
+  <section class="hero wrap">
+    <div class="say">
+      <h1>How good is your camera, really?</h1>
+      <p class="lead">PF Labs measures your phone’s camera, speed and heat, then shows how it compares with other phones. Free to download, no ads, no account needed.</p>
+      <div class="go">
+        <a class="btn" href={PLAY_STORE} rel="noopener">Get it on Google Play</a>
+        <a class="quiet" href={base + '/leaderboard'}>See the leaderboard</a>
+      </div>
+    </div>
+    <div class="phone"><img src="/assets/pflabs/home.webp" width="720" height="1600" alt="PF Labs home screen on a Samsung Galaxy A06, showing a camera score of 699" fetchpriority="high" /></div>
+  </section>
+
+  <section class="proof wrap" aria-labelledby="proof">
+    <h2 id="proof">Set to 30 frames a second. We counted.</h2>
+    <dl>
+      <div><dt>What the phone was set to record</dt><dd class="mono">30<small> fps</small></dd></div>
+      <div class="real"><dt>What it really recorded</dt><dd class="mono">22.9<small> fps</small></dd></div>
+    </dl>
+    <p class="lead">That’s one run on our own Samsung Galaxy A06. Spec sheets list what a camera can be set to. PF Labs records a clip, checks every frame, and tells you what you got.</p>
+  </section>
+
+  <section class="tests wrap" id="tests" aria-labelledby="tests-title">
+    <h2 id="tests-title">Every test in the app</h2>
+    {tests.map(([group, items]) => (
+      <div class="group">
+        <h3>{group}</h3>
+        <dl>{items.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}</dl>
+      </div>
+    ))}
+  </section>
+
+  <section class="checked wrap" aria-labelledby="checked">
+    <div>
+      <h2 id="checked">Scores you can trust</h2>
+      <p class="lead">A leaderboard is only useful if the numbers are real, so a score has to earn its place.</p>
+      <ul>
+        <li><strong>It came from a real phone.</strong> Google Play confirms each result was sent by the genuine app on a genuine phone.</li>
+        <li><strong>It wasn’t helped.</strong> Runs on a charger don’t count, and an unsteady run is marked as one.</li>
+        <li><strong>One lucky run can’t win.</strong> Each model shows its median score, not its best.</li>
+      </ul>
+    </div>
+    <div class="phone short"><img src="/assets/pflabs/camera-score.webp" width="720" height="1600" loading="lazy" alt="Camera score breakdown: start-up 651 ms, focus 921 ms, real frame rate 22.9 fps" /></div>
+  </section>
+
+  <section class="download wrap" id="download" aria-labelledby="download-title">
+    <h2 id="download-title">Get PF Labs</h2>
+    <ul>
+      <li><div><h3>Android</h3><p>Phones, foldables and tablets.</p></div><a class="btn" href={PLAY_STORE} rel="noopener">Google Play</a></li>
+      <li><div><h3>Windows</h3><p>PF Bench, PF Volume, heat, display and more, built for PCs.</p></div><span>Coming to the Microsoft Store</span></li>
+      <li><div><h3>iPhone</h3><p>With its own design.</p></div><span>Planned</span></li>
+    </ul>
+  </section>
+</LabsSite>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(32px,6vw,88px);align-items:center;padding-block:clamp(28px,5vw,64px) 0}
+.say{display:grid;gap:26px}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;margin-top:6px}
+.phone{justify-self:end;width:min(100%,340px);padding:7px;border-radius:44px;background:#1d1d20;overflow:hidden}
+.phone img{border-radius:37px;width:100%}
+.proof{display:grid;gap:36px;margin-top:clamp(88px,13vw,176px)}
+.proof h2{max-width:13em}
+.proof dl{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line)}
+.proof dl div{display:grid;align-content:space-between;gap:20px;padding:26px 0}
+.proof dl div+div{border-left:1px solid var(--line);padding-left:clamp(18px,4vw,48px)}
+.proof dt{color:var(--soft)}
+.proof dd{font-size:clamp(3.2rem,12vw,8.5rem);line-height:.9;letter-spacing:-.07em;color:#6d6d74}
+.proof small{font-size:max(.2em,1rem);letter-spacing:0}
+.proof .real dd{color:var(--blue)}
+.tests{margin-top:clamp(88px,13vw,176px)}
+.tests h2{margin-bottom:clamp(28px,5vw,56px)}
+.group{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,1fr);gap:8px 32px;padding-block:26px;border-top:1px solid var(--line)}
+.group h3{color:var(--soft);font-weight:400}
+.group dl{display:grid;gap:18px}
+.group dl div{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);gap:2px 24px}
+.group dt{font-weight:500}
+.group dd{color:var(--soft);text-wrap:pretty}
+.checked{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,8vw,120px);align-items:center;margin-top:clamp(88px,13vw,176px)}
+.checked>div:first-child{display:grid;gap:22px}
+.checked ul{list-style:none;padding:0;display:grid;gap:18px;margin-top:10px;max-width:36em}
+.checked li{color:var(--soft)}
+.checked strong{display:block;color:var(--text);font-weight:500}
+.short{width:320px;height:560px;border-radius:44px 44px 0 0;padding-bottom:0}
+.download{margin-top:clamp(88px,13vw,176px)}
+.download ul{list-style:none;padding:0;margin-top:32px}
+.download li{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:104px;padding-block:20px;border-top:1px solid var(--line)}
+.download h3{font-size:1.375rem;letter-spacing:-.02em}
+.download :is(p,span){color:var(--soft)}
+.download span{text-align:right}
+@media(max-width:820px){
+  .hero,.checked{grid-template-columns:minmax(0,1fr)}
+  .phone{justify-self:center;width:min(78vw,320px)}
+  .hero .phone{height:min(120vw,520px);border-radius:44px 44px 0 0;padding-bottom:0}
+  .short{height:min(130vw,520px)}
+  .group,.group dl div{grid-template-columns:minmax(0,1fr)}
+  .group h3{margin-bottom:10px}
+}
+@media(max-width:420px){.download li{flex-wrap:wrap}.download span{text-align:left}}
+</style>

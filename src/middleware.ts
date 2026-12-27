@@ -3,9 +3,34 @@ import { pageCache } from './lib/page-cache';
 import { defineMiddleware } from 'astro:middleware';
 import { serverClient, settings } from './lib/supabase';
 import { validOrigin,corsHeaders } from './lib/security';
+import { PFLABS_HOST, PFLABS_ROOT, pflabsRoute } from './lib/labs/site';
+
+function pflabsHeaders(response: Response) {
+  const csp = response.headers.get('Content-Security-Policy');
+  response.headers.set('Content-Security-Policy', [csp, "frame-ancestors 'none'; object-src 'none'"].filter(Boolean).join('; '));
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Referrer-Policy', 'strict-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if (!response.headers.has('cache-control')) response.headers.set('Cache-Control', response.status === 200 ? 'public, max-age=60' : 'no-store');
+  return response;
+}
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const path = context.url.pathname;
+  // pflabs.phonefuturist.com: public product pages only. No accounts, cookies or ads there.
+  if (context.url.hostname === PFLABS_HOST && !path.startsWith('/_')) {
+    context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
+    if (!['GET', 'HEAD'].includes(context.request.method)) return new Response('Not found.', { status: 404 });
+    const to = pflabsRoute(path);
+    if ('redirect' in to) return context.redirect(to.redirect + context.url.search, 302);
+    return pflabsHeaders(await next(to.page + context.url.search));
+  }
+  if (path === PFLABS_ROOT || path.startsWith(PFLABS_ROOT + '/')) {
+    context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
+    return pflabsHeaders(await next());
+  }
   const protectedPage = path === '/account' || path.startsWith('/account/') || path === '/studio' || path.startsWith('/studio/');
   // The legacy /simulate page is only a public redirect to the simulator.
   // Keep actual lab API endpoints behind their existing access checks.
