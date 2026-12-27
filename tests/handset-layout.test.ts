@@ -64,6 +64,25 @@ describe.each([true, false])('flagship layout (high detail = %s)', high => {
     expect(bounds('vapor chamber').max.y).toBeLessThan(bounds('carrier').min.y);
   });
 
+  it('restores hidden internals and reverses both instanced screw slots', () => {
+    const slots = part('fasteners').children[1] as InstancedMesh;
+    expect(slots.isInstancedMesh).toBe(true);
+    expect(slots.count).toBe(2);
+    update(.78);
+    const turning = slots.instanceMatrix.array.slice();
+    update(.95);
+    expect(slots.instanceMatrix.array).not.toEqual(turning);
+    if (!high) expect(part('board').visible).toBe(false);
+    update(.78);
+    expect(slots.instanceMatrix.array).toEqual(turning);
+    update(.60);
+    for (const name of ['board', 'battery', 'optics', 'bracket', 'spreader']) {
+      expect(part(name).visible, name).toBe(true);
+    }
+    expect(part('fasteners').visible).toBe(false);
+    update(1);
+  });
+
   it('reverses moving assemblies and cleans up all instance buffers', () => {
     const sample = () => {
       const matrices: number[][] = [];

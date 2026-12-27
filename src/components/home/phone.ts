@@ -26,13 +26,16 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   const keys = [group('power and volume'), group('action')], seal = group('adhesive');
   const rails = [group('left rail'), group('right rail')], selfie = group('UDC'), panel = group('OLED', front);
   const screws = group('fasteners');
-  const finish = (color: number, metalness = .2, roughness = .4) =>
-    new THREE.MeshStandardMaterial({ color, metalness: high ? metalness : metalness * .65, roughness });
+  // Economy tiers use Three's analytic view-normal shading. Every solid
+  // finish can use the same cheap shader without a reflection texture.
+  const finish = (color: number, metalness = .2, roughness = .4) => high
+    ? new THREE.MeshStandardMaterial({ color, metalness, roughness })
+    : new THREE.MeshMatcapMaterial({ color });
   const silver = finish(0xd6dce4, .7, .28);
   const satin = finish(0xe1e4e8, .36, .42);
   const alloy = finish(0xc1c7d2, .78, .26);
-  function polish(material: THREE.MeshStandardMaterial, relief: number) {
-    if (grain) {
+  function polish(material: ReturnType<typeof finish>, relief: number) {
+    if (grain && material instanceof THREE.MeshStandardMaterial) {
       material.normalMap = material.roughnessMap = material.metalnessMap = grain;
       material.normalScale.set(relief, relief);
       material.roughness = Math.min(1, material.roughness * 1.85);
@@ -45,9 +48,9 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   const copper = finish(0xe69754, .78, .32);
   const graphite = finish(0x202532), gasket = finish(0x080b11);
   const ceramic = finish(0x164437), gold = finish(0xffc579, .8, .25);
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: 0x050914, roughness: .15, metalness: .3, clearcoat: high ? .85 : 0,
-  });
+  const glass = high
+    ? new THREE.MeshPhysicalMaterial({ color: 0x050914, roughness: .15, metalness: .3, clearcoat: .85 })
+    : finish(0x101931);
 
   polish(copper, .34);
   polish(gold, .24);
@@ -55,21 +58,44 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   polish(graphite, .48);
   polish(glass, .035);
 
-  // Batch repeated small components per moving part, so arrays of passives,
-  // pads and flex traces cost one draw per finish rather than one per device.
+  // Batch passives, traces and lens elements by their moving parent. Mobile
+  // can share a single finish across colours, except for animated highlights.
   const turn = new THREE.Object3D();
-  const batches = new Map<THREE.Group, Map<THREE.Material, THREE.Matrix4[]>>();
+  const socket = finish(0xddae67, .75, .22);
+  const trim = finish(0xcdd2d9, .8, .22);
+  const paint = high ? null : new THREE.MeshMatcapMaterial();
+  const cube = new THREE.BoxGeometry();
+  const cylinder = new THREE.CylinderGeometry(1, 1, 1, high ? 48 : 20);
+  type Instance = { matrix: THREE.Matrix4; color?: THREE.Color };
+  type Batch = Map<THREE.Material, Instance[]>;
+  const boxes = new Map<THREE.Group, Batch>();
+  function collect(batch: Batch, material: THREE.Material, matrix: THREE.Matrix4) {
+    const tinted = paint && material instanceof THREE.MeshMatcapMaterial && material !== socket && material !== trim;
+    const shared = tinted ? paint : material;
+    const instances = batch.get(shared) ?? [];
+    instances.push({ matrix, color: tinted ? material.color : undefined });
+    batch.set(shared, instances);
+  }
+  function flush(parent: THREE.Group, shape: THREE.BufferGeometry, batch: Batch) {
+    for (const [material, instances] of batch) {
+      const parts = new THREE.InstancedMesh(shape, material, instances.length);
+      instances.forEach(({ matrix, color }, i) => {
+        parts.setMatrixAt(i, matrix);
+        if (color) parts.setColorAt(i, color);
+      });
+      parent.add(parts);
+    }
+  }
   function box(parent: THREE.Group, material: THREE.Material, w: number, h: number, d: number,
     x: number, y: number, z: number) {
-    const batch = batches.get(parent) ?? new Map<THREE.Material, THREE.Matrix4[]>();
-    const transforms = batch.get(material) ?? [];
-    transforms.push(new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
-    batch.set(material, transforms);
-    batches.set(parent, batch);
+    const batch: Batch = boxes.get(parent) ?? new Map();
+    collect(batch, material, new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+    boxes.set(parent, batch);
   }
   function disc(parent: THREE.Group, material: THREE.Material, radius: number, height: number,
     x: number, y: number, z: number) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, high ? 48 : 20), material);
+    const mesh = new THREE.Mesh(cylinder, material);
+    mesh.scale.set(radius, height, radius);
     mesh.position.set(x, y, z);
     parent.add(mesh);
     return mesh;
@@ -96,7 +122,7 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     // sides on the main bore would cut into the lens rim on economy tiers.
     const geometry = new THREE.ExtrudeGeometry(path, {
       depth: depth - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel,
-      bevelSegments: high ? 3 : 1, curveSegments: high || path.holes.length ? 10 : 5,
+      bevelSegments: high ? 3 : 1, curveSegments: high || parent === back ? 10 : 4,
     });
     geometry.translate(0, 0, bevel - depth / 2);
     const mesh = new THREE.Mesh(geometry, material);
@@ -108,7 +134,7 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   }
   function plate(parent: THREE.Group, material: THREE.Material, w: number, h: number, depth: number,
     radius: number, x: number, y: number, z: number, udc = false) {
-    const bevel = Math.min(.2, depth * .22);
+    const bevel = high || parent === back || parent === front ? Math.min(.2, depth * .22) : 0;
     const path = outline(w - 2 * bevel, h - 2 * bevel, radius - bevel);
     if (udc) bore(path, 0, 70, 2.7 + bevel);
     if (parent === back) {
@@ -137,7 +163,6 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
       uv.setXY(i, (position.getX(i) + 12) / 44, (position.getY(i) - 30.5) / 41.5);
     }
   }
-  const socket = finish(0xddae67, .75, .22);
   box(pcb, socket, 15.6, .24, 15.6, soc.x, 3.14, soc.z);
   box(spreader, gasket, 12, .32, 12, soc.x, 4.58, soc.z);
   plate(spreader, copper, 16, 17, .2, 1, soc.x, 4.84, soc.z);
@@ -152,13 +177,15 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     box(shields, alloy, w, .24, d, x, 4.65, z);
     for (const side of [-1,1]) box(shields, silver, .18, 1.48, d, x + side*(w/2-.09), 3.79, z);
   }
-  if (high) {
-    for (let i = 0; i < 32; i++) {
+  // Leave a sparse set of passives and traces on the mobile board.
+  {
+    const stride = high ? 1 : 4;
+    for (let i = 0; i < 32; i += stride) {
       const z = -69 + .52*i;
       box(pcb, i%3 ? alloy : graphite, 1.05, .45, .33, 8.75, 3.32, z);
       box(pcb, copper, 2.2, .04, .115, 8.9, 3.04, z);
     }
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 12; i += stride) {
       box(pcb, copper, 17, .04, .1, 13.7, 3.04, -53.8 + i*.2);
       box(pcb, gold, .46, .26, .64, 17.9+i*.65, 3.21, -34);
     }
@@ -174,8 +201,8 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   box(tab, gold, 6, .42, 2.4, -5, 5.84, -33);
   box(tab, copper, 5.4, .14, 5.8, -5, 6.12, -30.9);
   disc(coil, graphite, 25.5, .26, 0, 6.49, 11).name = 'ferrite';
-  const count = high ? 17 : 9;
-  const winding = new THREE.InstancedMesh(new THREE.TorusGeometry(1, .011, 5, high ? 80 : 40), copper, count);
+  const count = high ? 17 : 7;
+  const winding = new THREE.InstancedMesh(new THREE.TorusGeometry(1, .011, high ? 5 : 3, high ? 80 : 32), copper, count);
   turn.rotation.x = -Math.PI / 2;
   turn.position.set(0, 6.94, 11);
   for (let i = 0; i < count; i++) {
@@ -218,7 +245,7 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
 
   function ring(parent: THREE.Group, material: THREE.Material, r: number, tube: number,
     x: number, y: number, z: number) {
-    const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, tube, high ? 8 : 5, high ? 80 : 32), material);
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, tube, high ? 8 : 4, high ? 80 : 28), material);
     mesh.rotation.x = Math.PI / 2;
     mesh.position.set(x, y, z);
     parent.add(mesh);
@@ -263,9 +290,9 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   }
   barrel.add(iris);
   const element = new THREE.Mesh(new THREE.SphereGeometry(3.55, high ? 64 : 24, high ? 24 : 12),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x101e43, metalness: .55, roughness: .12, clearcoat: high ? .9 : 0, iridescence: high ? .26 : 0,
-    }));
+    high ? new THREE.MeshPhysicalMaterial({
+      color: 0x101e43, metalness: .55, roughness: .12, clearcoat: .9, iridescence: .26,
+    }) : finish(0x192e62));
   element.scale.y = .38;
   barrel.add(element);
 
@@ -277,10 +304,11 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
 
   // Keep the OLED's active area separate from its bezel and laminate.
   plate(front, gasket, 72.18, 152.36, .43, 8.55, 0, .315, 0);
-  const screen = new THREE.MeshPhysicalMaterial({
-    color: 0x080d19, metalness: .24, roughness: .26, clearcoat: high ? .45 : 0, emissive: 0x092352,
-  });
-  polish(screen, .025);
+  const screen = high ? new THREE.MeshPhysicalMaterial({
+    color: 0x080d19, metalness: .24, roughness: .26, clearcoat: .45, emissive: 0x092352,
+  }) : new THREE.MeshBasicMaterial({ color: 0x080d19, toneMapped: false });
+  if (screen instanceof THREE.MeshPhysicalMaterial) polish(screen, .025);
+  const asleep = screen.color.clone(), awake = new THREE.Color(0x071945);
   plate(panel, screen, screenWidth, screenWidth*19.5/9, .1, 7.2, 0, .05, 0);
   plate(front, copper, 68.8, 148.8, .14, 7, 0, .60, 0, true);
   plate(front, graphite, 68.8, 148.8, .28, 7, 0, .81, 0, true);
@@ -349,40 +377,67 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   box(port, gasket, 8.88, 2.9, .1, 0, 4.6, 74.77);
   box(port, gold, 6.1, .57, 1.7, 0, 4.6, 75.7);
   box(port, graphite, 13.6, 1.55, 2.6, -17.5, 4.4, 75.67);
-  const pins = [-8,8].map(x => {
-    const pin = group('screw', screws);
-    pin.position.set(x, 4.6, end-.28);
-    disc(pin, silver, .71, .46, 0,0,0).rotation.x = Math.PI/2;
-    box(pin, graphite, .84, .15, .04, 0,0,.25);
-    return pin;
-  });
+  // Both fasteners share the flight and tightening angle. Spin each slot
+  // about its own axis without issuing a separate draw per screw.
+  const heads = new THREE.InstancedMesh(cylinder, silver, 2);
+  const slots = new THREE.InstancedMesh(new THREE.BoxGeometry(.84, .15, .04), graphite, 2);
+  heads.frustumCulled = slots.frustumCulled = false;
+  screws.add(heads, slots);
+  let lastTightening = -1;
+  function tighten(arrival: number) {
+    if (arrival === lastTightening) return;
+    lastTightening = arrival;
+    screws.visible = arrival > 0;
+    if (!screws.visible) return;
+    screws.position.set(0, 4.6, end - .28 + 2.4 * Math.max(0, 1 - arrival)/mm);
+    const scale = ramp(arrival, 0, .24);
+    for (let i = 0; i < 2; i++) {
+      turn.position.set(i ? 8 : -8, 0, 0);
+      turn.rotation.set(Math.PI/2, 0, 0);
+      turn.scale.set(.71, .46, .71).multiplyScalar(scale);
+      turn.updateMatrix();
+      heads.setMatrixAt(i, turn.matrix);
+      turn.position.z = .25 * scale;
+      turn.rotation.set(0, 0, arrival * Math.PI * 3.5);
+      turn.scale.setScalar(scale);
+      turn.updateMatrix();
+      slots.setMatrixAt(i, turn.matrix);
+    }
+    heads.instanceMatrix.needsUpdate = slots.instanceMatrix.needsUpdate = true;
+  }
 
   // Only these narrow seams catch the studio light as the case closes.
-  const trim = finish(0xcdd2d9, .8, .22);
   for (const [i, side] of [-1, 1].entries()) {
     box(rails[i], trim, .42, .16, 110, side*(half-.25), 7.36, -1);
   }
 
-  const cube = new THREE.BoxGeometry();
-  for (const [parent, batch] of batches) {
-    for (const [finish, transforms] of batch) {
-      const parts = new THREE.InstancedMesh(cube, finish, transforms.length);
-      transforms.forEach((transform,i) => parts.setMatrixAt(i, transform));
-      parent.add(parts);
+  for (const [parent, batch] of boxes) flush(parent, cube, batch);
+  boxes.clear();
+  if (!high) {
+    // Collect after the prism and switch actuators have been rotated.
+    for (const parent of [lenses, covers, folded, switches, ...rails]) {
+      const batch: Batch = new Map();
+      for (const child of [...parent.children]) {
+        if (!(child instanceof THREE.Mesh) || child.geometry !== cylinder) continue;
+        child.updateMatrix();
+        collect(batch, child.material, child.matrix);
+        parent.remove(child);
+      }
+      flush(parent, cylinder, batch);
     }
   }
-  batches.clear();
 
   // Plated edge contacts in one draw.
-  const pads = new THREE.InstancedMesh(new THREE.BoxGeometry(.55, .08, .74), gold, 72);
+  const pads = new THREE.InstancedMesh(new THREE.BoxGeometry(.55, .08, .74), gold, high ? 72 : 36);
   // Deterministic spiral trajectories. The contacts are independent in flight
   // but still share one geometry and one instance buffer in both directions.
   const contact = new THREE.Object3D();
   pads.frustumCulled = false;
   const paths = Array.from({ length: pads.count }, (_, i) => {
     const angle = 2.4 * i;
+    const index = high ? i : 2*i;
     return {
-      x: 6.5 + i % 24, z: [-71.1, -52, -31.2][Math.floor(i / 24)],
+      x: 6.5 + index % 24, z: [-71.1, -52, -31.2][Math.floor(index / 24)],
       dx: Math.cos(angle) * 9, dz: Math.sin(angle) * 9, height: 1 + i % 5,
       delay: (i * 17 % 23) / 50,
     };
@@ -428,11 +483,14 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     layer.position.set(dx * t/mm, (y + dy * t)/mm, dz * t/mm);
     layer.rotation.set(.07 * dz * t, .1 * dx * t, .06 * dy * t);
   }
+  const enclosed = [pcb, cell, cooling, spreader, tab, coil, sensor, folded, speaker, haptic, flex, switches];
   return {
     body, focus,
     assemble(p: Pose) {
       const lift = 1 - p.close;
-      trim.roughness = .3 - .17 * Math.sin(Math.PI * (p.cover || Math.min(1, p.frame)));
+      const highlight = Math.sin(Math.PI * (p.cover || Math.min(1, p.frame)));
+      if (trim instanceof THREE.MeshStandardMaterial) trim.roughness = .3 - .17 * highlight;
+      else trim.color.setScalar(.68 + .32 * highlight);
       const boardLift = .46 * lift;
       // Keep the internals registered once seated. Lift the camera separately
       // until the OIS stack closes and the lens glass is in place.
@@ -475,12 +533,11 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
       back.visible = p.cover > 0;
       back.position.set(0, 5.4 * Math.max(0, 1 - p.cover)/mm, -10 * slide/mm);
       back.rotation.x = -.5 * slide;
-      screws.visible = p.screws > 0;
-      pins.forEach(pin => {
-        pin.position.z = end - .28 + 2.4 * Math.max(0, 1 - p.screws)/mm;
-        pin.rotation.z = p.screws * Math.PI * 3.5;
-        pin.scale.setScalar(ramp(p.screws, 0, .24));
-      });
+      // Recomputed by part() above on every scrub, including reverse.
+      if (!high && p.cover >= 1) {
+        for (const layer of enclosed) layer.visible = false;
+      }
+      tighten(p.screws);
       flyContacts(p.contacts);
       barrel.visible = p.optics > 0;
       barrel.scale.setScalar(ramp(p.optics, 0, .2));
@@ -489,7 +546,8 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
       iris.rotation.y = 1.4 * p.optics;
       element.position.y = .52 * p.optics/mm;
       ink.opacity = p.power;
-      screen.emissiveIntensity = .86 * p.power;
+      if (screen instanceof THREE.MeshBasicMaterial) screen.color.lerpColors(asleep, awake, p.power);
+      else screen.emissiveIntensity = .86 * p.power;
     },
     dispose() {
       ceramic.map?.dispose();

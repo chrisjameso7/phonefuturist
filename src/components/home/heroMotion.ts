@@ -1,5 +1,5 @@
 import { progress, ramp, stops } from './choreography';
-import { deadline, heroProfile, heroQuality, resolutionController } from './quality';
+import { deadline, heroProfile, heroQuality, resolutionController, scrollFrameGuard } from './quality';
 
 type Chip = ReturnType<typeof import('./chipScene').createChip>;
 
@@ -10,7 +10,7 @@ async function artwork(src: string) {
   return image;
 }
 
-function observeChip(host: HTMLElement) {
+function observeChip(host: HTMLElement, mobile: boolean) {
   const home = host.closest<HTMLElement>('.nr-home')!;
   const hero = home.querySelector<HTMLElement>('.home-hero')!;
   const poster = hero.querySelector('img')!;
@@ -30,6 +30,11 @@ function observeChip(host: HTMLElement) {
   let next = 0;
   let resolutionScale = 1;
   let consecutive = false;
+  let limited = false;
+  let position = 0;
+  let lastScroll = 0;
+  let lastSignal = 0;
+  const overBudget = scrollFrameGuard();
   const resolution = resolutionController();
   const canvas = document.createElement('canvas');
 
@@ -43,7 +48,7 @@ function observeChip(host: HTMLElement) {
     const boardY = center(assembly), endY = center(finish);
     const anchors = stops(hero.offsetHeight, boardY - middle, endY - middle,
       document.documentElement.scrollHeight - document.documentElement.clientHeight, assembly.clientHeight);
-    chip!.resize(w, h, resolutionScale);
+    chip!.resize(w, h, resolutionScale, limited);
     return { w, h, middle, endY, anchors, assemblyHeight: assembly.clientHeight, slot: finish.clientHeight,
       x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
   }
@@ -62,21 +67,37 @@ function observeChip(host: HTMLElement) {
       // Reveal the scroll space and measure it in the same frame as the
       // first render. Failed starts and context loss leave only the hero.
       if (!canvas.isConnected) home.classList.add('signature-live');
-      if (interval < 20 && last && !needsResize) {
+      const scroll = scrollY;
+      const dt = last ? now - last : 0;
+      if (mobile && !limited && (consecutive || dt < 100) && scroll !== lastScroll && overBudget(dt)) {
+        // Downgrade in place, keeping the same meshes, poses and scroll anchors.
+        limited = true;
+        interval = 1000 / heroProfile('mobileLite').fps;
+        next = now + interval;
+        home.classList.add('signature-limited');
+        signals?.removeAttribute('stroke-dashoffset');
+        if (!needsResize) chip.resize(layout.w, layout.h, 1, true);
+      }
+      lastScroll = scroll;
+      if (!mobile && interval < 20 && last && !needsResize) {
         const adjusted = resolution(consecutive || now - last < 80 ? now - last : 0);
         if (adjusted !== resolutionScale) {
           resolutionScale = adjusted;
           chip.resize(layout.w, layout.h, resolutionScale);
         }
       }
-      consecutive = false;
       if (needsResize) {
         layout = measure();
         needsResize = false;
       }
       const { w, h, middle, endY, anchors, assemblyHeight, slot, x, y, scale } = layout;
-      const scroll = scrollY;
-      const p = progress(scroll, anchors);
+      // Smooth small touch deltas, but track the hero exactly and snap to
+      // restored scroll positions. Always render the final pose before sleeping.
+      const gap = scroll - position;
+      const smooth = mobile && dt > 0 && scroll > anchors.escape && Math.abs(gap) < h / 2;
+      position = smooth ? scroll - gap * Math.exp(-Math.min(dt, 100) / 28) : scroll;
+      if (Math.abs(position - scroll) < .2) position = scroll;
+      const p = progress(position, anchors);
       const release = ramp(p, .12, .28);
       const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
       // Gently follow the openings in the feed as they pass the reading area.
@@ -103,13 +124,17 @@ function observeChip(host: HTMLElement) {
       chip.render(seconds, p, safeX, mix(y - scroll, targetY, travel), unit);
       if (!canvas.isConnected) host.append(canvas);
       // After release only changes to scroll, geometry or lighting need frames.
-      if (p >= .28) assembly.style.setProperty('--pulse', String(-Math.round(840 * p)));
-      if (p < .28) {
-        consecutive = true;
-        traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
-        signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
-        invalidate();
+      if (!limited && (!mobile || now - lastSignal >= 1000 / 24)) {
+        lastSignal = now;
+        if (p < .28) {
+          if (!mobile) traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
+          signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
+        } else if (p >= .32 && p <= .8) {
+          assembly.style.setProperty('--pulse', String(-Math.round(840 * p)));
+        }
       }
+      consecutive = p < .28 || position !== scroll;
+      if (consecutive) invalidate();
     } catch {
       dispose();
     }
@@ -134,12 +159,11 @@ function observeChip(host: HTMLElement) {
     try {
       const device = navigator as Navigator & { deviceMemory?: number };
       const cores = device.hardwareConcurrency || 4;
-      const touch = matchMedia('(pointer: coarse)').matches;
       // Skip context allocation on constrained CPUs and memory budgets.
-      const best = heroQuality(cores, device.deviceMemory, Infinity, touch);
+      const best = heroQuality(cores, device.deviceMemory, Infinity, mobile);
       if (best === 'low') return dispose();
       gl = canvas.getContext('webgl2', {
-        alpha: true, antialias: best !== 'lite',
+        alpha: true, antialias: !mobile && best !== 'lite',
         powerPreference: best === 'high' ? 'high-performance' : 'low-power',
       });
       if (!gl) return dispose();
@@ -151,13 +175,15 @@ function observeChip(host: HTMLElement) {
         return;
       }
       const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      const tier = heroQuality(cores, device.deviceMemory, textureLimit, touch, !!gl.getExtension('EXT_color_buffer_float'), frameMs);
+      const floatTargets = !mobile && !!gl.getExtension('EXT_color_buffer_float');
+      const tier = heroQuality(cores, device.deviceMemory, textureLimit, mobile, floatTargets, frameMs);
       if (tier === 'low') return dispose();
-      const [{ createChip }, mark, maps] = await Promise.all([
+      const profile = heroProfile(tier);
+      const [{ createChip }, mark, die, maps] = await Promise.all([
         import('./chipScene'), artwork('/assets/phonefuturist-mark.svg'),
-        tier === 'high' ? Promise.all([artwork('/assets/signature-die.webp'), artwork('/assets/signature-satin.webp'),
-          artwork('/assets/signature-board.webp')])
-          .then(([die, satin, board]) => ({ die, satin, board })) : undefined,
+        artwork(profile.textureSize === 512 ? '/assets/signature-die-small.webp' : '/assets/signature-die.webp'),
+        tier === 'high' ? Promise.all([artwork('/assets/signature-satin.webp'), artwork('/assets/signature-board.webp')])
+          .then(([satin, board]) => ({ satin, board })) : undefined,
       ]);
       if (disposed) return;
       if (document.hidden) {
@@ -165,8 +191,11 @@ function observeChip(host: HTMLElement) {
         loading = false;
         return;
       }
-      interval = 1000 / heroProfile(tier).fps;
-      chip = createChip(gl, tier, mark, maps, touch);
+      interval = 1000 / profile.fps;
+      limited = tier === 'mobileLite';
+      chip = createChip(gl, tier, mark, die, maps);
+      home.classList.toggle('signature-mobile', mobile);
+      home.classList.toggle('signature-limited', limited);
       home.classList.toggle('signature-economy', tier !== 'high');
       sync();
     } catch {
@@ -191,7 +220,8 @@ function observeChip(host: HTMLElement) {
   const resize = new ResizeObserver(remeasure);
   for (const box of [host, hero, home, poster, document.body]) resize.observe(box);
   window.addEventListener('scroll', invalidate, { passive: true });
-  window.addEventListener('resize', remeasure, { passive: true });
+  // ResizeObserver follows the stable 100lvh stage, not address-bar scroll events.
+  if (!mobile) window.addEventListener('resize', remeasure, { passive: true });
   window.addEventListener('pf:theme-change', invalidate);
   canvas.addEventListener('webglcontextlost', dispose);
   document.addEventListener('visibilitychange', sync);
@@ -202,7 +232,7 @@ function observeChip(host: HTMLElement) {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
-    home.classList.remove('signature-live', 'signature-economy');
+    home.classList.remove('signature-live', 'signature-economy', 'signature-mobile', 'signature-limited');
     assembly.style.removeProperty('--pulse');
     window.removeEventListener('scroll', invalidate);
     window.removeEventListener('resize', remeasure);
@@ -222,9 +252,13 @@ function observeChip(host: HTMLElement) {
 }
 
 export function mount(host: HTMLElement) {
-  const device = navigator as Navigator & { connection?: { saveData?: boolean } };
+  const device = navigator as Navigator & { connection?: { saveData?: boolean }; userAgentData?: { mobile?: boolean } };
   if (device.connection?.saveData || !window.ResizeObserver) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // A tablet may report a fine primary pointer with a mouse attached.
+  const constrained = matchMedia('(any-pointer: coarse), (pointer: coarse), (width < 1024px)');
+  const handheld = navigator.maxTouchPoints > 0 || device.userAgentData?.mobile ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   let stop: (() => void) | undefined;
   const exit = () => {
     stop?.();
@@ -232,8 +266,14 @@ export function mount(host: HTMLElement) {
   };
   const sync = () => {
     exit();
-    if (!motion.matches && host.isConnected) stop = observeChip(host);
+    if (!motion.matches && host.isConnected) stop = observeChip(host, handheld || constrained.matches);
   };
+  function changeBudget() {
+    // Keep the feed slots in flow while replacing a desktop context on resize.
+    const live = host.closest('.nr-home.signature-live');
+    sync();
+    if (stop) live?.classList.add('signature-live');
+  }
   const restore = (event: PageTransitionEvent) => {
     if (event.persisted) sync();
   };
@@ -245,6 +285,7 @@ export function mount(host: HTMLElement) {
     window.removeEventListener('pageshow', restore);
     document.removeEventListener('astro:after-swap', afterSwap);
     motion.removeEventListener('change', sync);
+    constrained.removeEventListener('change', changeBudget);
     exit();
   }
   sync();
@@ -252,5 +293,6 @@ export function mount(host: HTMLElement) {
   window.addEventListener('pageshow', restore);
   document.addEventListener('astro:after-swap', afterSwap);
   motion.addEventListener('change', sync);
+  if (!handheld) constrained.addEventListener('change', changeBudget);
   return cleanup;
 }

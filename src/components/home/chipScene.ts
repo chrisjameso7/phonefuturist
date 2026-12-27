@@ -7,61 +7,14 @@ import { contactShadow, studioMap } from './chipStudio';
 import { bufferSize, heroProfile, type LiveTier } from './quality';
 import { sharpening } from './sharpen';
 
-// Paint the fine details on the chip lid once.
-function texture(size: number, paint: (ctx: CanvasRenderingContext2D) => void) {
-  const surface = document.createElement('canvas');
-  surface.width = surface.height = size;
-  const ctx = surface.getContext('2d')!;
-  ctx.scale(size / 1024, size / 1024);
-  paint(ctx);
-  const map = new THREE.CanvasTexture(surface);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return map;
-}
-
-function drawLid(ctx: CanvasRenderingContext2D, mark: HTMLImageElement) {
-  ctx.fillStyle = '#0a1831';
-  ctx.fillRect(0, 0, 1024, 1024);
-  // Vary the wafer finish across etched blocks without a painted highlight.
-  for (let row = 0; row < 12; row++) {
-    for (let col = 0; col < 12; col++) {
-      const strength = (row * 7 + col * 3) % 5;
-      ctx.fillStyle = `rgba(68, 110, 160, ${strength * .027})`;
-      ctx.fillRect(164 + col * 58, 164 + row * 58, 56, 56);
-    }
-  }
-  ctx.strokeStyle = '#91a6bf';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(12, 12, 1000, 1000);
-  ctx.strokeStyle = '#7992b688';
-  ctx.strokeRect(106, 106, 812, 812);
-  ctx.translate(512, 512);
-  for (let side = 0; side < 4; side++) {
-    ctx.rotate(Math.PI / 2);
-    for (let i = -22; i <= 22; i++) {
-      ctx.fillStyle = i % 4 ? '#6786b6' : '#d9b581';
-      ctx.fillRect(i * 18 - 4, -476, 8, i % 4 ? 22 : 40);
-    }
-    ctx.fillStyle = '#dbbf99';
-    ctx.fillRect(-472, -472, 34, 34);
-    ctx.fillRect(-370, -370, 70, 5);
-    ctx.fillRect(-370, -370, 5, 70);
-  }
-  // The shallow inset and fine scribe marks remain legible at small sizes.
-  ctx.strokeStyle = '#334764';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-352, -352, 704, 704);
-  ctx.drawImage(mark, -324, -146, 648, 292);
-}
-
 export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTMLImageElement,
-  maps?: { satin: HTMLImageElement; die: HTMLImageElement; board: HTMLImageElement }, touch = false) {
+  die: HTMLImageElement, maps?: { satin: HTMLImageElement; board: HTMLImageElement }) {
   const high = tier === 'high';
   const profile = heroProfile(tier);
   // MSAA and the power preference belong to the existing WebGL2 context.
   const renderer = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl, alpha: true });
   renderer.debug.onShaderError = () => { throw new Error('Unsupported shader'); };
-  const anisotropy = high ? renderer.capabilities.getMaxAnisotropy() : 2;
+  const anisotropy = high ? renderer.capabilities.getMaxAnisotropy() : 1;
   const sharpen = high ? sharpening(renderer) : undefined;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -91,7 +44,8 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
   rim.position.set(3, 2, -4);
   const focus = new THREE.Vector3();
   const rig = new THREE.Group();
-  scene.add(rig, shadow, fill, key, rim);
+  scene.add(rig, shadow);
+  if (high) scene.add(fill, key, rim);
   const stack = Array.from({ length: 4 }, () => new THREE.Group());
   chip.add(...stack);
 
@@ -105,12 +59,15 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
   }
   const handset = phone(high, mark, grain, anisotropy, maps?.board);
   rig.add(chip, handset.body);
-  const alloy = (color: number) => new THREE.MeshStandardMaterial({
-    color, metalness: high ? .85 : .52, roughness: high ? .54 : .32, roughnessMap: grain, normalMap: grain,
-  });
-  const steel = alloy(0xb7c5dc);
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0x111c30, roughness: .45, metalness: .35 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x073d92, roughness: .22, clearcoat: high ? .6 : 0 });
+  const steel = high
+    ? new THREE.MeshStandardMaterial({ color: 0xb7c5dc, metalness: .85, roughness: .54, roughnessMap: grain, normalMap: grain })
+    : new THREE.MeshMatcapMaterial({ color: 0xb7c5dc });
+  const ceramic = high
+    ? new THREE.MeshStandardMaterial({ color: 0x111c30, roughness: .45, metalness: .35 })
+    : new THREE.MeshMatcapMaterial({ color: 0x111c30 });
+  const glass = high
+    ? new THREE.MeshPhysicalMaterial({ color: 0x073d92, roughness: .22, clearcoat: .6 })
+    : new THREE.MeshMatcapMaterial({ color: 0x073d92 });
   function layer(width: number, height: number, y: number, material: THREE.Material) {
     const shape = new RoundedBoxGeometry(width, height, width, profile.bevel, Math.min(height / 2, .055));
     const mesh = new THREE.Mesh(shape, material);
@@ -127,13 +84,13 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
   layer(2.55, .165, .16, steel);
   layer(2.39, .09, .28, ceramic);
 
-  // Four banks of copper contacts, with a second row of interposer bumps on high.
-  const copper = new THREE.MeshPhysicalMaterial({
-    color: 0xf1aa60, metalness: high ? .88 : .52, roughness: high ? .58 : .34,
-    anisotropy: high ? .55 : 0, normalMap: grain, roughnessMap: grain,
-  });
+  // Keep both animated banks. Subpixel chamfers cost nine times as many triangles.
+  const copper = high ? new THREE.MeshPhysicalMaterial({
+    color: 0xf1aa60, metalness: .88, roughness: .58,
+    anisotropy: .55, normalMap: grain, roughnessMap: grain,
+  }) : new THREE.MeshMatcapMaterial({ color: 0xf1aa60 });
   const contacts = new THREE.InstancedMesh(
-    new RoundedBoxGeometry(.067, .094, .235, 1, .017), copper, 80,
+    high ? new RoundedBoxGeometry(.067, .094, .235, 1, .017) : new THREE.BoxGeometry(.067, .094, .235), copper, 80,
   );
   const bumps = new THREE.InstancedMesh(contacts.geometry, copper, 80);
   const pin = new THREE.Object3D();
@@ -151,14 +108,14 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
   stack[0].add(contacts);
   stack[1].add(bumps);
 
-  const lid = maps ? new THREE.Texture(maps.die) : texture(profile.textureSize, ctx => drawLid(ctx, mark));
+  const lid = new THREE.Texture(die);
   lid.colorSpace = THREE.SRGBColorSpace;
   lid.anisotropy = anisotropy;
   lid.needsUpdate = true;
-  const silicon = new THREE.MeshPhysicalMaterial({
-    map: lid, normalMap: grain, normalScale: new THREE.Vector2(.12, .12), metalness: .36, roughness: .44, clearcoat: high ? .22 : 0, clearcoatRoughness: .35,
-    iridescence: high ? .16 : 0, iridescenceThicknessRange: [180, 320],
-  });
+  const silicon = high ? new THREE.MeshPhysicalMaterial({
+    map: lid, normalMap: grain, normalScale: new THREE.Vector2(.12, .12), metalness: .36, roughness: .44, clearcoat: .22, clearcoatRoughness: .35,
+    iridescence: .16, iridescenceThicknessRange: [180, 320],
+  }) : new THREE.MeshMatcapMaterial({ map: lid });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.29, 2.29), silicon);
   face.rotation.x = -Math.PI / 2;
   face.position.y = .326;
@@ -176,10 +133,10 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
   let width = 0, height = 0;
   let firstFrame = true;
   return {
-    resize(w: number, h: number, scale = 1) {
+    resize(w: number, h: number, scale = 1, limited = false) {
       width = w;
       height = h;
-      const [pixelsX, pixelsY] = bufferSize(tier, w, h, devicePixelRatio, scale, touch);
+      const [pixelsX, pixelsY] = bufferSize(limited ? 'mobileLite' : tier, w, h, devicePixelRatio, scale, tier === 'mobile');
       if (gl.canvas.width !== pixelsX || gl.canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     },
     render(seconds: number, progress: number, x: number, y: number, unit: number) {
@@ -211,6 +168,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
       camera.near = Math.max(.08, distance - 22);
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * unit * distance)));
       camera.setViewOffset(width, height, width / 2 - x, height / 2 - y, width, height);
+      chip.visible = high || p.cover < 1;
       handset.body.visible = progress > .28;
       if (handset.body.visible) handset.assemble(p);
 
@@ -242,13 +200,15 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
     },
     dispose() {
       window.removeEventListener('pf:theme-change', lightStudio);
+      const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       scene.traverse(object => {
         if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
+          geometries.add(object.geometry);
           materials.add(object.material);
         }
       });
+      geometries.forEach(geometry => geometry.dispose());
       contacts.dispose();
       bumps.dispose();
       handset.dispose();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pose, progress, stops } from '../src/components/home/choreography';
-import { bufferSize, deadline, heroProfile, heroQuality, resolutionController } from '../src/components/home/quality';
+import { bufferSize, deadline, heroProfile, heroQuality, resolutionController, scrollFrameGuard } from '../src/components/home/quality';
 
 describe('homepage graphics budget', () => {
   it('keeps the poster on severely constrained hardware', () => {
@@ -11,16 +11,23 @@ describe('homepage graphics budget', () => {
 
   it('keeps scroll animation within a smaller budget at the old cutoffs', () => {
     expect(heroQuality(4, 8, 16384, false)).toBe('lite');
-    expect(heroQuality(8, 4, 16384, true)).toBe('lite');
+    expect(heroQuality(8, 4, 16384, true)).toBe('mobileLite');
     expect(heroQuality(8, 8, 4096, false)).toBe('lite');
-    expect(heroQuality(4, undefined, 8192, true, false)).toBe('lite');
+    expect(heroQuality(4, undefined, 8192, true, false)).toBe('mobileLite');
     expect(heroProfile('lite')).toEqual({ fps: 24, pixelRatio: 1, textureSize: 512, bevel: 1 });
   });
 
-  it('uses a fast probe and adequate memory for high-end touch devices', () => {
-    expect(heroQuality(8, 8, 16384, true, true, 16.7)).toBe('high');
-    expect(heroQuality(8, 8, 16384, true, true, 20)).toBe('medium');
-    expect(heroQuality(8, undefined, 16384, true)).toBe('medium');
+  it('keeps fast phones on mobile and slower phones at 30 fps', () => {
+    expect(heroQuality(16, 16, 32768, true, true, 8)).toBe('mobile');
+    expect(heroQuality(8, 8, 16384, true, true, 16.7)).toBe('mobile');
+    expect(heroQuality(8, undefined, 16384, true)).toBe('mobile');
+    expect(heroQuality(8, 8, 16384, true, true, 27)).toBe('mobileLite');
+    expect(heroQuality(8, 8, 16384, true, true, 60)).toBe('low');
+    expect(heroProfile('mobile')).toEqual({ fps: 60, pixelRatio: 1.25, textureSize: 512, bevel: 1 });
+    expect(heroProfile('mobileLite')).toMatchObject({ fps: 30, pixelRatio: 1, textureSize: 512 });
+  });
+
+  it('keeps medium desktops on the economy path', () => {
     expect(heroQuality(8, 8, 8192, false)).toBe('medium');
     expect(heroQuality(6, 8, 16384, false)).toBe('medium');
   });
@@ -58,6 +65,36 @@ describe('homepage graphics budget', () => {
     expect(bufferSize('medium', 1920, 1080, 2, 1, false)[0]).toBeLessThan(1500);
     expect(bufferSize('high', 1920, 1080, 2, 1, true)[0]).toBeLessThan(2100);
     expect(bufferSize('lite', 360, 760, 3, 1, true)).toEqual([360, 760]);
+  });
+
+  it('caps phones, wide touch tablets and narrow desktop windows regardless of native DPR', () => {
+    expect(bufferSize('mobile', 412, 880, 3, 1, true)).toEqual([515, 1100]);
+    expect(bufferSize('mobileLite', 412, 880, 3, 1, true)).toEqual([412, 880]);
+    expect(bufferSize('high', 800, 800, 3, 1, false)).toEqual([1000, 1000]);
+    expect(bufferSize('high', 1023, 720, 3, 1, false)[0]).toBeLessThanOrEqual(1023 * 1.25);
+    expect(bufferSize('high', 1024, 720, 3, 1, false)).toEqual([2048, 1440]);
+    expect(bufferSize('high', 1024, 720, 3, 1, true)).toEqual([1280, 900]);
+  });
+
+  it('checks average active frame time over a second and keeps checking after the hero', () => {
+    const guard = scrollFrameGuard();
+    for (let i = 0; i < 50; i++) expect(guard(20)).toBe(false);
+    for (let i = 0; i < 39; i++) expect(guard(25)).toBe(false);
+    expect(guard(25)).toBe(true);
+    expect(guard(0)).toBe(false);
+    expect(guard(90)).toBe(false);
+    for (let i = 0; i < 57; i++) expect(guard(16)).toBe(false);
+  });
+
+  it.each([60, 90, 120])('paces mobile fallback at 30 fps on %i Hz screens', hz => {
+    let next = 0, count = 0;
+    for (let i = 0; i < hz; i++) {
+      const now = 1000 * i / hz;
+      if (now + .5 < next) continue;
+      next = deadline(now, next, 1000 / heroProfile('mobileLite').fps);
+      count++;
+    }
+    expect(count).toBe(30);
   });
 
   it('reduces resolution gradually, with hysteresis on recovery', () => {
