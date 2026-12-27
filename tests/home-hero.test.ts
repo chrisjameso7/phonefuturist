@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joint, joints, lockPhase, pose, progress, stops, type Joint } from '../src/components/home/choreography';
+import { joint, joints, labsFinish, lockPhase, pose, progress, stops, type Joint } from '../src/components/home/choreography';
 import { bufferSize, deadline, heroProfile, heroQuality, resolutionController, scrollFrameGuard } from '../src/components/home/quality';
 
 describe('homepage graphics budget', () => {
@@ -115,6 +115,21 @@ describe('homepage graphics budget', () => {
 });
 
 describe('homepage scroll sequence', () => {
+  it.each([[640, 126], [844, 126], [1024, 132], [1080, 146]])(
+    'powers on before the Labs panel covers the phone at viewport height %i', (height, header) => {
+      const windowHeight = height * 2.18;
+      const labsTop = 1200 + windowHeight + 36;
+      const { middle, slot, end, finish } = labsFinish(labsTop, height, header);
+      const s = stops(180, 1200 + windowHeight / 2 - middle, finish, end, windowHeight);
+      expect(s.finish).toBeCloseTo(finish);
+      expect(s.finish - s.reveal).toBeGreaterThanOrEqual((s.finish - s.assembly) / 3 - .001);
+      expect(pose(progress(s.finish, s))).toMatchObject({ solid: 1, turn: 1, power: 1 });
+      expect(labsTop - s.finish).toBeGreaterThan(middle + slot / 2);
+      expect(middle - slot / 2).toBeGreaterThan(header);
+      expect(labsTop - s.end).toBeCloseTo(middle);
+    },
+  );
+
   it('releases while the hero is visible even on long feeds', () => {
     const anchors = stops(180, 2400, 5400, 6000);
     expect(anchors.release).toBeLessThan(90);
