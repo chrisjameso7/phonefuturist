@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,6 +127,7 @@ fun AccountScreen(open: (Screen) -> Unit = {}) {
         }
         // Messages for a signed-in account (sign-out, delete) show here.
         if (s != null) ui.message?.let { AccountMessage(it, ui.error) }
+        if (Pro.forSale || Pro.active) PillButton("PF Labs Pro", Modifier.fillMaxWidth(), primary = false) { open(Screen.Pro) }
         TextButton(onClick = { open(Screen.Licences) }) { Text("Licences") }
         // Testers quote this in bug reports.
         Text(

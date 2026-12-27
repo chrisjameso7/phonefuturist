@@ -8,5 +8,6 @@ class PfLabsApp : Application() {
         super.onCreate()
         CrashReports.install(this)
         com.phonefuturist.labs.settings.AppSettings.init(this)
+        com.phonefuturist.labs.pro.Pro.init(this)
     }
 }

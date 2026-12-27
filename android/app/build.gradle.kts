@@ -71,6 +71,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.play.integrity)
+    implementation(libs.play.billing)
     implementation(libs.play.app.update)
     // Play app-update pulls an old Fragment; 1.3+ is needed for registerForActivityResult.
     implementation(libs.androidx.fragment)

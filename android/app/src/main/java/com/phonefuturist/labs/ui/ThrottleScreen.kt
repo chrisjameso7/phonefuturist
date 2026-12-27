@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
+import com.phonefuturist.labs.pro.ProFeature
 import com.phonefuturist.labs.bench.RECOVERY_REST_SEC
 
 import androidx.compose.ui.Alignment
@@ -46,6 +48,12 @@ import java.util.Locale
 
 private val DURATIONS = listOf(3, 10, 20)
 
+/** Three minutes without the recovery check is free; anything longer opens Pro once the free try is used. */
+private fun startThrottle(vm: ThrottleViewModel, minutes: Int, recovery: Boolean) {
+    val allowed = Pro.canUse(ProFeature.LongThrottle)
+    if (minutes > DURATIONS[0] && !allowed) Pro.show() else vm.start(minutes, recovery && allowed)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThrottleScreen() {
@@ -59,7 +67,7 @@ fun ThrottleScreen() {
     }
     val context = LocalContext.current
     val warnings = remember { BenchRunner(context).warnings() }
-    var pick by rememberSaveable { mutableIntStateOf(1) }
+    var pick by rememberSaveable { mutableIntStateOf(if (Pro.canUse(ProFeature.LongThrottle)) 1 else 0) }
     var recovery by rememberSaveable { mutableStateOf(true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -88,9 +96,10 @@ fun ThrottleScreen() {
                                     Text("Adds a 2-minute rest and a speed check.",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                                 }
-                                androidx.compose.material3.Switch(checked = recovery, onCheckedChange = { recovery = it })
+                                androidx.compose.material3.Switch(checked = recovery && Pro.canUse(ProFeature.LongThrottle), onCheckedChange = { if (Pro.canUse(ProFeature.LongThrottle)) recovery = it else Pro.show() })
                             }
-                            Button(onClick = { vm.start(DURATIONS[pick], recovery) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start ${DURATIONS[pick]}-minute test", fontWeight = FontWeight.SemiBold) }
+                            if (Pro.locked && (pick > 0 || recovery)) ProNote(ProFeature.LongThrottle, "Tests of 10 and 20 minutes and the recovery check are part of Pro.")
+                            Button(onClick = { startThrottle(vm, DURATIONS[pick], recovery) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start ${DURATIONS[pick]}-minute test", fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }
@@ -163,7 +172,7 @@ fun ThrottleScreen() {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = vm::reset, modifier = Modifier.weight(1f)) { Text("Done") }
-                        Button(onClick = { vm.start(s.minutes) }, modifier = Modifier.weight(1f)) { Text("Run again") }
+                        Button(onClick = { startThrottle(vm, s.minutes, s.recovery != null) }, modifier = Modifier.weight(1f)) { Text("Run again") }
                     }
                 }
             }

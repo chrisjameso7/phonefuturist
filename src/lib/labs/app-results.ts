@@ -161,11 +161,11 @@ function pemToBytes(pem: string) {
   return Uint8Array.from(atob(body), c => c.charCodeAt(0));
 }
 
-async function googleAccessToken(sa: ServiceAccount) {
+export async function googleAccessToken(sa: ServiceAccount, scope = 'https://www.googleapis.com/auth/playintegrity') {
   const now = Math.floor(Date.now() / 1000);
   const enc = (o: unknown) => b64url(new TextEncoder().encode(JSON.stringify(o)).buffer as ArrayBuffer);
   const unsigned = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({
-    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/playintegrity',
+    iss: sa.client_email, scope,
     aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600,
   });
   const key = await crypto.subtle.importKey('pkcs8', pemToBytes(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);

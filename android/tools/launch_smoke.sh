@@ -72,6 +72,14 @@ relaunch; open_screen Camera; shot 06-camera
 relaunch; tap_text "Labs"; sleep 2; shot 07-labs
 relaunch; tap_text "Bench"; sleep 2; shot 08-bench
 relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+# Pro as people see it once it's on sale (debug builds pretend; there is no Play Store here).
+pro() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity -e pf.pro "$1" -e pf.screen "$2" >/dev/null; sleep 5; }
+pro new CameraLab; shot 20-pro-camera-lab
+pro new Pro; shot 21-pro
+pro tried CameraVideo; shot 22-pro-locked
+screen_text | grep -q "used your free try" || { echo "::error::Pro tools don't lock after the free try"; fail=1; }
+pro tried CameraScore; shot 23-pro-camera-score
+pro tried Throttle; shot 24-pro-throttle
 relaunch; open_screen Fingerprint; shot 10-fingerprint
 relaunch; open_screen Thermal; shot 11-thermal
 relaunch; open_screen Inspector; shot 12-inspector

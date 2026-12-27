@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,6 +72,10 @@ fun ThermalScreen(open: (Screen) -> Unit) {
         }
         item { Verdict(latest) }
         item { InfoGroup("Latest session", insights(latest)) }
+        if (Pro.locked) {
+            if (previous != null) item { ProTeaser("See every session and compare them.") }
+            return@LazyColumn
+        }
         if (previous != null) item { Compare(latest, previous) }
         if (sessions.size >= 2) item {
             val ordered = sessions.reversed()

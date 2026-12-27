@@ -55,6 +55,24 @@ object LabStore {
         }.getOrNull()
     }
 
+    /** Every camera score that counted, oldest first, up to 50. */
+    data class CameraPoint(val overall: Int, val speed: Int, val video: Int, val at: Long)
+
+    fun addCameraHistory(context: Context, c: Camera) {
+        val s = CameraScoring.score(c.measured)
+        val all = (cameraHistory(context) + CameraPoint(s.overall, s.speed, s.video, c.at)).takeLast(50)
+        put(context, "camera_history", JSONObject().put("v", CameraScoring.VERSION).put("runs", org.json.JSONArray(all.map {
+            JSONObject().put("overall", it.overall).put("speed", it.speed).put("video", it.video).put("at", it.at)
+        })))
+    }
+
+    fun cameraHistory(context: Context): List<CameraPoint> = get(context, "camera_history")?.takeIf { it.optString("v") == CameraScoring.VERSION }?.let { o ->
+        runCatching {
+            val a = o.getJSONArray("runs")
+            (0 until a.length()).map { i -> a.getJSONObject(i).let { CameraPoint(it.getInt("overall"), it.getInt("speed"), it.getInt("video"), it.getLong("at")) } }
+        }.getOrNull()
+    } ?: emptyList()
+
     private fun put(context: Context, key: String, value: JSONObject) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, value.toString()).apply()
     }

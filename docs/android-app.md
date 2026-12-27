@@ -65,3 +65,17 @@ install-time asset pack and writes `credits.json`, shown in the app. Pin the set
 titles the script prints into `android/tools/bench_photos.txt`. Debug APKs don't include asset
 packs, so they run the physics and text tests only. CI also builds a universal APK from the
 bundle with bundletool so testers outside Play get the photos too.
+
+## PF Labs Pro
+
+Sold through Google Play Billing on Android (`pro/Pro.kt`), checked by our server with Google (`/api/app/pro`) and saved to the PhoneFuturist account when signed in.
+
+| Play Console product | Type | Price |
+|---|---|---|
+| `pf_labs_pro` | Subscription, one auto-renewing monthly base plan | $4.99 |
+| `pf_labs_pro_lifetime` | One-time product | $49.99 |
+
+- Every tool stays open until Google Play has offered these products on that phone. After that, each Pro tool has one free try.
+- Free for everyone: camera score, camera specs, PF Bench, PF Volume (60 seconds), the 3-minute throttling test and the leaderboards.
+- The server check uses the Play Integrity service account. In Play Console it also needs **View financial data** and **Manage orders and subscriptions**, and its Cloud project needs the Google Play Android Developer API turned on. Until then the app trusts Google Play on the phone.
+- Table: `app_pro_entitlements`, server only.

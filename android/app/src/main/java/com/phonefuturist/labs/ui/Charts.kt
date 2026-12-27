@@ -54,3 +54,26 @@ fun LineChart(series: List<Series>, yMin: Float, yMax: Float, yLabel: (Float) ->
         Text(yLabel(yMin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Scores across runs, oldest first, with the latest run against the one before it. */
+@Composable
+fun HistoryChart(lines: List<Pair<String, List<Int>>>) {
+    val colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.onSurfaceVariant)
+    val top = lines.maxOf { it.second.max() }
+    Panel {
+        SectionLabel("Across your runs")
+        LineChart(
+            series = lines.mapIndexed { i, (label, v) -> Series(com.phonefuturist.labs.i18n.I18n.t(label), v.map { it.toFloat() }, colors[i % colors.size]) },
+            yMin = 0f, yMax = (top * 1.1f).coerceAtLeast(1f), yLabel = { "%,d".format(it.toInt()) },
+            describe = com.phonefuturist.labs.i18n.I18n.t("Scores across your runs"),
+        )
+        SectionLabel("Latest against the run before")
+        Column {
+            lines.forEachIndexed { i, (label, v) ->
+                val now = v.last(); val before = v[v.size - 2]
+                val change = if (before > 0) (now - before) * 100.0 / before else 0.0
+                InfoRow(label, "%,d → %,d (%+.1f%%)".format(before, now, change), divider = i > 0)
+            }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import com.phonefuturist.labs.share.ShareSpec
 
 import com.phonefuturist.labs.share.ShareScore
@@ -85,6 +86,11 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
             else -> item { StartCard(onStart = vm::start) }
         }
         if (state !is BenchState.Running && history.isNotEmpty()) {
+            val comparable = history.filter { it.version == history.first().version }.reversed()
+            if (comparable.size >= 2) item {
+                if (Pro.locked) ProTeaser("See how your scores change over time.")
+                else HistoryChart(listOf("Single-core" to comparable.map { it.singleCore }, "Multi-core" to comparable.map { it.multiCore }))
+            }
             item { SectionLabel("Your runs", Modifier.padding(start = 4.dp, top = 8.dp)) }
             items(history, key = { it.timestamp }) { r -> HistoryRow(r, selected = (state as? BenchState.Done)?.result == r, onClick = { vm.show(r) }) }
         }

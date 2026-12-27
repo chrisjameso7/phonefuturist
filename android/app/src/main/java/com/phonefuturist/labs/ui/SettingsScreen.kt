@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,6 +46,8 @@ fun SettingsScreen(open: (Screen) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { PageHeader("Settings") }
+
+        if (Pro.forSale || Pro.active) item { OptionRow("PF Labs Pro", if (Pro.active) I18n.t("On") else "›", false, onClick = { open(Screen.Pro) }) }
 
         item { SectionLabel("Appearance", Modifier.padding(start = 4.dp, top = 8.dp)) }
         val modes = listOf(ThemeMode.System to "Match my phone", ThemeMode.Dark to "Dark mode", ThemeMode.Light to "Light mode")

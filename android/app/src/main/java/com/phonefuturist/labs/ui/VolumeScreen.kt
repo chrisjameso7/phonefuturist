@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
+import com.phonefuturist.labs.pro.ProFeature
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.opengl.GLSurfaceView
@@ -143,6 +145,7 @@ fun VolumeScreen() {
                 result = it; resultAt = System.currentTimeMillis()
                 LabStore.saveVolume(context, LabStore.Volume(it.score(), it.stability().toDouble(), it.seconds, resultAt))
                 post = PostState.Idle; running = false
+                if (it.level != null) Pro.markTried(ProFeature.VolumeStress)
                 if (it.level == null && com.phonefuturist.labs.settings.AppSettings.autoPost) {
                     val r = it; val at = resultAt
                     post = PostState.Posting
@@ -220,6 +223,7 @@ fun VolumeScreen() {
         } else item {
             OptionRow("Benchmark", tr("{0} · calibrated", "720p"), selected = true, onClick = {})
         }
+        if (stress && Pro.locked) item { ProNote(ProFeature.VolumeStress, "The 20-minute stress test is part of Pro.") }
         item {
             val warnings = remember { BenchRunner(context).warnings() }
             if (warnings.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -227,7 +231,7 @@ fun VolumeScreen() {
             }
         }
         item {
-            PillButton(if (stress) "Start stress test" else "Start benchmark", Modifier.fillMaxWidth().padding(top = 4.dp)) { running = true }
+            PillButton(if (stress) "Start stress test" else "Start benchmark", Modifier.fillMaxWidth().padding(top = 4.dp)) { if (stress && !Pro.canUse(ProFeature.VolumeStress)) Pro.show() else running = true }
         }
     }
 }
