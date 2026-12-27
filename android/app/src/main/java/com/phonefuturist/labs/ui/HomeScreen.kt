@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -108,13 +107,13 @@ fun proFeature(s: Screen?): ProFeature? = when (s) {
 val tools = cameraTools + testTools + phoneTools
 
 @Composable
-fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, large: Boolean) {
+fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit) {
     val context = LocalContext.current
     val profile = remember { DeviceReader(context).profile() }
     val specs = remember { com.phonefuturist.labs.camera.CameraSpecs.read(context) }
     val last by remember { com.phonefuturist.labs.bench.BenchDb.get(context).runs().all() }.collectAsState(initial = emptyList())
     LazyColumn(
-        Modifier.fillMaxSize().then(if (large) Modifier.widthIn(max = 720.dp) else Modifier),
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 130.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -214,8 +213,10 @@ private fun Group(title: String, items: List<Tool>, open: (Screen) -> Unit) {
 
 @Composable
 fun ToolRow(t: Tool, onClick: () -> Unit) {
+    val shown = t.screen != null && t.screen == LocalOpenPage.current
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(if (shown) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f) else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         IconTile(t.icon)

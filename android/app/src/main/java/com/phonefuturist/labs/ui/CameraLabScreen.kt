@@ -16,6 +16,9 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -147,11 +150,52 @@ internal fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
     }
 }
 
+/** The live camera picture. Never taller than about half the window, so the button under it stays in view. */
 @Composable
 internal fun PreviewCard(view: PreviewView, ratio: Float = 1f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))) {
-        AndroidView(factory = { view.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }, modifier = Modifier.fillMaxSize())
+    val tallest = LocalWindowShape.current.height * 0.55f
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        PreviewFrame(view, Modifier.widthIn(max = tallest * ratio).fillMaxWidth().aspectRatio(ratio), overlay)
+    }
+}
+
+@Composable
+private fun PreviewFrame(view: PreviewView, modifier: Modifier, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    Box(modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))) {
+        AndroidView(factory = {
+            // The same view moves when the phone is folded, so it has to leave its old place first.
+            (view.parent as? android.view.ViewGroup)?.removeView(view)
+            view.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+        }, modifier = Modifier.fillMaxSize())
         overlay()
+    }
+}
+
+/**
+ * A camera test: title, live picture, then [content]. On a phone standing half open, the picture fills
+ * the top half and everything else sits below the fold, so the phone is its own tripod.
+ */
+@Composable
+internal fun CameraPage(
+    title: String, view: PreviewView, preview: Boolean = true,
+    list: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    val shape = LocalWindowShape.current
+    val above = preview && shape.tabletop
+    val fold = shape.fold
+    Column(Modifier.fillMaxSize()) {
+        if (above && fold != null) {
+            val bar = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(this).toDp() }
+            PreviewFrame(view, Modifier.fillMaxWidth().height((fold.start - bar).coerceAtLeast(120.dp)).padding(horizontal = 12.dp, vertical = 8.dp), overlay)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(fold.end - fold.start))
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item { PageHeader(title) }
+            if (preview && !above) item { PreviewCard(view, overlay = overlay) }
+            content()
+        }
     }
 }
 
@@ -181,9 +225,7 @@ fun CameraSpeedScreen() {
     }
     val start = rememberCameraPermission(run)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { PageHeader("Camera speed") }
-        item { PreviewCard(view) }
+    CameraPage("Camera speed", view) {
         item {
             PillButton(stage?.let { tr("{0}…", com.phonefuturist.labs.i18n.I18n.t(it)) } ?: if (result == null) "Run speed test" else "Run again", Modifier.fillMaxWidth(), enabled = stage == null) { start() }
         }
@@ -266,15 +308,9 @@ fun CameraVideoScreen() {
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { PageHeader("Video test") }
-        item {
-            PreviewCard(view) {
-                seconds?.let { s ->
-                    MonoCaps(tr("Recording · {0} s", s), Modifier.align(Alignment.TopStart).padding(14.dp), color = Color(0xFFFF6B6B))
-                }
-            }
-        }
+    CameraPage("Video test", view, overlay = {
+        seconds?.let { s -> MonoCaps(tr("Recording · {0} s", s), Modifier.align(Alignment.TopStart).padding(14.dp), color = Color(0xFFFF6B6B)) }
+    }) {
         item { Text("Records 10 seconds without sound, checks the file, then deletes it. Hold still or pan slowly.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         if (qualities.isNotEmpty()) item {
             Segmented(qualities.map { when (it) { Quality.UHD -> "4K"; Quality.FHD -> "1080p"; else -> "720p" } }, pickQ, { pickQ = it }, height = 52.dp)
@@ -339,14 +375,10 @@ fun CameraSharpnessScreen() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bind()
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { PageHeader("Sharpness and noise") }
-        item {
-            PreviewCard(view) {
-                // Guide: the square should sit inside this frame.
-                Box(Modifier.align(Alignment.Center).fillMaxWidth(0.45f).aspectRatio(1f).border(2.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)))
-            }
-        }
+    CameraPage("Sharpness and noise", view, overlay = {
+        // Guide: the square should sit inside this frame.
+        Box(Modifier.align(Alignment.Center).fillMaxHeight(0.45f).aspectRatio(1f, matchHeightConstraintsFirst = true).border(2.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)))
+    }) {
         item {
             PillButton(if (busy) "Measuring…" else if (capture == null) "Allow camera" else "Measure", Modifier.fillMaxWidth(), enabled = !busy) {
                 val ic = capture

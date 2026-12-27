@@ -129,14 +129,10 @@ fun CameraScoreScreen(open: (Screen) -> Unit) {
     val start = rememberCameraPermission(run)
     val running = stage != null
 
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { PageHeader("Camera score") }
+    CameraPage("Camera score", view, preview = showPreview, list = list, overlay = {
+        seconds?.let { MonoCaps(tr("Recording · {0} s", it), Modifier.align(Alignment.TopStart).padding(14.dp), color = Color(0xFFFF6B6B)) }
+    }) {
         if (showPreview) {
-            item {
-                PreviewCard(view) {
-                    seconds?.let { MonoCaps(tr("Recording · {0} s", it), Modifier.align(Alignment.TopStart).padding(14.dp), color = Color(0xFFFF6B6B)) }
-                }
-            }
             item {
                 PillButton(stage?.let { tr("{0}…", I18n.t(it)) } ?: "Start", Modifier.fillMaxWidth(), enabled = !running) { start() }
             }

@@ -26,32 +26,31 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +93,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
 enum class Screen { Settings, Pro, Passport, Inspector, Account, Display, Throttle, Battery, Network, Chips, Volume, Camera, Language, Fingerprint, Flight, Thermal, Licences, DisplayLab, CameraLab, CameraScore, CameraSpecs, CameraSpeed, CameraVideo, CameraSharpness }
 
 @Composable
-fun PfApp(windowSize: WindowSizeClass) {
+fun PfApp() {
     // Back goes to the page you came from: screens stack on top of each other, and tabs remember
     // the order you visited them in. Saved as names so it survives rotation and process death.
     var stackNames by rememberSaveable { mutableStateOf("") }
@@ -116,7 +115,7 @@ fun PfApp(windowSize: WindowSizeClass) {
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
     val openScreen by AuthLinks.openScreen.collectAsState()
     LaunchedEffect(openScreen) {
-        openScreen?.let { n -> if (n == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
+        openScreen?.let { n -> val t = Tab.entries.firstOrNull { it.name == n }; if (t != null) selectTab(t) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
     }
     // Ask once, the first time a test starts, so the live progress can show outside the app.
     val live by com.phonefuturist.labs.run.LiveRun.live.collectAsState()
@@ -131,7 +130,6 @@ fun PfApp(windowSize: WindowSizeClass) {
     val proSession by com.phonefuturist.labs.account.AccountRepository.get(ctx).session.collectAsState()
     LaunchedEffect(proSession?.userId) { com.phonefuturist.labs.pro.Pro.refresh(); com.phonefuturist.labs.pro.Pro.syncAccount() }
     LaunchedEffect(openAccount) { if (openAccount) { open(Screen.Account); AuthLinks.openAccount.value = false } }
-    val large = windowSize.widthSizeClass != WindowWidthSizeClass.Compact
 
     if (screen == Screen.Display) {
         // Test patterns take the whole screen: no navigation, no system bars.
@@ -140,50 +138,58 @@ fun PfApp(windowSize: WindowSizeClass) {
     }
     // Arabic reads right to left: mirror the whole layout.
     val dir = if (I18n.current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-    CompositionLocalProvider(LocalLayoutDirection provides dir) {
+    val shape = rememberWindowShape()
+    val camera = screen in cameraScreens
+    // Two panes: the tab stays on one side and what you open shows on the other. PF Bench has its own
+    // two columns, PF Volume needs the whole screen, and a half-open phone gives the camera its top half.
+    val alone = screen == null && tab == Tab.Bench || screen == Screen.Volume || shape.tabletop && camera
+    val listShown = shape.twoPane && !alone
+    val listWidth = shape.listWidth(rtl = dir == LayoutDirection.Rtl)
+    val hasScore = remember(tab, screen) { com.phonefuturist.labs.fingerprint.LabStore.camera(ctx) != null }
+    val page = screen ?: if (!shape.twoPane) null else when (tab) {
+        Tab.Home -> if (hasScore) Screen.CameraScore else Screen.CameraLab
+        Tab.Labs -> Screen.CameraLab
+        Tab.Compare -> Screen.Chips
+        Tab.Bench -> null
+    }
+    val pageWidth = if (listShown) shape.width - listWidth else shape.width
+    CompositionLocalProvider(LocalLayoutDirection provides dir, LocalWindowShape provides shape) {
     WhatsNewDialog()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (large) {
-            // Foldables and tablets: Material navigation rail on the left, list-detail content.
-            Row(Modifier.fillMaxSize()) {
-                NavigationRail(
-                    modifier = Modifier.statusBarsPadding(),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    header = {
-                        FloatingActionButton(onClick = runBench, containerColor = MaterialTheme.colorScheme.primary) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = I18n.t("Run PF Bench"))
-                        }
-                    },
-                ) {
-                    Spacer(Modifier.height(12.dp))
-                    Tab.entries.forEach { t ->
-                        NavigationRailItem(
-                            selected = tab == t && screen == null,
-                            onClick = { selectTab(t) },
-                            icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(t.label) },
-                        )
+        // Content runs full height and the pill floats above it as frosted glass that blurs
+        // whatever scrolls underneath. Hidden during tests.
+        val hazeState = remember { HazeState() }
+        // Android 13+: the page is recorded as a backdrop so the tab bar can refract it (real Liquid Glass).
+        val liquid = com.phonefuturist.labs.ui.liquid.LiquidGlassSupported
+        val pageBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+        Box(Modifier.fillMaxSize()) {
+            // One layout for every shape, so folding or turning the phone keeps the open page and its test going.
+            Row(
+                Modifier.fillMaxSize()
+                    .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
+                    .background(MaterialTheme.colorScheme.background).statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            ) {
+                AnimatedVisibility(visible = listShown, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                    CompositionLocalProvider(LocalOpenPage provides page) {
+                        // A choice from the list replaces the open page instead of piling up behind it.
+                        Box(Modifier.width(listWidth).fillMaxHeight()) { Content(null, tab, 0, { setStack(listOf(it)) }, back, bench, runBench, wide = false) }
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, large = true) }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    // Long lines are hard to read, so one-column pages stop growing on tablets.
+                    val ownColumns = alone && !camera || page == Screen.Inspector && pageWidth >= 700.dp
+                    Box(Modifier.widthIn(max = if (ownColumns || shape.tabletop) Dp.Infinity else 640.dp).fillMaxSize()) {
+                        Content(page, tab, stack.size, open, back, bench, runBench, wide = shape.twoPane && ownColumns)
+                    }
+                }
             }
-        } else {
-            // Phones: content full height, the pill floats above it as frosted glass that blurs
-            // whatever scrolls underneath. Hidden during tests.
-            val hazeState = remember { HazeState() }
-            // Android 13+: the page is recorded as a backdrop so the tab bar can refract it (real Liquid Glass).
-            val liquid = com.phonefuturist.labs.ui.liquid.LiquidGlassSupported
-            val pageBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
-            Box(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier.fillMaxSize()
-                        .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
-                        .background(MaterialTheme.colorScheme.background).statusBarsPadding()
-                ) { Content(tab, screen, stack.size, open, back, bench, runBench, large = false) }
+            // The pill and the island stay on the list side, away from the fold and the open page.
+            Box(Modifier.fillMaxHeight().then(if (shape.twoPane) Modifier.width(listWidth) else Modifier.fillMaxSize())) {
                 // The island: a test running somewhere else in the app.
                 val l = live
                 val onRunScreen = l != null && ((l.screen == "Bench" && tab == Tab.Bench && screen == null) || screen?.name == l.screen)
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = l != null && !onRunScreen,
                     modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp),
                     enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f),
@@ -192,8 +198,8 @@ fun PfApp(windowSize: WindowSizeClass) {
                     if (l != null) RunIsland(l) { if (l.screen == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == l.screen }?.let(open) }
                 }
                 // The pill hides while a test runs so nothing competes with it.
-                AnimatedVisibility(
-                    visible = screen == null && benchState !is BenchState.Running,
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = (screen == null || listShown) && benchState !is BenchState.Running,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { it * 2 } + fadeIn(),
                     exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
@@ -221,6 +227,8 @@ fun PfApp(windowSize: WindowSizeClass) {
     }
 }
 
+private val cameraScreens = setOf(Screen.CameraScore, Screen.CameraSpeed, Screen.CameraVideo, Screen.CameraSharpness)
+
 /** Black capsule at the top while a test runs in the background: progress ring, test and percent. */
 @Composable
 private fun RunIsland(l: com.phonefuturist.labs.run.LiveRun.Live, onClick: () -> Unit) {
@@ -240,7 +248,7 @@ private fun RunIsland(l: com.phonefuturist.labs.run.LiveRun.Live, onClick: () ->
 private data class Nav(val screen: Screen?, val tab: Tab, val depth: Int)
 
 @Composable
-private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
+private fun Content(screen: Screen?, tab: Tab, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, wide: Boolean) {
     AnimatedContent(
         targetState = Nav(screen, tab, depth),
         transitionSpec = {
@@ -258,10 +266,10 @@ private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Uni
                 (slideOutHorizontally(slide) { w -> -dir * w / 6 } + fadeOut(fade))
         },
         label = "screen",
-    ) { (s, t, _) ->
-      androidx.compose.runtime.CompositionLocalProvider(LocalBack provides (if (s != null) back else null)) {
+    ) { (s, t, d) ->
+      androidx.compose.runtime.CompositionLocalProvider(LocalBack provides (if (d > 0) back else null)) {
         when {
-            s == Screen.Inspector -> InspectorScreen(large = large)
+            s == Screen.Inspector -> InspectorScreen(large = wide)
             s == Screen.Account -> AccountScreen(open)
             s == Screen.Throttle -> ThrottleScreen()
             s == Screen.Battery -> BatteryScreen()
@@ -284,8 +292,8 @@ private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Uni
             s == Screen.Thermal -> ThermalScreen(open)
             s == Screen.Licences -> LicencesScreen()
             s == Screen.DisplayLab -> DisplayLabScreen()
-            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
-            t == Tab.Bench -> BenchScreen(bench, large = large)
+            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench)
+            t == Tab.Bench -> BenchScreen(bench, large = wide)
             t == Tab.Compare -> LeaderboardScreen()
             else -> LabsScreen(open = open)
         }
