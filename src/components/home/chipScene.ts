@@ -1,4 +1,5 @@
 import { pose, ramp } from './choreography';
+import { mm, shell, soc } from './handsetLayout';
 import { phone } from './phone';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -199,7 +200,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
       // Follow the socket through the click, pan to the camera, then
       // pull back to show the connectors and the display hinge.
       const socket = ramp(progress, .307, .38) * (1 - ramp(progress, .4, .472));
-      focus.set(.63, .75, -1.81).applyQuaternion(rig.quaternion);
+      focus.set(soc.x * mm, .46, soc.z * mm).applyQuaternion(rig.quaternion);
       camera.position.addScaledVector(focus, socket);
       focus.copy(handset.focus).applyQuaternion(rig.quaternion);
       const aim = ramp(progress, .46, .516) * (1 - ramp(progress, .52, .573));
@@ -215,12 +216,15 @@ export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTM
 
       const float = Math.sin(seconds * 1.15);
       const idle = 1 - p.escape;
-      const seat = .318 + .46 * (1 - p.close);
+      // Register the base of the same hero mesh on the board's contact plane.
+      const dock = Math.min(1, p.dock);
+      const packageY = soc.height * mm / (.38 + .326);
+      const seat = (soc.base - shell.depth / 2) * mm + .38 * packageY + .46 * (1 - p.close);
       // Keep the loose package above the incoming PCB until the socket is level.
       const clearance = 1.46 * ramp(progress, .29, .335) * (1 - ramp(progress, .335, .378));
-      chip.position.set(.73 * p.dock, (.06 + .095 * float) * idle + seat * p.dock + clearance + .65 * Math.sin(Math.PI * p.dock), -1.91 * p.dock);
-      chip.scale.setScalar(1 - .762 * p.dock);
-      chip.scale.y *= 1 - .32 * p.dock;
+      chip.position.set(soc.x * mm * dock, (.06 + .095 * float) * idle + seat * dock + clearance + .65 * Math.sin(Math.PI * dock), soc.z * mm * dock);
+      chip.scale.setScalar(THREE.MathUtils.lerp(1, soc.width * mm / 2.921, dock));
+      chip.scale.y = THREE.MathUtils.lerp(1, packageY, dock);
       chip.rotation.y = idle * .20 * Math.sin(seconds * .51);
       chip.rotation.x = idle * .032 * Math.sin(seconds * .8);
       stack.forEach((layer, i) => { layer.position.y = (i - 1.5) * .78 * p.layers; });
