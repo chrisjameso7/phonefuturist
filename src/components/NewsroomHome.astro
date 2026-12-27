@@ -97,7 +97,7 @@ const prefetch = publicPrefetch(Astro.request);
     <div class="nr-labs-intro">
       <div>
         <p class="nr-label nr-label-accent">PF Labs · live data</p>
-        <h2 id="nr-labs-title">We don't just report specs. We measure phones.</h2>
+        <h2 id="nr-labs-title">We don’t just report specs. We measure phones.</h2>
         <p>Every score here comes from real phones running our tests in the PF Labs app. Each phone model counts once.</p>
       </div>
       <div class="nr-labs-actions"><a class="nr-btn nr-btn-light" href="/labs/leaderboard">Full leaderboard</a><a class="nr-btn nr-btn-ghost" href="/labs">Get PF Labs</a></div>
@@ -142,17 +142,28 @@ const prefetch = publicPrefetch(Astro.request);
       <ul>
         <li><span class="confidence-tag confidence-confirmed"><span aria-hidden="true"></span>Confirmed</span><p>Official, or verified by us from a primary source.</p></li>
         <li><span class="confidence-tag confidence-reported"><span aria-hidden="true"></span>Reported</span><p>From a named outlet, filing or database we trust. Not yet official.</p></li>
-        <li><span class="confidence-tag confidence-rumor"><span aria-hidden="true"></span>Rumor</span><p>A leak or tipster claim we can't verify yet.</p></li>
+        <li><span class="confidence-tag confidence-rumor"><span aria-hidden="true"></span>Rumor</span><p>A leak or tipster claim we can’t verify yet.</p></li>
       </ul>
       <a class="nr-more" href="/about">About PhoneFuturist →</a>
     </aside>
   </section>
 
-  <div class="nr-newsletter"><NewsletterSignup/></div>
+  <div class="nr-newsletter"><NewsletterSignup heading="Weekly updates" /></div>
   <SignatureFrame stage="finish" />
 </div>
 
 <style is:global>
+  .nr-labs-intro, .nr-boards-empty, .nr-legend p { text-transform: capitalize; }
+  #nr-chips, #nr-chips + a, .nr-legend .nr-more { text-transform: uppercase; }
+  .nr-legend .confidence-reported::before { content: "•"; }
+  .nr-legend .confidence-rumor::before { content: "◦"; }
+  /* The condensed headline face only ships in bold. */
+  #main .nr-newsletter h2 {
+    font-family: system-ui, sans-serif !important;
+    font-weight: 300 !important;
+    text-transform: uppercase;
+  }
+
   /* The canvas sits above the circuit artwork and below every story surface. */
   .nr-home .signature-stage {
     position: fixed;
