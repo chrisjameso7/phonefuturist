@@ -91,7 +91,7 @@ const prefetch = publicPrefetch(Astro.request);
     </aside>}
   </section> : <p class="nr-empty">{unavailable ? 'Stories are temporarily unavailable. Please try again shortly.' : 'No stories yet.'} <a href="/articles">Open the newsroom</a></p>}
 
-  <SignatureFrame stage="assembly" />
+  <SignatureFrame />
 
   <section class="nr-labs" aria-labelledby="nr-labs-title">
     <div class="nr-labs-intro">
@@ -149,7 +149,6 @@ const prefetch = publicPrefetch(Astro.request);
   </section>
 
   <div class="nr-newsletter"><NewsletterSignup heading="Weekly updates" /></div>
-  <SignatureFrame stage="finish" />
 </div>
 
 <style is:global>
@@ -157,6 +156,8 @@ const prefetch = publicPrefetch(Astro.request);
   .nr-home .nr-block-head, .nr-legend p, .nr-legend .nr-more { text-transform: uppercase; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
+  /* The footer already supplies the gap after the last homepage section. */
+  .nr-newsletter .newsletter-signup { margin-bottom: 0; }
   /* The condensed headline face only ships in bold. */
   #main .nr-newsletter h2 {
     font-family: system-ui, sans-serif !important;
