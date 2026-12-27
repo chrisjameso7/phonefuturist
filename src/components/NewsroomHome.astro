@@ -138,7 +138,14 @@ const prefetch = publicPrefetch(Astro.request);
       </div>
     </div>}
     <aside class="nr-legend" aria-labelledby="nr-legend-title">
-      <h2 id="nr-legend-title" class="nr-label">How we label stories</h2>
+      <h2 id="nr-legend-title">
+        <a href="/about#approach">
+          How we label stories
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M3 12h18m-8-8 8 8-8 8" />
+          </svg>
+        </a>
+      </h2>
       <ul>
         <li><span class="confidence-tag confidence-confirmed"><span aria-hidden="true"></span>Confirmed</span><p>Official, or verified by us from a primary source.</p></li>
         <li><span class="confidence-tag confidence-reported"><span aria-hidden="true"></span>Reported</span><p>From a named outlet, filing or database we trust. Not yet official.</p></li>
@@ -153,7 +160,7 @@ const prefetch = publicPrefetch(Astro.request);
 
 <style is:global>
   .nr-labs-intro, .nr-boards-empty { text-transform: uppercase; }
-  .nr-home .nr-block-head, .nr-legend p, .nr-legend .nr-more { text-transform: uppercase; }
+  .nr-home .nr-block-head { text-transform: uppercase; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
   /* The footer already supplies the gap after the last homepage section. */
