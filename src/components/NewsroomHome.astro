@@ -162,6 +162,12 @@ const prefetch = publicPrefetch(Astro.request);
     pointer-events: none;
   }
   .signature-stage canvas { display: block; width: 100%; height: 100%; }
+  /* Keep the feed slot measurable while a pending ad reserves its own height.
+     Only a filled unit should push Analysis & reports down the page. */
+  .nr-home > .pf-ad--feed:not(:has(ins.adsbygoogle[data-ad-status="filled"])) {
+    max-height: 0;
+    overflow: clip;
+  }
   .nr-home.signature-live > :is(.nr-front, .nr-block, .nr-split, .nr-empty, .pf-ad) {
     position: relative;
     z-index: 2;
