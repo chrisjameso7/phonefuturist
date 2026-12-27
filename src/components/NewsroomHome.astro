@@ -153,7 +153,8 @@ const prefetch = publicPrefetch(Astro.request);
 </div>
 
 <style is:global>
-  .nr-labs-intro, .nr-boards-empty, .nr-legend p { text-transform: capitalize; }
+  .nr-labs-intro, .nr-boards-empty { text-transform: uppercase; }
+  .nr-legend p { text-transform: capitalize; }
   #nr-chips, #nr-chips + a, .nr-legend .nr-more { text-transform: uppercase; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
