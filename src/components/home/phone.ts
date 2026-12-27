@@ -4,26 +4,47 @@ import { ramp, type Pose } from './choreography';
 
 // X is handset width, Z runs from the camera end to the charging port.
 // +Y faces the rear glass. All layers share one registration and one turntable.
-export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Texture | null) {
+export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Texture | null,
+  anisotropy: number, boardImage?: HTMLImageElement) {
   const body = new THREE.Group();
-  const group = () => {
+  const group = (parent = body) => {
     const layer = new THREE.Group();
-    body.add(layer);
+    parent.add(layer);
     return layer;
   };
   const pcb = group(), cell = group(), lenses = group(), frame = group(), front = group(), back = group();
+  const ram = group(pcb), flashChip = group(pcb), regulators = group(pcb);
+  const tab = group(cell), coil = group(cell), sensor = group(), covers = group(lenses);
+  const speaker = group(), haptic = group(), port = group(), antenna = group(), flex = group();
+  const rails = [group(), group()], selfie = group(front), panel = group(front), screws = group();
   const finish = (color: number, metalness = .2, roughness = .4) =>
     new THREE.MeshStandardMaterial({ color, metalness: high ? metalness : metalness * .65, roughness });
   const silver = finish(0xd6dce4, .7, .28);
   const satin = finish(0xe1e4e8, .36, .42);
   const alloy = finish(0xc1c7d2, .78, .26);
-  alloy.normalMap = grain;
+  function polish(material: THREE.MeshStandardMaterial, relief: number) {
+    if (grain) {
+      material.normalMap = material.roughnessMap = material.metalnessMap = grain;
+      material.normalScale.set(relief, relief);
+      material.roughness = Math.min(1, material.roughness * 1.85);
+    }
+    return material;
+  }
+  polish(alloy, .52);
+  polish(silver, .35);
+  polish(satin, .18);
   const copper = finish(0xe69754, .78, .32);
   const graphite = finish(0x202532), gasket = finish(0x080b11);
   const ceramic = finish(0x164437), gold = finish(0xffc579, .8, .25);
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0x050914, roughness: .15, metalness: .3, clearcoat: high ? .85 : 0,
   });
+
+  polish(copper, .34);
+  polish(gold, .24);
+  polish(ceramic, .22);
+  polish(graphite, .48);
+  polish(glass, .035);
 
   // Use the same registration for the camera modules and the openings in
   // all three rear plates, so the glass can descend around the optics.
@@ -76,35 +97,77 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, high ? 48 : 28), material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
+    return mesh;
   }
 
   // The battery and main board occupy separate bays inside the milled frame.
   plate(frame, alloy, 3, 6.18, .24, .37, 0, 0, 0);
   plate(frame, graphite, 2.86, 6.04, .03, .32, 0, .12, 0);
-  box(frame, silver, .065, .1, .82, -1.524, 0, -1.59);
-  box(frame, silver, .065, .1, .45, -1.524, 0, -.69);
-  box(frame, gasket, .48, .086, .018, 0, 0, 3.112);
-  box(frame, graphite, .38, .027, .02, 0, 0, 3.115);
-  for (const x of [-1.25, .83]) box(frame, gasket, .39, .042, .018, x + .2, 0, 3.11);
-  plate(cell, graphite, 2.56, 3.54, .122, .14, 0, .20, 1.04);
-  plate(cell, finish(0x333844), 2.42, 3.36, .012, .095, 0, .266, 1.04);
+  // A shallow tray supports the internals. The two milled side rails arrive
+  // independently, leaving a fine dark gasket between the glass and the rim.
+  for (const [i, side] of [-1, 1].entries()) {
+    box(rails[i], alloy, .095, .28, 5.46, side * 1.445, .23, 0);
+    box(rails[i], gasket, .062, .012, 5.46, side * 1.454, .369, 0);
+    for (const z of [-2.44, 2.46]) box(antenna, graphite, .105, .29, .057, side * 1.445, .23, z);
+  }
+  box(rails[0], silver, .065, .1, .82, -1.524, .18, -1.59);
+  box(rails[0], silver, .065, .1, .45, -1.524, .18, -.69);
+  box(port, silver, .60, .19, .32, 0, .19, 2.96);
+  box(port, gasket, .48, .106, .018, 0, .19, 3.124);
+  box(port, gold, .32, .019, .018, 0, .19, 3.13);
+  box(speaker, graphite, .89, .165, .55, .85, .225, 2.66);
+  box(speaker, gasket, .72, .018, .38, .85, .313, 2.66);
+  for (let i = 0; i < 6; i++) box(speaker, gasket, .052, .067, .19, .54 + i * .101, .192, 3.02);
+  box(haptic, alloy, .85, .16, .49, -.86, .225, 2.66);
+  box(haptic, graphite, .62, .016, .33, -.86, .312, 2.66);
+  for (const side of [-1, 1]) {
+    box(flex, copper, .092, .018, 3.57, side * 1.303, .254, .73);
+    box(flex, gold, .21, .027, .12, side * 1.24, .25, -1);
+    box(flex, copper, .22, .014, .1, side * 1.235, .32, 2.47);
+  }
+
+  plate(cell, graphite, 2.43, 3.04, .122, .14, 0, .20, .79);
+  plate(cell, polish(finish(0x343b49), .75), 2.31, 2.92, .012, .095, 0, .266, .79);
+  box(tab, copper, .24, .026, .49, -.64, .297, -.815);
+  box(tab, gasket, .35, .049, .12, -.64, .282, -.994);
+  box(tab, gold, .29, .015, .066, -.64, .312, -.994);
   // Windings sit just above the cell and below the rear panel.
-  disc(cell, gasket, 1.02, .034, 0, .293, 1.18);
+  disc(coil, gasket, 1.02, .034, 0, .293, .86);
   const winding = new THREE.InstancedMesh(new THREE.TorusGeometry(1, .018, 5, high ? 72 : 40), copper, 9);
   const turn = new THREE.Object3D();
   turn.rotation.x = -Math.PI / 2;
-  turn.position.set(0, .313, 1.18);
+  turn.position.set(0, .313, .86);
   for (let i = 0; i < winding.count; i++) {
     turn.scale.setScalar(.48 + i * .06);
     turn.updateMatrix();
     winding.setMatrixAt(i, turn.matrix);
   }
-  cell.add(winding);
-  for (const x of [-1.03, .98]) box(cell, copper, .105, .02, 1.16, x, .29, -.47);
-  plate(pcb, ceramic, 2.73, 2.06, .08, .24, 0, .18, -1.88);
+  coil.add(winding);
+
+  const board = plate(pcb, ceramic, 2.73, 2.06, .08, .24, 0, .18, -1.88);
+  if (boardImage) {
+    const map = new THREE.Texture(boardImage);
+    map.anisotropy = anisotropy;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.needsUpdate = true;
+    ceramic.map = map;
+    ceramic.color.set(0xffffff);
+    const { position, uv } = board.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      uv.setXY(i, .5 + position.getX(i) / 2.73, .5 + position.getY(i) / 2.06);
+    }
+  }
   box(pcb, alloy, .74, .118, .39, .76, .28, -1.19);
-  box(pcb, graphite, .84, .105, .29, -.01, .27, -2.62);
-  box(pcb, graphite, .36, .094, .6, .08, .269, -1.89);
+  const socket = finish(0xddae67, .75, .22);
+  box(pcb, socket, .81, .025, .81, .73, .237, -1.91);
+  box(pcb, gasket, .72, .022, .72, .73, .245, -1.91);
+  box(ram, graphite, .69, .104, .31, .74, .275, -2.58);
+  box(ram, alloy, .55, .012, .19, .74, .331, -2.58);
+  box(flashChip, graphite, .34, .097, .44, .07, .276, -1.24);
+  for (let i = 0; i < 4; i++) {
+    box(regulators, graphite, .16, .085, .22, 1.234, .268, -1.52 - .29 * i);
+    box(regulators, gold, .10, .01, .055, 1.234, .315, -1.52 - .29 * i);
+  }
   box(pcb, silver, .65, .091, .18, -.78, .27, -1.18);
   box(pcb, copper, 1.91, .025, .07, 0, .23, -.935);
 
@@ -161,17 +224,26 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   const optic = finish(0x0a1c40, .46, .15);
   const flash = new THREE.MeshBasicMaterial({ color: 0xfff1cb });
   function camera(x: number, z: number, r: number, led = false) {
-    disc(lenses, alloy, r, .31, x, .42, z);
-    disc(lenses, silver, r, .038, x, .583, z);
-    disc(lenses, glass, r * .91, .026, x, .606, z);
-    disc(lenses, led ? flash : optic, r * .42, .012, x, .623, z);
+    box(sensor, graphite, r * 1.75, .067, r * 1.75, x, .258, z);
+    box(sensor, optic, r * 1.25, .012, r * 1.25, x, .298, z);
+    disc(lenses, alloy, r, .256, x, .44, z);
+    // Expose the optical well while the cover plate is still in flight.
+    disc(lenses, gasket, r * .92, .009, x, .57, z);
+    disc(lenses, led ? flash : optic, r * .48, .008, x, .577, z);
+    const ois = new THREE.Mesh(new THREE.TorusGeometry(.92 * r, .024, 6, high ? 64 : 28), copper);
+    ois.rotation.x = Math.PI / 2;
+    ois.position.set(x, .322, z);
+    lenses.add(ois);
+    disc(covers, silver, r, .038, x, .583, z);
+    disc(covers, glass, r * .91, .026, x, .606, z);
+    disc(covers, led ? flash : optic, r * .42, .012, x, .623, z);
     if (!led) {
-      disc(lenses, glass, r * .265, .01, x, .632, z);
-      disc(lenses, silver, r * .054, .006, x - r * .09, .64, z - r * .14);
+      disc(covers, glass, r * .265, .01, x, .632, z);
+      disc(covers, silver, r * .054, .006, x - r * .09, .64, z - r * .14);
     }
   }
   for (const lens of apertures) camera(lens.x, lens.z, lens.radius, lens.led);
-  const focus = new THREE.Vector3(apertures[0].x, 2.03 + .64, apertures[0].z);
+  const focus = new THREE.Vector3(apertures[0].x, 1.44 + .64, apertures[0].z);
   // Explode the primary lens into a retaining ring, aperture and coated
   // element. Their real separation produces changing reflections on the dive.
   const barrel = new THREE.Group();
@@ -206,22 +278,41 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
   const screen = new THREE.MeshPhysicalMaterial({
     color: 0x080d19, metalness: .24, roughness: .26, clearcoat: high ? .45 : 0, emissive: 0x092352,
   });
-  plate(front, screen, 2.84, 6.01, .03, .30, 0, -.20, 0);
-  disc(front, gasket, .074, .008, 0, -.22, -2.8);
-  disc(front, optic, .038, .008, 0, -.225, -2.8);
+  polish(screen, .025);
+  plate(panel, screen, 2.84, 6.01, .03, .30, 0, -.20, 0);
+  disc(selfie, gasket, .074, .008, 0, -.22, -2.8);
+  disc(selfie, optic, .038, .008, 0, -.225, -2.8);
 
   const logo = new THREE.Texture(mark);
+  logo.anisotropy = anisotropy;
   logo.colorSpace = THREE.SRGBColorSpace;
   logo.needsUpdate = true;
   const ink = new THREE.MeshBasicMaterial({ map: logo, transparent: true, toneMapped: false, depthWrite: false });
   const emblem = new THREE.Mesh(new THREE.PlaneGeometry(1.52, .684), ink);
   emblem.rotation.set(Math.PI/2, 0, Math.PI);
   emblem.position.y = -.221;
-  front.add(emblem);
+  panel.add(emblem);
+  const etching = new THREE.Mesh(new THREE.PlaneGeometry(.94, .423),
+    new THREE.MeshBasicMaterial({ map: logo, color: 0x7c8595, transparent: true, opacity: .8, depthWrite: false }));
+  etching.rotation.x = -Math.PI / 2;
+  etching.position.set(0, .437, .52);
+  back.add(etching);
+
+  // Captive fasteners rotate about their own bores on the final approach.
+  const pins = [-1, 1].flatMap(side => [-2.62, 2.62].map(z => {
+    const pin = group(screws);
+    pin.position.set(side * 1.324, 0, z);
+    disc(pin, alloy, .052, .066, 0, .409, 0);
+    box(pin, graphite, .066, .005, .013, 0, .444, 0);
+    return pin;
+  }));
 
   function part(layer: THREE.Group, arrival: number, y: number, dx: number, dy: number, dz: number) {
     const t = 1 - arrival;
     layer.visible = arrival > 0;
+    // Ease distant parts into view, including on ultra-wide viewports where
+    // the fixed camera can see the start of an approach.
+    layer.scale.setScalar(ramp(arrival, 0, .08));
     layer.position.set(dx * t, y + dy * t, dz * t);
     layer.rotation.set(.07 * dz * t, .1 * dx * t, .06 * dy * t);
   }
@@ -229,16 +320,46 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
     body, focus,
     assemble(p: Pose) {
       const lift = 1 - p.close;
-      part(pcb, p.board, 1.18 * lift, -9, -2, -10);
-      part(cell, p.battery, .28 * lift, 12, -2, -6);
-      part(lenses, p.cameras, 2.03 * lift, -8, 6, 9);
-      part(frame, p.frame, -.72 * lift, -9, -10, 3);
-      part(front, p.display, -1.76 * lift, 6, -10, 9);
-      // Finish the lateral travel before lowering the shell over the lenses.
-      const slide = 1 - ramp(p.cover, 0, .55);
+      const boardLift = .46 * lift;
+      // Keep the internals registered once seated. Lift the camera separately
+      // until the OIS stack closes and the lens glass is in place.
+      const cameraLift = boardLift + .98 * (1 - ramp(p.glass, 0, 1));
+      part(pcb, p.board, boardLift, -6, -4, -8);
+      socket.color.setRGB(.72 + p.glint, .4 + .55 * p.glint, .14 + .24 * p.glint);
+      part(ram, p.memory, 0, 1.4, 3.6, -3);
+      part(flashChip, p.storage, 0, -2, 4.2, 1.4);
+      part(regulators, p.powerIC, 0, 3.4, 1.8, .45);
+      part(frame, p.tray, boardLift, 0, -7, 3);
+      part(cell, p.battery, boardLift, 4, 1, 6);
+      part(coil, p.connector, 0, -1, 2.6, 1);
+      coil.rotation.y = .82 * (1 - p.connector);
+      part(tab, p.connector, 0, 0, 1.6, 0);
+      part(sensor, p.sensor, boardLift, -2.2, 4.5, -4);
+      part(lenses, p.cameras, cameraLift, -2, 3.1, -.8);
+      part(covers, p.glass, 0, -3.4, 2.2, -1.5);
+      part(speaker, p.speaker, boardLift, 4.1, 2, 1.9);
+      part(haptic, p.haptic, boardLift, -4, .8, 2.3);
+      part(port, p.port, boardLift, 0, .7, 5);
+      part(antenna, p.antenna, boardLift, 0, 4, 0);
+      part(flex, p.flex, boardLift, 1.1, 3.8, 0);
+      rails.forEach((rail, i) => part(rail, p.frame, boardLift, i ? 4 : -4, 0, 0));
+      // Hinge at the long edge, then compress the seal as the display lands.
+      const hinge = (1 - p.display) * 1.05;
+      front.visible = p.display > 0;
+      front.rotation.z = hinge;
+      front.position.set(1.5 * (1 - Math.cos(hinge)), -1.5 * Math.sin(hinge) - 4 * (1 - p.display), 0);
+      part(selfie, p.selfie, 0, -.6, -1.2, -1);
+      part(panel, p.bezel, 0, 0, -.22, 0);
+      const slide = 1 - ramp(p.cover, 0, .54);
       back.visible = p.cover > 0;
-      back.position.set(0, 6.8 * (1 - p.cover), -13 * slide);
+      back.position.set(0, 5.4 * (1 - p.cover), -10 * slide);
       back.rotation.x = -.5 * slide;
+      screws.visible = p.screws > 0;
+      pins.forEach(pin => {
+        pin.position.y = 2.4 * (1 - p.screws);
+        pin.rotation.y = p.screws * Math.PI * 3.5;
+        pin.scale.setScalar(ramp(p.screws, 0, .24));
+      });
       flyContacts(p.contacts);
       barrel.visible = p.optics > 0;
       barrel.position.y = .53 + .094 * ramp(p.optics, 0, .22);
@@ -250,6 +371,7 @@ export function phone(high: boolean, mark: HTMLImageElement, grain: THREE.Textur
       screen.emissiveIntensity = .86 * p.power;
     },
     dispose() {
+      ceramic.map?.dispose();
       traces.dispose();
       iris.dispose();
       pads.dispose();

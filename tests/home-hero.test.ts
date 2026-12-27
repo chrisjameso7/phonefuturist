@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pose, progress, stops } from '../src/components/home/choreography';
-import { heroProfile, heroQuality } from '../src/components/home/quality';
+import { bufferSize, deadline, heroProfile, heroQuality, resolutionController } from '../src/components/home/quality';
 
 describe('homepage graphics budget', () => {
   it('keeps the poster on severely constrained hardware', () => {
@@ -17,8 +17,10 @@ describe('homepage graphics budget', () => {
     expect(heroProfile('lite')).toEqual({ fps: 24, pixelRatio: 1, textureSize: 512, bevel: 1 });
   });
 
-  it('caps touch devices, midrange GPUs and six-core devices at medium', () => {
-    expect(heroQuality(8, 8, 16384, true)).toBe('medium');
+  it('uses a fast probe and adequate memory for high-end touch devices', () => {
+    expect(heroQuality(8, 8, 16384, true, true, 16.7)).toBe('high');
+    expect(heroQuality(8, 8, 16384, true, true, 20)).toBe('medium');
+    expect(heroQuality(8, undefined, 16384, true)).toBe('medium');
     expect(heroQuality(8, 8, 8192, false)).toBe('medium');
     expect(heroQuality(6, 8, 16384, false)).toBe('medium');
   });
@@ -31,10 +33,47 @@ describe('homepage graphics budget', () => {
     expect(heroQuality(8, 8, 16384, false, false)).toBe('medium');
   });
 
+  it('downgrades slow probes, even on nominally powerful hardware', () => {
+    expect(heroQuality(12, 8, 16384, false, true, 27)).toBe('medium');
+    expect(heroQuality(12, 8, 16384, false, true, 42)).toBe('lite');
+    expect(heroQuality(12, 8, 16384, false, true, 60)).toBe('low');
+  });
+
+  it.each([60, 90, 120, 144])('paces the economy loop at 24 frames per second on %i Hz', hz => {
+    let next = 0, count = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      const now = 1000 * i / hz;
+      if (now + .5 < next) continue;
+      next = deadline(now, next, 1000 / 24);
+      count++;
+    }
+    expect(count).toBe(240);
+    expect(deadline(30000, next, 1000 / 24)).toBeCloseTo(30000 + 1000 / 24);
+  });
+
+  it('limits 4K to capable desktops and preserves aspect ratio', () => {
+    expect(bufferSize('high', 1920, 1080, 2, 1, false)).toEqual([3840, 2160]);
+    expect(bufferSize('high', 4096, 2160, 2, 1, false)).toEqual([3840, 2025]);
+    expect(bufferSize('high', 1920, 1080, 2, .75, false)).toEqual([2880, 1620]);
+    expect(bufferSize('medium', 1920, 1080, 2, 1, false)[0]).toBeLessThan(1500);
+    expect(bufferSize('high', 1920, 1080, 2, 1, true)[0]).toBeLessThan(2100);
+    expect(bufferSize('lite', 360, 760, 3, 1, true)).toEqual([360, 760]);
+  });
+
+  it('reduces resolution gradually, with hysteresis on recovery', () => {
+    const adjust = resolutionController();
+    for (let i = 0; i < 11; i++) expect(adjust(33)).toBe(1);
+    expect(adjust(33)).toBeCloseTo(.9);
+    for (let i = 0; i < 149; i++) expect(adjust(16)).toBeCloseTo(.9);
+    expect(adjust(16)).toBe(1);
+    for (let i = 0; i < 90; i++) adjust(50);
+    expect(adjust(50)).toBe(.5);
+  });
+
   it('caps resolution, geometry and frame rate by tier', () => {
     expect(heroProfile('low')).toEqual({ fps: 0, pixelRatio: 1, textureSize: 0, bevel: 0 });
-    expect(heroProfile('medium')).toMatchObject({ fps: 30, pixelRatio: 1.5 });
-    expect(heroProfile('high')).toMatchObject({ fps: 60, pixelRatio: 2 });
+    expect(heroProfile('medium')).toMatchObject({ fps: 24, pixelRatio: 1.25 });
+    expect(heroProfile('high')).toMatchObject({ fps: 60, pixelRatio: 2, textureSize: 2048 });
   });
 });
 
@@ -42,10 +81,10 @@ describe('homepage scroll sequence', () => {
   it('releases while the hero is visible even on long feeds', () => {
     const anchors = stops(180, 2400, 5400, 6000);
     expect(anchors.release).toBeLessThan(90);
-    expect(progress(anchors.release, anchors)).toBeCloseTo(.15);
-    expect(progress(anchors.escape, anchors)).toBeCloseTo(.30);
-    expect(progress(2400, anchors)).toBeCloseTo(.53);
-    expect(progress(5400, anchors)).toBeCloseTo(.94);
+    expect(progress(anchors.release, anchors)).toBeCloseTo(.12);
+    expect(progress(anchors.escape, anchors)).toBeCloseTo(.28);
+    expect(progress(2400, anchors)).toBeCloseTo(.55);
+    expect(progress(5400, anchors)).toBeCloseTo(.95);
   });
 
   it.each([1, 240, 1800, 8000])('clamps rubber-band overscroll and reverses across a %ipx feed', end => {
@@ -63,11 +102,11 @@ describe('homepage scroll sequence', () => {
     const s = stops(180, 2000, 5200, 6000, 1400);
     expect(s.approach).toBeGreaterThan(1300);
     expect(s.reveal).toBeLessThan(2700);
-    expect(progress(s.approach, s)).toBeCloseTo(.35);
-    expect(progress(s.reveal, s)).toBeCloseTo(.75);
-    expect(pose(.435)).toMatchObject({ macro: 1, cameras: 1, close: 0 });
-    expect(pose(.61)).toMatchObject({ edge: 1, contacts: 1, optics: 0, macro: 0 });
-    expect(pose(.75)).toMatchObject({ edge: 0, orbit: 1 });
+    expect(progress(s.approach, s)).toBeCloseTo(.32);
+    expect(progress(s.reveal, s)).toBeCloseTo(.8);
+    expect(pose(.516)).toMatchObject({ macro: 1, cameras: 1, close: 0 });
+    expect(pose(.666)).toMatchObject({ edge: 1, contacts: 1, optics: 0, macro: 0 });
+    expect(pose(.80)).toMatchObject({ edge: 0, orbit: 1 });
   });
 
   it('can scrub back through each intermediate optical and assembly pose', () => {
@@ -76,16 +115,30 @@ describe('homepage scroll sequence', () => {
     expect(samples).toEqual([...samples].sort((a, b) => a - b));
     const forward = samples.map(pose);
     for (const shot of forward) {
-      expect(Object.values(shot).every(value => value >= 0 && value <= 1)).toBe(true);
+      expect(Object.values(shot).every(value => value >= 0 && value <= 1.008)).toBe(true);
     }
     expect(samples.reverse().map(pose)).toEqual(forward.reverse());
   });
 
+  it('seats every joint in order with no residual spring displacement', () => {
+    const order = ['board', 'dock', 'memory', 'storage', 'powerIC', 'battery', 'connector',
+      'sensor', 'cameras', 'glass', 'speaker', 'haptic', 'port', 'antenna', 'flex', 'frame',
+      'display', 'selfie', 'bezel', 'cover', 'screws'] as const;
+    const samples = Array.from({ length: 801 }, (_, i) => pose(i / 1000));
+    let previous = -1;
+    for (const name of order) {
+      const contact = samples.findIndex(shot => shot[name] > 1);
+      expect(contact, name).toBeGreaterThan(previous);
+      expect(pose(.8)[name], name).toBeCloseTo(1);
+      previous = contact;
+    }
+  });
+
   it('docks the same chip, closes the case and turns the display on last', () => {
-    expect(pose(.15)).toMatchObject({ escape: 0, layers: 0, board: 0 });
+    expect(pose(.12)).toMatchObject({ escape: 0, layers: 0, board: 0 });
     expect(pose(.31)).toMatchObject({ escape: 1, layers: 1, battery: 0 });
     expect(pose(.53)).toMatchObject({ dock: 1, layers: 0, board: 1, battery: 1, cameras: 1, close: 0 });
-    expect(pose(.75)).toMatchObject({ close: 1, cover: 1, turn: 0, power: 0 });
-    expect(pose(.94)).toMatchObject({ turn: 1, power: 1 });
+    expect(pose(.80)).toMatchObject({ close: 1, cover: 1, turn: 0, power: 0 });
+    expect(pose(.95)).toMatchObject({ turn: 1, power: 1 });
   });
 });

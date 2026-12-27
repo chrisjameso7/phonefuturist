@@ -8,6 +8,7 @@ const { stage } = Astro.props;
     <svg class:list={{ flip }} viewBox="0 0 440 240" preserveAspectRatio="none" fill="none" stroke="currentColor">
       <path d="M0 24h91l50 50h87l30 30h182 M0 36h87l50 50h87l30 30h186 M0 120h163l8 8h269
         M0 145h74l45 45h91l50-50h180 M0 156h70l46 46h98l50-50h47 M0 224h220l38-38h49" />
+      <path class="pulse" d="M0 36h87l50 50h87l30 30h186 M0 156h70l46 46h98l50-50h47" />
       <path stroke-width="5" stroke-linecap="round" d="M311 152h0 M307 186h0" />
     </svg>
   ))}
@@ -24,7 +25,7 @@ const { stage } = Astro.props;
     background: var(--pf-raised);
   }
   :global(.signature-live) .signature-frame { display: block; }
-  .signature-window { height: clamp(680px, 158svh, 2000px); }
+  .signature-window { height: clamp(920px, 218svh, 2560px); }
   svg {
     position: absolute;
     width: 50%;
@@ -35,5 +36,7 @@ const { stage } = Astro.props;
     opacity: .08;
   }
   path { vector-effect: non-scaling-stroke; }
+  .pulse { stroke-width: 2; stroke: #075bcf; stroke-dasharray: 18 150; stroke-dashoffset: var(--pulse, 0); }
+  :global(.signature-economy) .flip .pulse { display: none; }
   .flip { left: 50%; transform: scaleX(-1); }
 </style>

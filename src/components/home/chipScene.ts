@@ -2,8 +2,9 @@ import { pose, ramp } from './choreography';
 import { phone } from './phone';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { contactShadow, grainMap, studioMap } from './chipStudio';
-import { heroProfile, type HeroTier } from './quality';
+import { contactShadow, studioMap } from './chipStudio';
+import { bufferSize, heroProfile, type LiveTier } from './quality';
+import { sharpening } from './sharpen';
 
 // Paint the fine details on the chip lid once.
 function texture(size: number, paint: (ctx: CanvasRenderingContext2D) => void) {
@@ -52,11 +53,15 @@ function drawLid(ctx: CanvasRenderingContext2D, mark: HTMLImageElement) {
   ctx.drawImage(mark, -324, -146, 648, 292);
 }
 
-export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, 'low'>, mark: HTMLImageElement) {
+export function createChip(gl: WebGL2RenderingContext, tier: LiveTier, mark: HTMLImageElement,
+  maps?: { satin: HTMLImageElement; die: HTMLImageElement; board: HTMLImageElement }, touch = false) {
   const high = tier === 'high';
   const profile = heroProfile(tier);
   // MSAA and the power preference belong to the existing WebGL2 context.
   const renderer = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl, alpha: true });
+  renderer.debug.onShaderError = () => { throw new Error('Unsupported shader'); };
+  const anisotropy = high ? renderer.capabilities.getMaxAnisotropy() : 2;
+  const sharpen = high ? sharpening(renderer) : undefined;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = high;
@@ -78,7 +83,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   key.castShadow = high;
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
   key.shadow.camera.updateProjectionMatrix();
-  key.shadow.mapSize.set(512, 512);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.normalBias = .012;
   key.shadow.radius = 3;
   const rim = new THREE.DirectionalLight(0xabcaff, 3);
@@ -89,8 +94,15 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   const stack = Array.from({ length: 4 }, () => new THREE.Group());
   chip.add(...stack);
 
-  const grain = high ? grainMap() : null;
-  const handset = phone(high, mark, grain);
+  // The 2K brushed map packs tangent normals, roughness (G) and metal mask
+  // (B) into a single linear WebP shared across all machined surfaces.
+  const grain = maps ? new THREE.Texture(maps.satin) : null;
+  if (grain) {
+    grain.anisotropy = anisotropy;
+    grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+    grain.needsUpdate = true;
+  }
+  const handset = phone(high, mark, grain, anisotropy, maps?.board);
   rig.add(chip, handset.body);
   const alloy = (color: number) => new THREE.MeshStandardMaterial({
     color, metalness: high ? .85 : .52, roughness: high ? .54 : .32, roughnessMap: grain, normalMap: grain,
@@ -122,9 +134,9 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   const contacts = new THREE.InstancedMesh(
     new RoundedBoxGeometry(.067, .094, .235, 1, .017), copper, 80,
   );
-  const bumps = high ? new THREE.InstancedMesh(contacts.geometry, copper, 80) : null;
+  const bumps = new THREE.InstancedMesh(contacts.geometry, copper, 80);
   const pin = new THREE.Object3D();
-  for (let i = 0; i < (high ? 160 : 80); i++) {
+  for (let i = 0; i < 160; i++) {
     const inner = i >= 80;
     const angle = Math.floor((i % 80) / 20) * Math.PI / 2;
     pin.rotation.y = angle;
@@ -132,16 +144,18 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
     pin.position.set(((i % 20) - 9.5) * .115, inner ? -.04 : -.312, inner ? 1.15 : 1.343)
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle);
     pin.updateMatrix();
-    if (inner) bumps?.setMatrixAt(i - 80, pin.matrix);
+    if (inner) bumps.setMatrixAt(i - 80, pin.matrix);
     else contacts.setMatrixAt(i, pin.matrix);
   }
   stack[0].add(contacts);
-  if (bumps) stack[1].add(bumps);
+  stack[1].add(bumps);
 
-  const lid = texture(profile.textureSize, ctx => drawLid(ctx, mark));
-  lid.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const lid = maps ? new THREE.Texture(maps.die) : texture(profile.textureSize, ctx => drawLid(ctx, mark));
+  lid.colorSpace = THREE.SRGBColorSpace;
+  lid.anisotropy = anisotropy;
+  lid.needsUpdate = true;
   const silicon = new THREE.MeshPhysicalMaterial({
-    map: lid, metalness: .36, roughness: .44, clearcoat: high ? .22 : 0, clearcoatRoughness: .35,
+    map: lid, normalMap: grain, normalScale: new THREE.Vector2(.12, .12), metalness: .36, roughness: .44, clearcoat: high ? .22 : 0, clearcoatRoughness: .35,
     iridescence: high ? .16 : 0, iridescenceThicknessRange: [180, 320],
   });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.29, 2.29), silicon);
@@ -159,20 +173,19 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
   window.addEventListener('pf:theme-change', lightStudio);
 
   let width = 0, height = 0;
+  let firstFrame = true;
   return {
-    resize(w: number, h: number) {
+    resize(w: number, h: number, scale = 1) {
       width = w;
       height = h;
-      const budget = high ? 3_200_000 : tier === 'lite' ? 500_000 : 1_400_000;
-      const ratio = Math.min(devicePixelRatio, profile.pixelRatio, Math.sqrt(budget / (w * h)));
-      const pixelsX = Math.round(w * ratio), pixelsY = Math.round(h * ratio);
+      const [pixelsX, pixelsY] = bufferSize(tier, w, h, devicePixelRatio, scale, touch);
       if (gl.canvas.width !== pixelsX || gl.canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     },
     render(seconds: number, progress: number, x: number, y: number, unit: number) {
       const p = pose(progress);
       // Orbit around the primary optic, then look almost parallel to the
       // chassis as the plates seat. Keep the actual lighting fixed in the studio.
-      const upright = ramp(progress, .63, .75);
+      const upright = ramp(progress, .679, .779);
       const yaw = -.17 * p.escape + .73 * p.macro - .81 * p.orbit + 1.4 * upright;
       rig.rotation.set(.85 * upright + 1.01 * p.macro - .45 * p.edge, azimuth, 0, 'YXZ');
       rig.rotateY(yaw - azimuth);
@@ -180,35 +193,48 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
 
       // Long lens for the poster match, short dolly for depth as parts fly in.
       // Shift the frustum rather than panning away from the hero's CSS anchor.
-      const dolly = ramp(progress, .3, .405) * (1 - ramp(progress, .66, .75));
+      const dolly = ramp(progress, .29, .385) * (1 - ramp(progress, .69, .78));
       const distance = 1 / (1 / 180 + dolly / 15 + p.macro / 4);
       camera.position.copy(direction).multiplyScalar(distance);
-      const aim = ramp(progress, .36, .432) * (1 - ramp(progress, .446, .52));
+      // Follow the socket through the click, pan to the camera, then
+      // pull back to show the connectors and the display hinge.
+      const socket = ramp(progress, .307, .38) * (1 - ramp(progress, .4, .472));
+      focus.set(.63, .75, -1.81).applyQuaternion(rig.quaternion);
+      camera.position.addScaledVector(focus, socket);
       focus.copy(handset.focus).applyQuaternion(rig.quaternion);
+      const aim = ramp(progress, .46, .516) * (1 - ramp(progress, .52, .573));
       camera.position.addScaledVector(focus, aim);
-      unit *= Math.pow(7.2, p.macro) * (1 - .1 * p.edge);
-      y += unit * .24 * p.cameras * (1 - p.close) * (1 - p.macro);
+      unit *= (1 + 1.55 * socket) * Math.pow(5.9, p.macro) * (1 - .1 * p.edge);
+      y += unit * .16 * p.cameras * (1 - p.close) * (1 - p.macro);
       // Preserve depth precision for sub-millimetre laminations in long shots.
       camera.near = Math.max(.08, distance - 22);
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * unit * distance)));
       camera.setViewOffset(width, height, width / 2 - x, height / 2 - y, width, height);
-      handset.body.visible = progress > .3;
+      handset.body.visible = progress > .28;
       if (handset.body.visible) handset.assemble(p);
 
       const float = Math.sin(seconds * 1.15);
       const idle = 1 - p.escape;
-      const seat = .314 + 1.18 * (1 - p.close);
-      chip.position.set(.73 * p.dock, (.06 + .095 * float) * idle + seat * p.dock, -1.91 * p.dock);
+      const seat = .318 + .46 * (1 - p.close);
+      // Keep the loose package above the incoming PCB until the socket is level.
+      const clearance = 1.46 * ramp(progress, .29, .335) * (1 - ramp(progress, .335, .378));
+      chip.position.set(.73 * p.dock, (.06 + .095 * float) * idle + seat * p.dock + clearance + .65 * Math.sin(Math.PI * p.dock), -1.91 * p.dock);
       chip.scale.setScalar(1 - .762 * p.dock);
       chip.scale.y *= 1 - .32 * p.dock;
       chip.rotation.y = idle * .20 * Math.sin(seconds * .51);
       chip.rotation.x = idle * .032 * Math.sin(seconds * .8);
       stack.forEach((layer, i) => { layer.position.y = (i - 1.5) * .78 * p.layers; });
+      contacts.position.y = -.54 * p.layers;
+      bumps.position.y = -.35 * p.layers;
       shadow.rotation.z = chip.rotation.y;
       shadow.position.y = -.49 - 1.2 * p.layers;
       shadow.material.opacity = (.32 - .06 * float) * idle;
       shadow.visible = idle > 0;
       renderer.render(scene, camera);
+      if ((firstFrame && !renderer.info.render.calls) || gl.isContextLost()) throw new Error('No WebGL frame');
+      if (renderer.info.render.calls) sharpen?.draw(x / width, y / height);
+      if (firstFrame && gl.getError() !== gl.NO_ERROR) throw new Error('WebGL setup failed');
+      firstFrame = false;
     },
     dispose() {
       window.removeEventListener('pf:theme-change', lightStudio);
@@ -220,7 +246,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
         }
       });
       contacts.dispose();
-      bumps?.dispose();
+      bumps.dispose();
       handset.dispose();
       materials.forEach(material => material.dispose());
       key.shadow.dispose();
@@ -228,6 +254,7 @@ export function createChip(gl: WebGL2RenderingContext, tier: Exclude<HeroTier, '
       shadow.material.map?.dispose();
       studio?.dispose();
       lid.dispose();
+      sharpen?.dispose();
       renderer.dispose();
     },
   };

@@ -1,7 +1,14 @@
 import { progress, ramp, stops } from './choreography';
-import { heroProfile, heroQuality } from './quality';
+import { deadline, heroProfile, heroQuality, resolutionController } from './quality';
 
 type Chip = ReturnType<typeof import('./chipScene').createChip>;
+
+async function artwork(src: string) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  return image;
+}
 
 function observeChip(host: HTMLElement) {
   const home = host.closest<HTMLElement>('.nr-home')!;
@@ -20,6 +27,10 @@ function observeChip(host: HTMLElement) {
   let last = 0;
   let seconds = 0;
   let interval = 0;
+  let next = 0;
+  let resolutionScale = 1;
+  let consecutive = false;
+  const resolution = resolutionController();
   const canvas = document.createElement('canvas');
 
   function measure() {
@@ -32,7 +43,7 @@ function observeChip(host: HTMLElement) {
     const boardY = center(assembly), endY = center(finish);
     const anchors = stops(hero.offsetHeight, boardY - middle, endY - middle,
       document.documentElement.scrollHeight - document.documentElement.clientHeight, assembly.clientHeight);
-    chip!.resize(w, h);
+    chip!.resize(w, h, resolutionScale);
     return { w, h, middle, endY, anchors, assemblyHeight: assembly.clientHeight, slot: finish.clientHeight,
       x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
   }
@@ -45,11 +56,20 @@ function observeChip(host: HTMLElement) {
   function draw(now: number) {
     frame = 0;
     if (!chip || disposed || document.hidden) return;
-    if (last && now - last < interval - 1) return invalidate();
+    if (now + .5 < next) return invalidate();
+    next = deadline(now, next, interval);
     try {
       // Reveal the scroll space and measure it in the same frame as the
       // first render. Failed starts and context loss leave only the hero.
       if (!canvas.isConnected) home.classList.add('signature-live');
+      if (interval < 20 && last && !needsResize) {
+        const adjusted = resolution(consecutive || now - last < 80 ? now - last : 0);
+        if (adjusted !== resolutionScale) {
+          resolutionScale = adjusted;
+          chip.resize(layout.w, layout.h, resolutionScale);
+        }
+      }
+      consecutive = false;
       if (needsResize) {
         layout = measure();
         needsResize = false;
@@ -57,7 +77,7 @@ function observeChip(host: HTMLElement) {
       const { w, h, middle, endY, anchors, assemblyHeight, slot, x, y, scale } = layout;
       const scroll = scrollY;
       const p = progress(scroll, anchors);
-      const release = ramp(p, .15, .3);
+      const release = ramp(p, .12, .28);
       const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
       // Gently follow the openings in the feed as they pass the reading area.
       const track = (anchor: number) => {
@@ -71,10 +91,10 @@ function observeChip(host: HTMLElement) {
       const targetY = endY - scroll < middle
         ? remaining - visible / 2
         : middle + track(endY);
-      const targetX = mix(x, w / 2, ramp(p, .24, .405));
+      const targetX = mix(x, w / 2, ramp(p, .22, .36));
       const expanded = Math.min(w / 7.35, Math.min(assemblyHeight, 1.38 * (h - middle)) / 7.6);
       const closed = Math.min(w / 4, Math.max(visible, 100) / 6.8);
-      const unit = mix(scale, mix(expanded, closed, ramp(p, .62, .75)), release);
+      const unit = mix(scale, mix(expanded, closed, ramp(p, .676, .78)), release);
       if (last) seconds += Math.min(now - last, 100) / 1000;
       last = now;
       // Stay beside the CTA until the bottom of the stack crosses the hero.
@@ -83,9 +103,11 @@ function observeChip(host: HTMLElement) {
       chip.render(seconds, p, safeX, mix(y - scroll, targetY, travel), unit);
       if (!canvas.isConnected) host.append(canvas);
       // After release only changes to scroll, geometry or lighting need frames.
-      if (p < .30) {
+      if (p >= .28) assembly.style.setProperty('--pulse', String(-Math.round(840 * p)));
+      if (p < .28) {
+        consecutive = true;
         traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
-        signals?.setAttribute('stroke-dashoffset', String(-(seconds * 10 % 100)));
+        signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
         invalidate();
       }
     } catch {
@@ -93,7 +115,21 @@ function observeChip(host: HTMLElement) {
     }
   }
 
-  async function start() {
+  // Probe an unattached context for five refresh intervals. A median avoids
+  // rejecting a device because of one busy frame during page startup.
+  const samples: number[] = [];
+  let previous = 0;
+  function probe(now: number) {
+    if (disposed || !gl || document.hidden) return;
+    if (gl.isContextLost()) return dispose();
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (previous) samples.push(now - previous);
+    previous = now;
+    if (samples.length < 5) frame = requestAnimationFrame(probe);
+    else void start(samples.sort((a, b) => a - b)[2]);
+  }
+
+  async function start(frameMs?: number) {
     loading = true;
     try {
       const device = navigator as Navigator & { deviceMemory?: number };
@@ -107,12 +143,22 @@ function observeChip(host: HTMLElement) {
         powerPreference: best === 'high' ? 'high-performance' : 'low-power',
       });
       if (!gl) return dispose();
+      if (frameMs === undefined) {
+        samples.length = 0;
+        previous = 0;
+        loading = false;
+        frame = requestAnimationFrame(probe);
+        return;
+      }
       const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      const tier = heroQuality(cores, device.deviceMemory, textureLimit, touch, !!gl.getExtension('EXT_color_buffer_float'));
+      const tier = heroQuality(cores, device.deviceMemory, textureLimit, touch, !!gl.getExtension('EXT_color_buffer_float'), frameMs);
       if (tier === 'low') return dispose();
-      const mark = new Image();
-      mark.src = '/assets/phonefuturist-mark.svg';
-      const [{ createChip }] = await Promise.all([import('./chipScene'), mark.decode()]);
+      const [{ createChip }, mark, maps] = await Promise.all([
+        import('./chipScene'), artwork('/assets/phonefuturist-mark.svg'),
+        tier === 'high' ? Promise.all([artwork('/assets/signature-die.webp'), artwork('/assets/signature-satin.webp'),
+          artwork('/assets/signature-board.webp')])
+          .then(([die, satin, board]) => ({ die, satin, board })) : undefined,
+      ]);
       if (disposed) return;
       if (document.hidden) {
         // A tab switch during the import must not start shader compilation.
@@ -120,7 +166,8 @@ function observeChip(host: HTMLElement) {
         return;
       }
       interval = 1000 / heroProfile(tier).fps;
-      chip = createChip(gl, tier, mark);
+      chip = createChip(gl, tier, mark, maps, touch);
+      home.classList.toggle('signature-economy', tier !== 'high');
       sync();
     } catch {
       // Keep the static frame if the WebGL context, artwork or module is unavailable.
@@ -130,7 +177,8 @@ function observeChip(host: HTMLElement) {
 
   function sync() {
     cancelAnimationFrame(frame);
-    last = 0;
+    last = next = 0;
+    consecutive = false;
     if (disposed || document.hidden) return;
     if (chip) frame = requestAnimationFrame(draw);
     else if (!loading) frame = requestAnimationFrame(() => void start());
@@ -154,7 +202,8 @@ function observeChip(host: HTMLElement) {
     if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
-    home.classList.remove('signature-live');
+    home.classList.remove('signature-live', 'signature-economy');
+    assembly.style.removeProperty('--pulse');
     window.removeEventListener('scroll', invalidate);
     window.removeEventListener('resize', remeasure);
     window.removeEventListener('pf:theme-change', invalidate);

@@ -78,6 +78,7 @@ const signals = [
   .circuit path { vector-effect: non-scaling-stroke; }
   [data-signals] { stroke-opacity: .66; stroke-linecap: round; }
   :global([data-theme="light"]) [data-signals] { stroke-opacity: .32; }
+  :global(.signature-economy) [data-signals] path:nth-child(even) { display: none; }
   [data-signals]:not([stroke-dashoffset]) { display: none; }
   @media (prefers-reduced-motion: reduce) {
     [data-signals] { display: none; }

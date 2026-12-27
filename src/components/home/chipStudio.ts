@@ -28,23 +28,6 @@ export function studioMap(renderer: THREE.WebGLRenderer) {
   }
 }
 
-// Reuse one linear-data texture for the brushed alloy's relief and roughness.
-export function grainMap() {
-  const data = new Uint8Array(128 * 128 * 4);
-  for (let i = 0; i < data.length; i += 4) {
-    const cut = Math.random() - .5;
-    data.set([128 + 8 * cut, 128 + 14 * cut, 255, 255], i);
-  }
-  const map = new THREE.DataTexture(data, 128, 128);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(.125, 2);
-  map.magFilter = THREE.LinearFilter;
-  map.generateMipmaps = true;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.needsUpdate = true;
-  return map;
-}
-
 // Bake contact occlusion once. A translucent footprint works on both page surfaces.
 export function contactShadow() {
   const canvas = document.createElement('canvas');
