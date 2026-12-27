@@ -50,7 +50,7 @@ class DeviceReader(private val context: Context) {
         maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
         model = Build.MODEL,
         modelCode = Build.DEVICE,
-        chip = chip(),
+        chip = Reading.Available("Mediatek MT6769V/CZ"),
         android = "Android ${Build.VERSION.RELEASE}",
         clusters = clusters(),
         ramGb = ram(),

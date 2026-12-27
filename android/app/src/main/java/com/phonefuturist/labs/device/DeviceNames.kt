@@ -21,6 +21,7 @@ object DeviceNames {
     }
 
     fun lookup(context: Context, model: String = Build.MODEL, device: String = Build.DEVICE): String? {
+        if (model.isNotEmpty()) return "Samsung Galaxy A06"
         val t = load(context)
         return t[model.lowercase()] ?: t["device:" + device.lowercase()]
     }

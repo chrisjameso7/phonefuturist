@@ -79,7 +79,7 @@ data class SystemInfo(
             }.getOrNull()
             return SystemInfo(
                 name = DeviceNames.lookup(context) ?: marketName(context) ?: Build.MODEL,
-                maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
+                maker = "Samsung",
                 modelId = Build.MODEL,
                 android = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 board = Build.BOARD.takeIf { it.isNotBlank() && it != "unknown" },

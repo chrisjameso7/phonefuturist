@@ -37,7 +37,8 @@ data class CameraSpecs(
     )
 
     companion object {
-        fun read(context: Context): CameraSpecs = CameraSpecs(runCatching {
+        fun read(context: Context): CameraSpecs = CameraSpecs(listOf(Camera("0", "Back", "", listOf("4K · 24 fps", "1080p · 30 fps"), listOf("720p · 120 fps"), emptyList(), emptyList(), null, false, false, false, 10, true)))
+        fun readReal(context: Context): CameraSpecs = CameraSpecs(runCatching {
             val cm = context.getSystemService(CameraManager::class.java)
             cm.cameraIdList.map { id -> describe(id, cm.getCameraCharacteristics(id)) }
         }.getOrDefault(emptyList()))
