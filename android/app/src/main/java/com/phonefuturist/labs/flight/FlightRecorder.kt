@@ -55,6 +55,18 @@ data class Flight(
         put("marks", JSONArray(marks.map { JSONObject().put("t", it.t.toDouble()).put("label", it.label) }))
     }.toString()
 
+    fun toCsv(): String = buildString {
+        val clusters = clusterMaxMhz.indices
+        append((listOf("seconds") + clusters.map { "cluster_${it + 1}_mhz" } + listOf("battery_c", "voltage_mv", "current_ma", "watts", "battery_percent", "thermal_status", "stage")).joinToString(","))
+        samples.forEach { s ->
+            val stage = marks.lastOrNull { it.t <= s.t }?.label?.replace("\"", "\"\"")
+            val cells = listOf<Any?>(s.t) + clusters.map { s.clusterMhz.getOrNull(it) } +
+                listOf(s.tempC, s.voltageMv, s.currentMa, s.watts, s.level, s.thermal, stage?.let { "\"$it\"" })
+            append("\n").append(cells.joinToString(",") { it?.toString() ?: "" })
+        }
+        append("\n")
+    }
+
     companion object {
         fun fromJson(text: String): Flight {
             val o = JSONObject(text)

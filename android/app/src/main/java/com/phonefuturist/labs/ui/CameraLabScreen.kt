@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
+import com.phonefuturist.labs.pro.ProFeature
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -86,6 +88,7 @@ fun CameraLabScreen(open: (Screen) -> Unit) {
                         Text(title, style = MaterialTheme.typography.titleMedium)
                         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
+                    proFeature(screen)?.let { Pro.tag(it) }?.let { Tag(it) }
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -171,6 +174,7 @@ fun CameraSpeedScreen() {
             error = null; result = null
             runCatching {
                 result = CameraTests.speed(context, lifecycle, view) { stage = it }
+                Pro.markTried(ProFeature.CameraSpeed)
             }.onFailure { error = tr("The camera test stopped: {0}", it.message ?: it.javaClass.simpleName) }
             stage = null
         }
@@ -256,6 +260,7 @@ fun CameraVideoScreen() {
             val fps = fpsOptions.getOrElse(pickF) { 30 }
             runCatching {
                 result = CameraTests.video(context, lifecycle, view, quality, fps) { seconds = it }
+                Pro.markTried(ProFeature.CameraVideo)
             }.onFailure { error = tr("The video test stopped: {0}", it.message ?: it.javaClass.simpleName) }
             seconds = null
         }
@@ -354,7 +359,7 @@ fun CameraSharpnessScreen() {
                     result = if (b == null) SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo couldn't be read. Try again."))
                     else withContext(Dispatchers.Default) { runCatching { ChartPhoto.analyze(b, rot) }.getOrElse { SlantedEdge.Chart.Failed(com.phonefuturist.labs.i18n.I18n.t("The photo was too large to analyse.")) } }
                     b?.recycle()
-                    (result as? SlantedEdge.Chart.Ok)?.let { com.phonefuturist.labs.fingerprint.LabStore.saveSharpness(context, it.lpPerPictureHeight) }
+                    (result as? SlantedEdge.Chart.Ok)?.let { com.phonefuturist.labs.fingerprint.LabStore.saveSharpness(context, it.lpPerPictureHeight); Pro.markTried(ProFeature.CameraSharpness) }
                     busy = false
                 }
             }

@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
+import com.phonefuturist.labs.pro.ProFeature
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,15 +129,17 @@ fun PassportScreen() {
                             else "This check has a public link. Anyone with it can see the report.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                         )
+                        if (Pro.locked && done == null) ProNote(ProFeature.PassportShare, "Shareable reports are part of Pro.")
                         PillButton(
                             when { sharing -> "Signing…"; done == null -> "Share signed report"; else -> "Share link" },
                             Modifier.fillMaxWidth(), enabled = !sharing, icon = Icons.Rounded.Share,
                         ) {
+                            if (done == null && !Pro.canUse(ProFeature.PassportShare)) { Pro.show(); return@PillButton }
                             sharing = true; message = null
                             scope.launch {
                                 when (val r = share.share(latest)) {
                                     is PassportShare.Result.Shared -> {
-                                        sharedTick++
+                                        sharedTick++; Pro.markTried(ProFeature.PassportShare)
                                         if (!r.verified) message = I18n.t("Shared. Google Play couldn't verify this phone, so the report says Not verified.")
                                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                                             .putExtra(Intent.EXTRA_TEXT, I18n.t("Device Passport for my ${latest.model}: ${r.url}"))

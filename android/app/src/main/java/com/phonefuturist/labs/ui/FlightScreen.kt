@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -84,7 +85,7 @@ fun FlightScreen() {
                 Text("No recordings yet. Run any test and it will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        items(entries, key = { it.id }) { e ->
+        items(if (Pro.locked) entries.take(1) else entries, key = { it.id }) { e ->
             Card(Modifier.fillMaxWidth(), onClick = { openId = e.id }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -98,7 +99,19 @@ fun FlightScreen() {
                 }
             }
         }
+        if (Pro.locked && entries.size > 1) item { ProTeaser(tr("{0} earlier runs are saved. Pro opens them all.", entries.size - 1)) }
     }
+}
+
+/** Shares the run as a spreadsheet file, one row per sample. */
+private fun exportFlight(context: android.content.Context, f: Flight) {
+    val file = java.io.File(context.cacheDir, "share").apply { mkdirs() }.resolve("pf-labs-flight-${f.id}.csv")
+    file.writeText(f.toCsv())
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/csv")
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = android.content.ClipData.newRawUri(null, uri)
+    runCatching { context.startActivity(android.content.Intent.createChooser(send, null)) }
 }
 
 private fun duration(s: Float): String = "${(s / 60).toInt()}:${"%02d".format((s % 60).toInt())}"
@@ -192,6 +205,10 @@ private fun FlightDetail(f: Flight, onBack: () -> Unit, onDelete: () -> Unit) {
                 "",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
+        }
+        item {
+            val context = LocalContext.current
+            PillButton("Export as CSV", Modifier.fillMaxWidth(), primary = false) { if (Pro.locked) Pro.show() else exportFlight(context, f) }
         }
         item { TextButton(onClick = onDelete) { Text("Delete recording", color = MaterialTheme.colorScheme.error) } }
     }

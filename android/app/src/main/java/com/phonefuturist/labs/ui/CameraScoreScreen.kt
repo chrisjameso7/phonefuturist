@@ -1,5 +1,6 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.clickable
@@ -113,7 +114,7 @@ fun CameraScoreScreen(open: (Screen) -> Unit) {
                 result = saved; problem = r.problem; showPreview = false
                 ProcessCameraProvider.getInstance(context).get().unbindAll()
                 if (r.problem == null) {
-                    LabStore.saveCamera(context, saved)
+                    LabStore.saveCamera(context, saved); LabStore.addCameraHistory(context, saved)
                     if (AppSettings.autoPost) launch { send(saved) }
                 }
             } catch (e: CancellationException) {
@@ -174,24 +175,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
         }
     }
     problem?.let { item { Text(I18n.t(it) + " " + I18n.t("This run doesn't count."), color = MaterialTheme.colorScheme.error) } }
-    item {
-        Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
-            SectionLabel("Speed", Modifier.padding(top = 12.dp, bottom = 4.dp))
-            InfoRow("Camera start-up", ms(m.startMs), divider = false)
-            InfoRow("Focus", m.focusMs?.let { ms(it) } ?: if (problem == null) "Fixed focus" else "Not measured")
-            InfoRow("Tap to photo, fast mode", ms(m.photoMs))
-            InfoRow("Shot to shot", ms(m.burstMs))
-            InfoRow("Tap to photo, quality mode", ms(m.qualityMs))
+    if (Pro.locked) item { ProTeaser("See what makes up your score: start-up, focus, shutter lag, frame rate and dropped frames.") }
+    else {
+        item {
+            Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+                SectionLabel("Speed", Modifier.padding(top = 12.dp, bottom = 4.dp))
+                InfoRow("Camera start-up", ms(m.startMs), divider = false)
+                InfoRow("Focus", m.focusMs?.let { ms(it) } ?: if (problem == null) "Fixed focus" else "Not measured")
+                InfoRow("Tap to photo, fast mode", ms(m.photoMs))
+                InfoRow("Shot to shot", ms(m.burstMs))
+                InfoRow("Tap to photo, quality mode", ms(m.qualityMs))
+            }
         }
-    }
-    item {
-        Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
-            SectionLabel("Video", Modifier.padding(top = 12.dp, bottom = 4.dp))
-            InfoRow("Best mode recorded", videoMode(m), divider = false)
-            InfoRow("Real frame rate", "${oneDecimal(m.fpsX100 / 100.0)} fps")
-            InfoRow("Slowest 1% of frames", tr("{0} ms (ideal {1} ms)", oneDecimal(m.p99X100 / 100.0), oneDecimal(1000.0 / m.targetFps)))
-            InfoRow("Codec", r.codec)
+        item {
+            Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+                SectionLabel("Video", Modifier.padding(top = 12.dp, bottom = 4.dp))
+                InfoRow("Best mode recorded", videoMode(m), divider = false)
+                InfoRow("Real frame rate", "${oneDecimal(m.fpsX100 / 100.0)} fps")
+                InfoRow("Slowest 1% of frames", tr("{0} ms (ideal {1} ms)", oneDecimal(m.p99X100 / 100.0), oneDecimal(1000.0 / m.targetFps)))
+                InfoRow("Codec", r.codec)
+            }
         }
+        item { CameraHistory() }
     }
     item {
         val sharpness = remember { LabStore.sharpness(context) }
@@ -220,7 +225,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
                     test = "PF Camera", device = info.displayName, chip = info.chip, system = "${info.modelId} · ${info.summary()}",
                     hero = ShareScore("Camera score", s.overall),
                     headline = listOf(ShareScore("Speed", s.speed), ShareScore("Video", s.video)),
-                    scores = listOfNotNull(
+                    scores = if (Pro.locked) emptyList() else listOfNotNull(
                         ShareScore("Camera start-up, ms", m.startMs), m.focusMs?.let { ShareScore("Focus, ms", it) }, ShareScore("Tap to photo, ms", m.photoMs),
                         ShareScore("Shot to shot, ms", m.burstMs), ShareScore("Quality photo, ms", m.qualityMs),
                     ),
@@ -236,4 +241,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )
     }
+}
+
+/** Camera scores over time, and what changed since the run before. */
+@Composable
+private fun CameraHistory() {
+    val context = LocalContext.current
+    val runs = remember { LabStore.cameraHistory(context) }
+    if (runs.size >= 2) HistoryChart(
+        listOf("Overall" to runs.map { it.overall }, "Speed" to runs.map { it.speed }, "Video" to runs.map { it.video }),
+    )
 }

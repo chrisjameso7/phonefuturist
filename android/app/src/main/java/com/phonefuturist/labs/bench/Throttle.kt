@@ -123,6 +123,7 @@ class ThrottleViewModel(app: Application) : AndroidViewModel(app) {
                     com.phonefuturist.labs.fingerprint.LabStore.saveThrottle(app, com.phonefuturist.labs.fingerprint.LabStore.Throttle(
                         v.minutes, sum.stability, if (temps.size >= 2) temps.last() - temps.first() else null, System.currentTimeMillis()))
                     // And the full session for Thermal Intelligence.
+                    if (v.minutes > 3 || v.recovery != null) com.phonefuturist.labs.pro.Pro.markTried(com.phonefuturist.labs.pro.ProFeature.LongThrottle)
                     LabStore.addThermalSession(app, com.phonefuturist.labs.fingerprint.ThermalSession.of(v.minutes, v.samples, v.recovery))
                 }
             }

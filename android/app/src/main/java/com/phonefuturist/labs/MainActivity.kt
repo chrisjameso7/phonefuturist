@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppUpdates.check()
+        com.phonefuturist.labs.pro.Pro.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -70,6 +71,8 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra("pf.live")?.takeIf { it == "Bench" }?.let { AuthLinks.openScreen.value = it }
         if (intent != null && applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
         {
+            // Debug builds only: shows the app as it looks once Pro is on sale ("new") and the free tries are used ("tried").
+            intent.getStringExtra("pf.pro")?.let { com.phonefuturist.labs.pro.Pro.previewLocked(allTried = it == "tried") }
             intent.getStringExtra("pf.screen")?.let { AuthLinks.openScreen.value = it }
             // Debug builds only: draw a sample share card to a file so CI can show it.
             if (intent.getBooleanExtra("pf.sharecard", false)) Thread { renderSampleCard() }.start()

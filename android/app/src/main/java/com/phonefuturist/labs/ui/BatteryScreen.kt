@@ -1,5 +1,7 @@
 package com.phonefuturist.labs.ui
 
+import com.phonefuturist.labs.pro.Pro
+import com.phonefuturist.labs.pro.ProFeature
 import com.phonefuturist.labs.i18n.tr
 
 import androidx.compose.foundation.layout.Arrangement
@@ -91,7 +93,8 @@ fun BatteryScreen() {
                             else "Use the phone normally for at least 15 minutes.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                         )
-                        Button(onClick = vm::record, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Start recording") }
+                        if (Pro.locked) ProNote(ProFeature.BatteryRecording, "Recording charging and drain is part of Pro.")
+                        Button(onClick = { if (Pro.canUse(ProFeature.BatteryRecording)) { vm.record(); Pro.markTried(ProFeature.BatteryRecording) } else Pro.show() }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Start recording") }
                     } else {
                         val minutes = if (s.size > 1) (s.last().timeMs - s.first().timeMs) / 60000 else 0
                         if (rateHint(s)) Text("", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
