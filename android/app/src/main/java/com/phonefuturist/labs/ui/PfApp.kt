@@ -116,7 +116,7 @@ fun PfApp(windowSize: WindowSizeClass) {
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
     val openScreen by AuthLinks.openScreen.collectAsState()
     LaunchedEffect(openScreen) {
-        openScreen?.let { n -> if (n == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
+        openScreen?.let { n -> if (Tab.entries.any { it.name == n }) selectTab(Tab.valueOf(n)) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
     }
     // Ask once, the first time a test starts, so the live progress can show outside the app.
     val live by com.phonefuturist.labs.run.LiveRun.live.collectAsState()
