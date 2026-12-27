@@ -1,0 +1,55 @@
+---
+// The PF Labs privacy policy, one text for every place it is shown.
+const providers = [
+  ['Cloudflare', 'Runs this site and the app’s server, including the speed test', 'https://www.cloudflare.com/privacypolicy/'],
+  ['Supabase', 'Stores posted results, shared passports and optional accounts', 'https://supabase.com/privacy'],
+  ['Google', 'Checks that results come from the real app on a genuine phone, handles Android purchases, and signs you in if you choose Google sign-in', 'https://policies.google.com/privacy'],
+];
+---
+<h1>PF Labs privacy policy</h1>
+<p class="date">Last updated: <time datetime="2026-12-27">27 December 2026</time></p>
+
+<p>PF Labs is a set of testing apps from PhoneFuturist. You don’t need an account, and most of what it measures never leaves your device. This policy covers the PF Labs apps for Android and Windows and this website. The <a href="https://phonefuturist.com/privacy">PhoneFuturist policy</a> covers the news site.</p>
+<p>The PF Labs apps and this website have no ads and no analytics code. The apps don’t use your location or your microphone.</p>
+
+<h2>What stays on your device</h2>
+<ul>
+  <li>What the app reads to show you: chip, clock speeds, memory, storage, display, sensors, cameras, battery, network and signal details.</li>
+  <li>Your result history, throttling tests, Flight Recorder logs, battery sessions, speed tests and passports, unless you share or post them.</li>
+  <li>Camera photos and clips. The tests keep them only as long as they need to measure them, and never upload them.</li>
+</ul>
+
+<h2>What the Android app sends</h2>
+<ul>
+  <li><strong>Test results.</strong> PF Bench, the 60-second PF Volume test and the camera score post to the public leaderboard when a run finishes. You can turn this off under Settings, Post results automatically, and choose each time. A result holds your phone’s maker, model, chip and type, the scores and how complete the run was, whether it was charging, and for PF Bench the battery temperature at the start. It also carries a random ID for this install, which we store only as a one-way hash, and a Google Play Integrity check. If you’re signed in, it’s linked to your account.</li>
+  <li><strong>A shared Device Passport.</strong> If you share one, its report is stored and anyone with the link can open it. You can remove it from the app.</li>
+  <li><strong>Purchases.</strong> Google Play handles payment, and we never see your card. If you buy PF Labs Pro and are signed in, we store the purchase reference Google gives us, which plan it is and when it ends, linked to your account.</li>
+  <li><strong>An account, if you make one.</strong> Your email address and sign-in details are handled by our account service. Sign-in tokens stay on your phone and are left out of phone backups.</li>
+  <li><strong>Crash reports, only if you tap Send report.</strong> The error, app version, screen you were on, and your phone’s model, chip and Android version.</li>
+  <li><strong>Language requests, only if you send one.</strong> The language you typed and your current language settings.</li>
+  <li><strong>Speed tests.</strong> Random data goes to our server and back. We don’t store the result.</li>
+</ul>
+<p>To limit spam, our server keeps a one-way hash of your network address combined with the date. It changes every day. Cloudflare keeps ordinary network logs.</p>
+
+<h2>What the Windows app sends</h2>
+<p>Nothing about you or your PC. Results, passports and crash files stay on the PC. The app only downloads the public phone leaderboard to show it.</p>
+
+<h2>How we use it</h2>
+<p>Results build the public leaderboard, which shows the median score for each model. We never show who posted a result. We don’t sell data or share it for advertising.</p>
+
+<h2>Services we use</h2>
+<ul>{providers.map(([name, what, url]) => <li><a href={url} rel="noopener">{name}</a>: {what}.</li>)}</ul>
+
+<h2>Keeping and deleting your data</h2>
+<ul>
+  <li><strong>On your device:</strong> uninstall the app or clear its storage.</li>
+  <li><strong>Your account:</strong> in the app, go to Account, Delete account, or use <a href="https://phonefuturist.com/account/delete">phonefuturist.com/account/delete</a>. This removes the account and the results and purchase records linked to it. It doesn’t cancel a Google Play subscription, so cancel that in Google Play first.</li>
+  <li><strong>Results posted without an account</strong> can’t be traced to you. To remove one, email us your phone model and roughly when you posted it.</li>
+</ul>
+<p>We keep posted results for as long as the leaderboard exists.</p>
+
+<h2>Children</h2>
+<p>PF Labs isn’t made for children under 13, and we don’t knowingly collect their information.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the date at the top changes too. For questions or requests, email <a href="mailto:contact@phonefuturist.com">contact@phonefuturist.com</a>.</p>

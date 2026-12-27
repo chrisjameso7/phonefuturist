@@ -1,0 +1,58 @@
+---
+// The PF Labs site: the app's own look (flat, dark, Inter and Plex Mono, one blue), not the newsroom's.
+import '../styles/pflabs.css';
+import { PFLABS_HOST, PFLABS_ROOT, PFLABS_SITE, PLAY_STORE } from '../lib/labs/site';
+interface Props { title: string; description: string; bare?: boolean }
+const { title, description } = Astro.props;
+// Pages also open at phonefuturist.com/pflabs, where links need the folder in front.
+const base = Astro.url.hostname === PFLABS_HOST ? '' : PFLABS_ROOT;
+const page = Astro.url.pathname.replace(PFLABS_ROOT, '').replace(/\/+$/, '') || '/';
+const canonical = PFLABS_SITE + page;
+const home = base || '/';
+const links = [['Leaderboard', '/leaderboard'], ['Support', '/support'], ['Privacy', '/privacy']];
+Astro.csp?.insertDirective("connect-src 'self'");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-700.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin="anonymous" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <meta property="og:site_name" content="PF Labs" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={`${PFLABS_SITE}/assets/pflabs/share.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="logo" href={home} aria-label="PF Labs home"><img src="/assets/phonefuturist-mark.svg" alt="" width="46" height="21" /><span>PF Labs</span></a>
+      <nav aria-label="PF Labs">
+        {links.map(([label, href]) => <a href={base + href} aria-current={page === href ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <a class="get" href={PLAY_STORE} rel="noopener">Get the app</a>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="wrap foot">
+      <nav aria-label="Footer">
+        <a href={home}>PF Labs</a>
+        {links.map(([label, href]) => <a href={base + href}>{label}</a>)}
+        <a href="https://phonefuturist.com">PhoneFuturist</a>
+      </nav>
+      <p>© 2026 PhoneFuturist. All rights reserved.<br />A Lumiere publication.</p>
+    </footer>
+  </body>
+</html>
