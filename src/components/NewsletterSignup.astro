@@ -1,10 +1,12 @@
 ---
 import { newsletterSettings } from '../lib/newsletter-settings';
+interface Props { heading?: string }
+const { heading = 'PhoneFuturist Weekly' } = Astro.props;
 const enabled = !!newsletterSettings();
 const id = 'newsletter-' + crypto.randomUUID();
 ---
 <section class="newsletter-signup" aria-labelledby={id}>
-  <h2 id={id}>PhoneFuturist Weekly</h2>
+  <h2 id={id}>{heading}</h2>
   <form action="/newsletter" method="post" data-newsletter-form aria-labelledby={id}>
     <div class="newsletter-fields">
       <input name="email" type="email" aria-label="Email address" placeholder="Email address" autocomplete="email" required maxlength="254" disabled={!enabled} />
