@@ -5,15 +5,17 @@ const form = () => new URLSearchParams({ email: 'reader@example.test', first_nam
 const limiter = () => ({ limit: vi.fn().mockResolvedValue({ success: true }) });
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 afterEach(() => vi.unstubAllGlobals());
-it('creates a contact, joins only the configured segment and explicitly opts into its topic without sending', async () => {
+it.each([true, false])('creates a contact and opts into the configured topic without sending (name provided: %s)', async withName => {
+ const fields = form();
+ if (!withName) fields.delete('first_name');
  const send = vi.fn().mockResolvedValueOnce(response({},404)).mockResolvedValueOnce(response({ id:'contact-1' }))
  .mockResolvedValueOnce(response({})).mockResolvedValueOnce(response({}))
  .mockResolvedValueOnce(response({data:[{id:config.segmentId}]}))
  .mockResolvedValueOnce(response({data:[{id:config.topicId,subscription:'opt_in'}]}));
  vi.stubGlobal('fetch',send);
  const limit = limiter();
- expect(await signupNewsletter(form(),config,limit,'fixture-ip')).toEqual({status:200,message:NEWSLETTER_WELCOME});
- expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({email:'reader@example.test',first_name:'Reader',unsubscribed:false});
+ expect(await signupNewsletter(fields,config,limit,'fixture-ip')).toEqual({status:200,message:NEWSLETTER_WELCOME});
+ expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({email:'reader@example.test',...(withName ? {first_name:'Reader'} : {}),unsubscribed:false});
  expect(send.mock.calls[2][0]).toBe('https://api.resend.com/contacts/contact-1/segments/newsletter-segment');
  expect(JSON.parse(send.mock.calls[3][1].body)).toEqual([{id:config.topicId,subscription:'opt_in'}]);
  expect(send.mock.calls.every(([url]) => !/emails|broadcasts/.test(url))).toBe(true);
