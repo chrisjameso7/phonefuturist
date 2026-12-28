@@ -33,13 +33,13 @@ const prefetch = publicPrefetch(Astro.request);
 <style is:global>
 /* Match the homepage panels without affecting article cards on other pages. */
 html body:not(.product-mode) #main .newsroom-index{padding:0!important;overflow-wrap:anywhere}
-html body:not(.product-mode) #main .newsroom-index .newsroom-head{margin-bottom:var(--nr-panel-gap);padding:var(--nr-panel-inset)!important;background:var(--nr-panel)}
+html body:not(.product-mode) #main .newsroom-index .newsroom-head{margin-bottom:var(--nr-panel-gap);padding:var(--nr-panel-inset)!important;background:var(--nr-panel-fill);box-shadow:var(--nr-shadow)}
 html body:not(.product-mode) #main .newsroom-index .newsroom-head .eyebrow{margin:0;font:500 12px/1.4 var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--pf-brand)}
 html body:not(.product-mode) #main .newsroom-index .newsroom-head h1{margin:10px 0 0;text-transform:uppercase;font-size:clamp(2.8rem,7vw,5.6rem)!important;line-height:.96!important;letter-spacing:-.05em!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid,html body:not(.product-mode) #main .newsroom-index .article-grid[data-count]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--nr-panel-gap)!important;padding:0!important}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card{display:flex!important;flex-direction:column!important;min-width:0;min-height:0!important;height:auto!important;margin:0!important;padding:var(--nr-panel-inset)!important;gap:0!important;border:0!important;background:var(--nr-panel)!important;box-shadow:none!important;overflow:visible!important}
+html body:not(.product-mode) #main .newsroom-index .article-grid .article-card{display:flex!important;flex-direction:column!important;min-width:0;min-height:0!important;height:auto!important;margin:0!important;padding:var(--nr-panel-inset)!important;gap:0!important;border:0!important;background:var(--nr-panel-fill)!important;box-shadow:var(--nr-shadow)!important;overflow:visible!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card::before{display:none!important}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:hover{transform:none!important;box-shadow:none!important;border-color:transparent!important}
+html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:hover{transform:none!important;border-color:transparent!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture{margin:0 0 16px!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture a{display:block;overflow:hidden;background:var(--pf-raised);transform:translateZ(0)}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture img{display:block;width:100%!important;height:auto!important;aspect-ratio:16/10;object-fit:cover;border-radius:0!important;transition:transform 240ms var(--pf-ease-out)}
@@ -62,11 +62,11 @@ html body:not(.product-mode) #main .newsroom-index .article-grid .article-card.l
 }
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card.lead-card h3{font-size:clamp(1.8rem,2.9vw,2.6rem)!important;line-height:1.05!important;letter-spacing:-.035em!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card.lead-card .card-content>p{font:400 1.15rem/1.55 var(--font-body)!important;-webkit-line-clamp:5}
-html body:not(.product-mode) #main .newsroom-index .newsroom-empty{display:grid;place-content:center;min-height:320px;padding:var(--nr-panel-inset);text-align:center;background:var(--nr-panel)}
+html body:not(.product-mode) #main .newsroom-index .newsroom-empty{display:grid;place-content:center;min-height:320px;padding:var(--nr-panel-inset);text-align:center;background:var(--nr-panel-fill);box-shadow:var(--nr-shadow)}
 html body:not(.product-mode) #main .newsroom-index .newsroom-empty h2{margin:0 0 8px;font-size:clamp(1.5rem,3vw,2.2rem)!important;letter-spacing:-.03em!important}
 html body:not(.product-mode) #main .newsroom-index .newsroom-empty p{margin:0;color:var(--pf-secondary)}
 html body:not(.product-mode) #main .newsroom-index .newsroom-pagination{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:var(--nr-panel-gap);font-size:.95rem}
-html body:not(.product-mode) #main .newsroom-index .newsroom-pagination a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:var(--nr-panel);color:var(--pf-primary);text-decoration:none;font-weight:500}
+html body:not(.product-mode) #main .newsroom-index .newsroom-pagination a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:var(--nr-panel-fill);box-shadow:var(--nr-shadow);color:var(--pf-primary);text-decoration:none;font-weight:500}
 html body:not(.product-mode) #main .newsroom-index .newsroom-pagination a:hover{background:color-mix(in srgb,var(--nr-panel),var(--pf-primary) 8%)}
 @media(max-width:1020px){html body:not(.product-mode) #main .newsroom-index .article-grid,html body:not(.product-mode) #main .newsroom-index .article-grid[data-count]{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:760px){
