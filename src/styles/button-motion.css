@@ -47,7 +47,7 @@
 
   /* Translate and scale compose with existing card/image transforms. */
   body #main :is(.nr-home article, .article-grid > .article-card, .story-related-grid > article,
-      .nr-board, .lab-card-grid > a, .community-build, .pf-app-grid > article) {
+      .lab-card-grid > a, .community-build, .pf-app-grid > article) {
     transition: translate var(--nr-release), scale var(--nr-release), opacity 150ms ease !important;
 
     &:has(:focus-visible), &:focus-visible { translate: 0 -2px; }

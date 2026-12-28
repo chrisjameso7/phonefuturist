@@ -7,10 +7,6 @@ import AdSlot from './AdSlot.astro';
 import NewsletterSignup from './NewsletterSignup.astro';
 import { storyImage } from '../lib/story-image';
 import type { PublishedArticle } from '../lib/editorial';
-import { labClient } from '../lib/labs/http';
-import { APP_BENCHMARK_VERSION } from '../lib/labs/app-results';
-import { APP_TESTS } from '../lib/labs/app-tests';
-import { env } from 'cloudflare:workers';
 
 interface Props { articles: PublishedArticle[]; unavailable?: boolean }
 const { articles, unavailable = false } = Astro.props;
@@ -27,33 +23,6 @@ const longReads = live.filter(a => !shown.has(a.id) && (a.section === 'analysis'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).toUpperCase();
 
-// PF Labs strip: top three phones on each board. Any failure just hides that board.
-type Board = { name: string; href: string; rows: { label: string; score: number }[] };
-const boards: Board[] = [];
-const client = labClient(Astro);
-if (client) {
-  const unverified = (env as Record<string, unknown>).PLAY_INTEGRITY_REQUIRED !== 'true';
-  const load = async (name: string, test: 'bench' | 'volume' | 'camera', key: string) => {
-    try {
-      const { data, error } = test === 'bench'
-        ? await client.rpc('app_benchmark_board', { p_version: APP_BENCHMARK_VERSION, p_form_factor: 'phone', p_include_unverified: unverified })
-        : await client.rpc('app_test_board', { p_test: test, p_version: APP_TESTS[test].version, p_form_factor: 'phone', p_include_unverified: unverified });
-      if (error) return null;
-      const rows = ((data ?? []) as Record<string, unknown>[])
-        .filter(r => typeof r[key] === 'number')
-        .slice(0, 3)
-        .map(r => ({ label: String(r.device_label ?? 'Unknown phone'), score: r[key] as number }));
-      return { name, href: `https://pflabs.phonefuturist.com/leaderboard?test=${test}&form=phone`, rows };
-    } catch { return null; }
-  };
-  const results = await Promise.all([
-    load('PF Bench · overall', 'bench', 'overall'),
-    load('PF Volume · GPU', 'volume', 'score_a'),
-    load('PF Camera · speed and video', 'camera', 'score_a'),
-  ]);
-  for (const r of results) if (r) boards.push(r);
-}
-const hasScores = boards.some(b => b.rows.length > 0);
 const prefetch = publicPrefetch(Astro.request);
 ---
 <div class="nr-home">
@@ -95,19 +64,14 @@ const prefetch = publicPrefetch(Astro.request);
 
   <section class="nr-labs" aria-labelledby="nr-labs-title">
     <div class="nr-labs-intro">
-      <div>
-        <p class="nr-label nr-label-accent">PF Labs · live data</p>
-        <h2 id="nr-labs-title">We don’t just report specs. We measure phones.</h2>
-        <p>Every score here comes from real phones running our tests in the PF Labs app. Each phone model counts once.</p>
-      </div>
-      <div class="nr-labs-actions"><a class="nr-btn nr-btn-light" href="https://pflabs.phonefuturist.com/leaderboard">Full leaderboard</a><a class="nr-btn nr-btn-ghost" href="https://pflabs.phonefuturist.com">Get PF Labs</a></div>
+      <p class="nr-label nr-label-accent">PF Labs · Benchmarks</p>
+      <h2 id="nr-labs-title">We don’t just report specs. We measure phones.</h2>
+      <p>Every score comes from real phones running our tests in the PF Labs app. Each phone model counts once.</p>
     </div>
-    {hasScores ? <div class="nr-boards">
-      {boards.filter(b => b.rows.length > 0).map(board => <a class="nr-board" href={board.href}>
-        <p class="nr-label">{board.name}</p>
-        <ol>{board.rows.map(row => <li><span>{row.label}</span><b>{row.score.toLocaleString('en-US')}</b></li>)}</ol>
-      </a>)}
-    </div> : <div class="nr-boards nr-boards-empty"><p>The leaderboards fill up as people post results. Run PF Bench on your phone and be on the first board.</p></div>}
+    <div class="nr-labs-actions">
+      <a class="nr-btn nr-btn-light" href="https://pflabs.phonefuturist.com/leaderboard">Full leaderboard</a>
+      <a class="nr-btn nr-btn-ghost" href="https://pflabs.phonefuturist.com">Get PF Labs</a>
+    </div>
   </section>
 
   {chips.length > 0 && <section class="nr-block" aria-labelledby="nr-chips">
@@ -159,7 +123,6 @@ const prefetch = publicPrefetch(Astro.request);
 </div>
 
 <style is:global>
-  .nr-labs-intro, .nr-boards-empty { text-transform: uppercase; }
   .nr-home .nr-block-head { text-transform: uppercase; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
