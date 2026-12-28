@@ -233,29 +233,6 @@ body>main#main:has(> .newsroom-index){
 .nr-list2 .nr-kicker{color:var(--nr-link)}
 .nr-list2 h3{margin:6px 0 0!important;font-size:1.25rem!important;line-height:1.22!important}
 .nr-list2 p:not(.nr-kicker){margin:8px 0 0;color:var(--pf-secondary);font-size:15px;line-height:1.5}
-/* The blue panel can be a narrow sidebar or a full row. */
-.nr-legend{
- --nr-link:var(--pf-primary);
- container-type:inline-size;
- background:#204582;
- color:var(--pf-primary);
- text-transform:uppercase;
- padding-block:8px 6px;
-}
-:root[data-theme="light"] .nr-legend{background:#598afb}
-.nr-legend h2{width:fit-content;margin:0;background:var(--pf-surface);font-size:1.25rem;line-height:1.15}
-.nr-legend h2 a{display:flex;align-items:center;gap:14px;min-height:44px;padding-inline:var(--nr-panel-inset)}
-.nr-legend h2 svg{flex:none}
-.nr-legend ul{list-style:none;margin:0;padding-inline:var(--nr-panel-inset)}
-.nr-legend li{display:grid;gap:7px 12px;align-items:center;padding-block:12px}
-.nr-legend li+li{border-top:1px solid color-mix(in srgb,currentColor 38%,transparent)}
-.nr-legend .confidence-tag{justify-self:start}
-.nr-legend p{margin:0;color:inherit;font:700 .875rem/1.35 var(--font-ui);text-wrap:pretty}
-@container (min-width:20rem){
- .nr-legend li{grid-template-columns:7rem minmax(0,1fr)}
-}
-.nr-legend .nr-more{margin-inline:var(--nr-panel-inset);text-decoration:underline;text-underline-offset:3px}
-.nr-legend a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .nr-home .nr-newsletter .newsletter-signup{margin:0;border-color:var(--nr-hairline)}
 .nr-empty{margin:0;color:var(--pf-secondary)}
 
