@@ -39,7 +39,11 @@ body .confidence-rumor::before{content:"◌"}
 :root{
  --nr-edge:max(16px, min(3vw,24px), env(safe-area-inset-left), env(safe-area-inset-right));
  --nr-row:clamp(56px,6vw,76px);
- --nr-head:calc(var(--nr-row) + env(safe-area-inset-top,0px));
+ --nr-top:env(safe-area-inset-top,0px);
+ --nr-head:calc(var(--nr-row) + var(--nr-top));
+ --nr-track-pad:6px;
+ --nr-frost:none;
+ --nr-shadow:none;
  --nr-track-height:max(44px,1.25rem);
  --nr-gap:clamp(16px,2vw,24px);
  --nr-active:#075BCF;
@@ -48,9 +52,17 @@ body .confidence-rumor::before{content:"◌"}
  --nr-hairline:rgb(255 255 255 / 16%);
 }
 :root[data-theme="light"]{
+ --nr-top:calc(env(safe-area-inset-top,0px) + clamp(12px, 3vw, 20px));
  --nr-glass-base:#fff;
  --nr-glass-raised:#f4f4f4;
- --nr-hairline:rgb(0 0 0 / 14%);
+ --nr-hairline:#d3dae4;
+ --nr-active:#0757d9;
+ --nr-track-pad:3px;
+ /* A silver wash over white, with a fine highlight just inside each edge. */
+ --nr-frost:linear-gradient(117deg, #fff6, transparent 22%, #fff8 48%, transparent 68%, #fff6),
+   linear-gradient(158deg, #dce2ed80, #f2f5f94d 52%, #dfe6ef8a);
+ --nr-shadow:inset 0 0 0 1px var(--nr-hairline), inset 0 0 0 2px #ffffffdb,
+   0 2px 4px rgb(28 45 67 / 5%), 0 5px 12px -5px rgb(28 45 67 / 16%);
 }
 .nr-masthead,.nr-sections{-webkit-tap-highlight-color:var(--nr-hairline)}
 body .nr-glass{
@@ -66,7 +78,8 @@ body .nr-glass{
    backdrop-filter:blur(18px);
  }
 }
-@media(prefers-reduced-transparency:reduce){
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ :root[data-theme="light"] { --nr-frost:none; --nr-shadow:inset 0 0 0 1px var(--nr-hairline); }
  body .nr-glass{
    background:var(--nr-glass-surface,var(--nr-glass-base));
    -webkit-backdrop-filter:none;
@@ -76,17 +89,17 @@ body .nr-glass{
 
 /* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
- --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 14px);
+ --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 2 * var(--nr-track-pad) + 2px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
 }
 html body:not(.product-mode){padding:0!important}
 body:not(.product-mode)>main#main{padding-top:var(--nr-gap)!important}
 .nr-wrap{width:var(--nr-wrap);margin-inline:auto;box-sizing:border-box}
 .nr-masthead{
- position:sticky;top:0;z-index:120;padding-top:env(safe-area-inset-top,0px);
+ position:sticky;top:0;z-index:120;padding-top:var(--nr-top);
  background:var(--pf-bg);color:var(--pf-primary);
 }
-.nr-mbar{display:flex;align-items:center;gap:clamp(10px,2vw,28px);height:var(--nr-row)}
+.nr-mbar{container:nr-bar / inline-size;display:flex;align-items:center;gap:clamp(10px,2vw,28px);height:var(--nr-row)}
 body .nr-mbar .nr-mlogo{
  display:inline-flex!important;align-items:center;gap:clamp(8px,1vw,12px);
  min-height:44px;text-decoration:none;
@@ -96,7 +109,7 @@ body .nr-mbar .nr-mlogo .brand-mark{
  object-fit:contain;background:transparent!important;
 }
 body .nr-mbar .nr-mlogo .brand-word{
- font:700 clamp(1.3rem,2.4vw,2.1rem)/1 var(--font-ui)!important;
+ font:700 min(7.9vw,clamp(1.3rem,2.4vw,2.1rem))/1 var(--font-ui)!important;
  letter-spacing:-.045em!important;color:var(--pf-primary)!important;
 }
 .nr-dateline{
@@ -115,7 +128,7 @@ body .nr-mbar .nr-mlogo .brand-word{
 .nr-utility .nr-glass{padding-inline:18px;box-shadow:0 2px 6px rgb(0 0 0 / 6%)}
 .nr-sections{
  position:sticky;top:var(--nr-head);z-index:119;
- display:flex;align-items:center;margin-top:12px;padding:6px;overflow:hidden;
+ display:flex;align-items:center;margin-top:12px;padding:var(--nr-track-pad) 6px;overflow:hidden;
 }
 .nr-section-track{
  display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;
@@ -149,6 +162,50 @@ html:has(.nr-mmenu[open]){overflow:hidden}
  .nr-sections{width:calc(100% - 2 * var(--nr-edge) + 6px)}
 }
 
+/* The same links remain accessible in the menu when text is magnified. */
+@container nr-bar (width < 62rem) { .nr-dateline {display:none} }
+@container nr-bar (width < 40rem) {
+ .nr-utility {display:none}
+ .nr-mbar > .menu-toggle {margin-left:auto}
+}
+
+/* Match the masthead and navigation to the feed. */
+:root[data-theme="light"] .nr-mbar {
+ --nr-menu-inset:6px;
+ padding-inline:clamp(10px, 2.5vw, 20px) var(--nr-menu-inset);
+ background:var(--pf-surface);
+}
+:root[data-theme="light"] :is(.nr-mbar, .nr-sections.nr-glass, .nr-mbar .nr-glass:not([aria-current])) {
+ background-image:var(--nr-frost);
+ box-shadow:var(--nr-shadow);
+ border-color:transparent;
+}
+:root[data-theme="light"] .nr-mbar .menu-toggle.nr-glass {
+ --nr-glass-surface:var(--pf-surface);
+ border-color:var(--nr-hairline);
+}
+/* Fit the full category list on tablets at normal text size. The native
+   scroll track still accommodates larger text and additional categories. */
+:root[data-theme="light"] .nr-section-track a {
+ font-weight:600;
+ font-size:clamp(.75rem,1.56vw,.875rem);
+ padding-inline:clamp(5px,3.5vw - 22px,12px);
+}
+:root[data-theme="light"] .nr-section-track a[aria-current] {font-weight:700}
+@media(max-width:760px){
+ :root[data-theme="light"] .nr-mbar {--nr-wrap:calc(100% - 2 * var(--nr-edge) + 6px)}
+ :root[data-theme="light"] .nr-section-track a {font-size:clamp(.75rem,3.15vw,.875rem);padding-inline:clamp(4px,5.5vw - 16px,12px)}
+}
+@media(max-width:380px){
+ :root[data-theme="light"] .nr-section-track {gap:0}
+ :root[data-theme="light"] .nr-section-track a {padding-inline:3px;letter-spacing:.05em}
+}
+/* Fit four complete tabs before the scroll arrow on the narrowest phones. */
+@media(max-width:343px){
+ :root[data-theme="light"] .nr-section-track a {min-width:23%}
+ :root[data-theme="light"] .nr-section-track a:nth-child(4) {min-width:31%}
+}
+
 /* ---------- Shared bits ---------- */
 .nr-label,html body .nr-home h2.nr-label{margin:0;font:500 12px/1.4 var(--font-data)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--pf-primary)!important}
 .nr-label-accent{color:var(--nr-accent)!important}
@@ -179,6 +236,7 @@ body>main#main:has(> .newsroom-index){
  --nr-panel-gap:clamp(12px,3.5vw,16px);
  --nr-panel-inset:clamp(12px,3.25vw,24px);
  --nr-panel:var(--pf-raised);
+ --nr-panel-fill:var(--nr-frost) var(--nr-panel);
  --nr-feed:var(--pf-bg);
  width:100%!important;
  max-width:none!important;
@@ -188,7 +246,6 @@ body>main#main:has(> .newsroom-index){
 :root[data-theme="light"] #main.home-page,
 :root[data-theme="light"] #main:has(> .newsroom-index){
  --nr-panel:var(--pf-surface);
- --nr-feed:#eff1f4;
 }
 .nr-home,.newsroom-index{width:var(--nr-wrap);margin-inline:auto}
 
@@ -266,6 +323,42 @@ body>main#main:has(> .newsroom-index){
  .nr-labs-actions .nr-btn{flex:auto;justify-content:center;padding-inline:8px;font-size:.8125rem}
 }
 @media(prefers-reduced-motion:reduce){.nr-pic img{transition:none}article:hover .nr-pic img{transform:none}}
+
+/* Light-mode panels share the page's white canvas. Only the sticky controls
+   need live backdrop blur. Keep the moving phone visible through the feed. */
+:root[data-theme="light"] .nr-front-main {padding:0;background:transparent}
+:root[data-theme="light"] .nr-next {
+ gap:var(--nr-panel-gap);
+ margin-top:var(--nr-panel-gap);
+ padding-top:0;
+ border:0;
+}
+:root[data-theme="light"] .nr-home .nr-lead,
+:root[data-theme="light"] .nr-home .nr-next article {
+ padding:var(--nr-panel-inset);
+ border:0;
+ background:var(--nr-panel);
+}
+:root[data-theme="light"] .nr-home :is(.home-hero, .nr-lead, .nr-next article, .nr-rail, .nr-block, .nr-split-main, .nr-empty, .nr-legend li, .nr-newsletter .newsletter-signup),
+:root[data-theme="light"] #main .nr-evidence {
+ background-image:var(--nr-frost);
+ box-shadow:var(--nr-shadow);
+ border-color:transparent;
+}
+:root[data-theme="light"] .nr-home .newsletter-signup {background:var(--nr-panel-fill)!important}
+@media(max-width:760px){
+ :root[data-theme="light"] .nr-home .nr-lead {padding:clamp(14px,4.5vw,20px)}
+ :root[data-theme="light"] .nr-home :is(.nr-lead h1, .nr-next h2) {
+  font-weight:800!important;
+  letter-spacing:-.025em!important;
+  text-wrap:wrap;
+ }
+ :root[data-theme="light"] .nr-lead .nr-pic-wide {aspect-ratio:16/9;margin:-7px -7px 0}
+ :root[data-theme="light"] .nr-lead h1 {font-size:clamp(1.5rem,7vw,2rem)!important;line-height:1.05!important}
+ :root[data-theme="light"] .nr-deck {font-size:1.125rem;line-height:1.4;margin-top:10px}
+ :root[data-theme="light"] .nr-home .nr-next article {grid-template-columns:minmax(0,1fr) 35%;padding:clamp(14px,4vw,20px)}
+ :root[data-theme="light"] .nr-next h2 {font-size:clamp(1.06rem,4.7vw,1.3rem)!important;line-height:1.15!important}
+}
 
 /* ---------- Article page ---------- */
 body .reading-page{padding-top:8px!important}

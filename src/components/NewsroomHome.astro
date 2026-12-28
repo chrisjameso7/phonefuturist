@@ -196,7 +196,7 @@ const prefetch = publicPrefetch(Astro.request);
   }
   /* Don't sample the moving WebGL layer through the sticky bar on mobile. */
   body:has(.nr-home.signature-mobile) .nr-sections.nr-glass {
-    background: var(--nr-glass-base);
+    background-color: var(--nr-glass-base);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -209,8 +209,12 @@ const prefetch = publicPrefetch(Astro.request);
     overflow: clip;
   }
   /* Only the stories before PF Labs overlap the moving phone. */
-  .nr-home.signature-live :is(.nr-front-main, .nr-rail, .nr-empty) {
-    background-color: color-mix(in srgb, var(--nr-panel) 83%, transparent);
+  @media not (prefers-reduced-transparency: reduce) {
+    .nr-home.signature-live :is(.nr-rail, .nr-empty),
+    :root[data-theme="dark"] .nr-home.signature-live .nr-front-main,
+    :root[data-theme="light"] .nr-home.signature-live :is(.nr-lead, .nr-next article) {
+      background-color: color-mix(in srgb, var(--nr-panel) 83%, transparent);
+    }
   }
   .nr-home > :is(.nr-front, .nr-empty, .nr-labs, .nr-block, .pf-ad, .nr-split, .nr-newsletter),
   body:has(.nr-home) .publication-footer {

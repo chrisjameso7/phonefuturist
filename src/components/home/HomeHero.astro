@@ -114,4 +114,26 @@ import HeroCircuit from './HeroCircuit.astro';
     .chip-copy { padding-left: 14px; }
     .chip-copy a { padding-inline: 7px; gap: 4px; }
   }
+  :global([data-theme="light"]) .home-hero {
+    --hero-bg: var(--pf-surface);
+    --hero-accent: var(--nr-active);
+  }
+  :global([data-theme="light"]) .home-hero :global(.circuit) {
+    mask-image: linear-gradient(90deg, transparent, #0002 32%, #000 68%);
+  }
+  :global([data-theme="light"]) .home-hero #hero-heading {
+    font-weight: 700 !important;
+    letter-spacing: .01em !important;
+  }
+  :global([data-theme="light"]) .chip-copy a {
+    background-color: var(--nr-active);
+    font-weight: 700;
+  }
+  :global([data-theme="light"]) .chip-copy a:hover { background-color: #064bab; }
+  @media (max-width: 700px) {
+    :global([data-theme="light"]) .home-hero { grid-template-rows: minmax(160px, auto); }
+    :global([data-theme="light"]) .chip-copy a { padding-inline: clamp(7px, 10vw - 25px, 18px); }
+    :global([data-theme="light"]) .chip-copy { padding-left: clamp(14px, 5vw, 26px); }
+    :global([data-theme="light"]) .home-hero #hero-heading { font-size: clamp(1.025rem, 5.65vw, 2.25rem) !important; }
+  }
 </style>

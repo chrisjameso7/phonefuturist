@@ -145,7 +145,7 @@ const groups = [
     max-height: none;
     margin: 0;
     padding: calc(var(--nr-head) - (var(--nr-row) + 44px) / 2)
-      calc((100% - var(--nr-wrap)) / 2) max(12px, env(safe-area-inset-bottom));
+      calc((100% - var(--nr-wrap)) / 2 + var(--nr-menu-inset, 0px)) max(12px, env(safe-area-inset-bottom));
     border: 0;
     background: transparent;
     color: var(--pf-primary);
