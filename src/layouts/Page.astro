@@ -115,6 +115,9 @@ const prefetch = publicPrefetch(Astro.request);
     <!-- Opt in to the incoming transition and resolve appearance without network requests. -->
     <style is:inline set:html={pageMotion}></style>
     <script is:inline nonce={adsNonce} set:html={themeInit}></script>
+    {(home || ogType === 'article' || Astro.url.pathname === '/articles') && (
+      <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-latin.woff2" crossorigin="anonymous" />
+    )}
     <link rel="preload" as="font" type="font/woff2" href="/fonts/breeze-sans-400.woff2" crossorigin="anonymous" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/breeze-sans-700.woff2" crossorigin="anonymous" />
 
