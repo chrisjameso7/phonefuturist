@@ -52,7 +52,7 @@ const prefetch = publicPrefetch(Astro.request);
     </div>
 
     {latest.length > 0 && <aside class="nr-rail" aria-labelledby="nr-latest">
-      <h2 id="nr-latest" class="nr-label">The latest</h2>
+      <h2 id="nr-latest">The latest</h2>
       <ol>
         {latest.map(story => <li><time datetime={story.published_at}>{day(story.published_at)}</time><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></li>)}
       </ol>
@@ -123,11 +123,8 @@ const prefetch = publicPrefetch(Astro.request);
 </div>
 
 <style is:global>
-  .nr-home .nr-block-head { text-transform: uppercase; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
-  /* The footer already supplies the gap after the last homepage section. */
-  .nr-newsletter .newsletter-signup { margin-bottom: 0; }
   /* The condensed headline face only ships in bold. */
   #main .nr-newsletter h2 {
     font-family: system-ui, sans-serif !important;
@@ -157,12 +154,12 @@ const prefetch = publicPrefetch(Astro.request);
     max-height: 0;
     overflow: clip;
   }
-  .nr-home.signature-live > :is(.nr-front, .nr-block, .nr-split, .nr-empty, .pf-ad) {
-    position: relative;
-    z-index: 2;
-    background-color: color-mix(in srgb, var(--pf-surface) 83%, transparent);
+  /* Only the stories before PF Labs overlap the moving phone. */
+  .nr-home.signature-live :is(.nr-front-main, .nr-rail, .nr-empty) {
+    background-color: color-mix(in srgb, var(--nr-panel) 83%, transparent);
   }
-  .nr-home > :is(.nr-labs, .nr-newsletter), body:has(.nr-home) .publication-footer {
+  .nr-home > :is(.nr-front, .nr-empty, .nr-labs, .nr-block, .pf-ad, .nr-split, .nr-newsletter),
+  body:has(.nr-home) .publication-footer {
     position: relative;
     z-index: 2;
   }
