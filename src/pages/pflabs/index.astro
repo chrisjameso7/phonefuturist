@@ -26,104 +26,212 @@ const tests: [string, [string, string][]][] = [
     ['Inspector', 'Chip, cores, cameras, sensors and what your phone reports about itself.'],
   ]],
 ];
+const count = tests.reduce((n, [, items]) => n + items.length, 0);
+/** The seven frames a second our Galaxy A06 lost: 30 set, 22.9 recorded. */
+const lost = [4, 9, 12, 17, 20, 25, 28];
+const chapters = [
+  { id: 'camera', title: 'See what your camera app changes.', text: 'Camera X-ray puts a clean shot next to your camera app’s photo, and shows how much it sharpened, smoothed and recoloured.', shot: 'camera-xray', alt: 'Camera X-ray in PF Labs' },
+  { id: 'speed', title: 'A benchmark that does real work.', text: 'PF Bench starts with the processor, graphics, memory and storage. Then it edits photos, plans routes and builds documents.', shot: 'bench', alt: 'PF Bench start page listing its stages' },
+  { id: 'heat', title: 'Find out when it slows down.', text: 'Every phone is fast for a minute. The throttling test runs for up to 20, and shows how much speed is left.', shot: 'throttling', alt: 'Throttling test with 3, 10 and 20 minute options' },
+  { id: 'screen', title: 'Put your screen to the test.', text: 'Real refresh rate, grayscale steps, colour and uniformity. All by eye and by count.', shot: 'display', alt: 'Display Lab in PF Labs' },
+  { id: 'used', title: 'Buying used? Check it first.', text: 'Device Passport looks at software, battery, storage, cameras and sensors in about a minute, and puts a date on it.', shot: 'passport', alt: 'Device Passport in PF Labs' },
+];
 ---
 <LabsSite title="PF Labs: test what your phone really does" description="PF Labs measures your phone's camera, speed and heat, then shows how it compares with other phones. Free for Android, with no ads.">
-  <section class="hero wrap">
-    <div class="say">
-      <h1>How good is your camera, really?</h1>
-      <p class="lead">PF Labs measures your phone’s camera, speed and heat, then shows how it compares with other phones. Free to download, no ads, no account needed.</p>
-      <div class="go">
-        <a class="btn" href={PLAY_STORE} rel="noopener">Get it on Google Play</a>
-        <a class="quiet" href={base + '/leaderboard'}>See the leaderboard</a>
+  <section class="hero" data-scene="hero">
+    <div class="stage">
+      <div class="say">
+        <h1>How good is your camera, really?</h1>
+        <p class="lead">PF Labs measures what your phone really does. Free to download, no ads, no account needed.</p>
+        <div class="go">
+          <a class="btn" href={PLAY_STORE} rel="noopener">Get it on Google Play</a>
+          <a class="quiet" href={base + '/leaderboard'}>See the leaderboard</a>
+        </div>
+      </div>
+      <p class="cue one">One number for your camera.</p>
+      <p class="cue two">Then everything behind it.</p>
+      <div class="phone">
+        <div class="glass">
+          <img src="/assets/pflabs/home.webp" width="720" height="1600" alt="PF Labs home screen on a Samsung Galaxy A06, showing a camera score of 699" fetchpriority="high" />
+          <img class="next" src="/assets/pflabs/camera-score.webp" width="720" height="1600" alt="The camera score broken down: start-up 651 ms, focus 921 ms" />
+        </div>
       </div>
     </div>
-    <div class="phone"><img src="/assets/pflabs/home.webp" width="720" height="1600" alt="PF Labs home screen on a Samsung Galaxy A06, showing a camera score of 699" fetchpriority="high" /></div>
   </section>
 
-  <section class="proof wrap" aria-labelledby="proof">
-    <h2 id="proof">Set to 30 frames a second. We counted.</h2>
-    <dl>
-      <div><dt>What the phone was set to record</dt><dd class="mono">30<small> fps</small></dd></div>
-      <div class="real"><dt>What it really recorded</dt><dd class="mono">22.9<small> fps</small></dd></div>
-    </dl>
-    <p class="lead">That’s one run on our own Samsung Galaxy A06. Spec sheets list what a camera can be set to. PF Labs records a clip, checks every frame, and tells you what you got.</p>
+  <section class="counted" data-scene="counted" aria-labelledby="counted">
+    <div class="stage">
+      <h2 id="counted" class="sr">Set to record 30 frames a second, a Galaxy A06 really recorded 22.9.</h2>
+      <div class="count" aria-hidden="true">
+        <p class="what" data-what>What it really recorded</p>
+        <p class="n mono"><span data-n>22.9</span><small>fps</small></p>
+        <div class="frames">{Array.from({ length: 30 }, (_, i) => <i class:list={{ lost: lost.includes(i) }} />)}</div>
+      </div>
+      <p class="after">About 7 frames lost, every second. <span>One run on our own Samsung Galaxy A06, set to record at 30.</span></p>
+    </div>
+  </section>
+
+  <section class="live wrap" data-live hidden aria-labelledby="live">
+    <h2 id="live" data-rise>This page is counting too.</h2>
+    <p class="n mono" data-rise><span data-hz>60</span><small>frames</small></p>
+    <p class="lead" data-rise>That’s how many your screen just drew in one second. We didn’t look it up. We counted, right here in your browser.</p>
+  </section>
+
+  <section class="tour" data-scene="tour" aria-labelledby="tour">
+    <h2 id="tour" class="wrap" data-rise>Here’s what you can find out.</h2>
+    <div class="run">
+      <div class="stage">
+        {chapters.map((c, i) => (
+          <article class:list={['chapter', { on: i === 0 }]}>
+            <div class="words"><h3>{c.title}</h3><p>{c.text}</p></div>
+            <div class="phone"><div class="glass"><img src={`/assets/pflabs/${c.shot}.webp`} width="720" height="1600" loading="lazy" alt={c.alt} /></div></div>
+          </article>
+        ))}
+        <div class="dots" aria-hidden="true">{chapters.map(() => <i />)}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust wrap" data-scene="trust">
+    <p class="light" data-light>Every score comes from a real phone, and Google Play confirms it. Runs on a charger don’t count. And one lucky run can’t win, because each model shows its median.</p>
+    <a class="quiet" href={base + '/leaderboard'}>See the leaderboard</a>
   </section>
 
   <section class="tests wrap" id="tests" aria-labelledby="tests-title">
-    <h2 id="tests-title">Every test in the app</h2>
+    <h2 id="tests-title" data-rise><span data-to={count}>{count}</span> tests. One app.</h2>
     {tests.map(([group, items]) => (
-      <div class="group">
+      <div class="group" data-rise>
         <h3>{group}</h3>
         <dl>{items.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}</dl>
       </div>
     ))}
   </section>
 
-  <section class="checked wrap" aria-labelledby="checked">
-    <div>
-      <h2 id="checked">Scores you can trust</h2>
-      <p class="lead">A leaderboard is only useful if the numbers are real, so a score has to earn its place.</p>
-      <ul>
-        <li><strong>It came from a real phone.</strong> Google Play confirms each result was sent by the genuine app on a genuine phone.</li>
-        <li><strong>It wasn’t helped.</strong> Runs on a charger don’t count, and an unsteady run is marked as one.</li>
-        <li><strong>One lucky run can’t win.</strong> Each model shows its median score, not its best.</li>
-      </ul>
-    </div>
-    <div class="phone short"><img src="/assets/pflabs/camera-score.webp" width="720" height="1600" loading="lazy" alt="Camera score breakdown: start-up 651 ms, focus 921 ms, real frame rate 22.9 fps" /></div>
-  </section>
-
   <section class="download wrap" id="download" aria-labelledby="download-title">
-    <h2 id="download-title">Get PF Labs</h2>
+    <h2 id="download-title" data-rise>So, what does yours really do?</h2>
     <ul>
-      <li><div><h3>Android</h3><p>Phones, foldables and tablets.</p></div><a class="btn" href={PLAY_STORE} rel="noopener">Google Play</a></li>
-      <li><div><h3>Windows</h3><p>PF Bench, PF Volume, heat, display and more, built for PCs.</p></div><span>Coming to the Microsoft Store</span></li>
-      <li><div><h3>iPhone</h3><p>With its own design.</p></div><span>Planned</span></li>
+      <li data-rise><div><h3>Android</h3><p>Phones, foldables and tablets.</p></div><a class="btn" href={PLAY_STORE} rel="noopener">Google Play</a></li>
+      <li data-rise><div><h3>Windows</h3><p>PF Bench, PF Volume, heat, display and more, built for PCs.</p></div><span>Coming to the Microsoft Store</span></li>
+      <li data-rise><div><h3>iPhone</h3><p>With its own design.</p></div><span>Planned</span></li>
     </ul>
   </section>
 </LabsSite>
 
+<script>
+  import { start } from '../../lib/labs/site-motion';
+  start();
+</script>
+
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(32px,6vw,88px);align-items:center;padding-block:clamp(28px,5vw,64px) 0}
-.say{display:grid;gap:26px}
-.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;margin-top:6px}
-.phone{justify-self:end;width:min(100%,340px);padding:7px;border-radius:44px;background:#1d1d20;overflow:hidden}
-.phone img{border-radius:37px;width:100%}
-.proof{display:grid;gap:36px;margin-top:clamp(88px,13vw,176px)}
-.proof h2{max-width:13em}
-.proof dl{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line)}
-.proof dl div{display:grid;align-content:space-between;gap:20px;padding:26px 0}
-.proof dl div+div{border-left:1px solid var(--line);padding-left:clamp(18px,4vw,48px)}
-.proof dt{color:var(--soft)}
-.proof dd{font-size:clamp(3.2rem,12vw,8.5rem);line-height:.9;letter-spacing:-.07em;color:#6d6d74}
-.proof small{font-size:max(.2em,1rem);letter-spacing:0}
-.proof .real dd{color:var(--blue)}
-.tests{margin-top:clamp(88px,13vw,176px)}
-.tests h2{margin-bottom:clamp(28px,5vw,56px)}
+/* Without motion (reduced motion, no script, old browsers) this is a plain, complete page. */
+h2{font-size:clamp(2.1rem,5.4vw,4rem)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.n{font-size:clamp(6.5rem,25vw,19rem);line-height:.86;letter-spacing:-.085em;margin-left:-.05em}
+.n small{font-size:max(.13em,1.125rem);letter-spacing:0;margin-left:.9em;color:var(--soft)}
+.phone{width:min(76vw,340px);padding:7px;border-radius:44px;background:#1d1d20;margin-inline:auto}
+.glass{position:relative;overflow:hidden;border-radius:37px;aspect-ratio:720/1600}
+.glass img{width:100%}
+.say{display:grid;justify-items:center;gap:22px;text-align:center;width:min(100% - 40px,900px);margin-inline:auto}
+.say .lead{max-width:30em}
+.go{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 26px;margin-top:4px}
+.hero .stage{padding-block:clamp(36px,7vh,88px)}
+.hero .phone{margin-top:56px}
+.cue,.next,.dots{display:none}
+.counted .stage{display:grid;justify-content:center;gap:34px;padding:clamp(88px,13vw,176px) 20px 0}
+.what{color:var(--soft);font-size:clamp(1.25rem,2.6vw,2rem);letter-spacing:-.02em;margin-bottom:14px}
+.counted .n{color:var(--blue)}
+.frames{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(5px,.8vw,10px);margin-top:clamp(28px,5vh,52px)}
+.frames i{aspect-ratio:16/10;border-radius:clamp(4px,.6vw,9px);background:var(--blue)}
+.frames .lost{background:none;box-shadow:inset 0 0 0 1.5px #77777f}
+.after{font-size:clamp(1.125rem,2vw,1.5rem);font-weight:500;letter-spacing:-.02em}
+.after span{color:var(--soft);font-weight:400}
+.live{margin-top:clamp(120px,18vw,240px);display:grid;gap:clamp(24px,4vw,44px)}
+.live[hidden]{display:none}
+.tour{margin-top:clamp(120px,18vw,240px)}
+.tour>h2{max-width:none}
+.chapter{display:grid;gap:36px;padding:72px 20px 0}
+.words{display:grid;gap:16px;max-width:30rem;margin-inline:auto}
+.words h3{font-size:clamp(1.9rem,4.4vw,3.4rem);font-weight:700;line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
+.words p{color:var(--soft);font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.5;text-wrap:pretty}
+.trust{margin-top:clamp(120px,18vw,240px);display:grid;gap:28px;justify-items:start}
+.light{font-size:clamp(1.9rem,5vw,4rem);font-weight:700;line-height:1.14;letter-spacing:-.035em;text-wrap:pretty}
+.tests{margin-top:clamp(120px,18vw,240px)}
+.tests h2{margin-bottom:clamp(28px,5vw,56px);font-variant-numeric:tabular-nums}
 .group{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,1fr);gap:8px 32px;padding-block:26px;border-top:1px solid var(--line)}
 .group h3{color:var(--soft);font-weight:400}
 .group dl{display:grid;gap:18px}
 .group dl div{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);gap:2px 24px}
 .group dt{font-weight:500}
 .group dd{color:var(--soft);text-wrap:pretty}
-.checked{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,8vw,120px);align-items:center;margin-top:clamp(88px,13vw,176px)}
-.checked>div:first-child{display:grid;gap:22px}
-.checked ul{list-style:none;padding:0;display:grid;gap:18px;margin-top:10px;max-width:36em}
-.checked li{color:var(--soft)}
-.checked strong{display:block;color:var(--text);font-weight:500}
-.short{width:320px;height:560px;border-radius:44px 44px 0 0;padding-bottom:0}
-.download{margin-top:clamp(88px,13vw,176px)}
-.download ul{list-style:none;padding:0;margin-top:32px}
+.download{margin-top:clamp(120px,18vw,240px)}
+.download ul{list-style:none;padding:0;margin-top:40px}
 .download li{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:104px;padding-block:20px;border-top:1px solid var(--line)}
 .download h3{font-size:1.375rem;letter-spacing:-.02em}
 .download :is(p,span){color:var(--soft)}
 .download span{text-align:right}
-@media(max-width:820px){
-  .hero,.checked{grid-template-columns:minmax(0,1fr)}
-  .phone{justify-self:center;width:min(78vw,320px)}
-  .hero .phone{height:min(120vw,520px);border-radius:44px 44px 0 0;padding-bottom:0}
-  .short{height:min(130vw,520px)}
-  .group,.group dl div{grid-template-columns:minmax(0,1fr)}
-  .group h3{margin-bottom:10px}
-}
+@media(max-width:820px){.group,.group dl div{grid-template-columns:minmax(0,1fr)}.group h3{margin-bottom:10px}.frames{grid-template-columns:repeat(6,1fr)}.counted .stage{justify-content:stretch}}
 @media(max-width:420px){.download li{flex-wrap:wrap}.download span{text-align:left}}
+
+/* Motion. Every scene is a tall section with a pinned stage; the script turns scroll into --p, 0 to 1. */
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) and (min-height:480px){
+  .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;--ph:min(80svh,162vw);--drop:max(54svh,404px)}
+  .stage .phone{width:calc(var(--ph)*.4625);margin:0;padding:calc(var(--ph)*.0095);border-radius:calc(var(--ph)*.062)}
+  .stage .glass{border-radius:calc(var(--ph)*.053)}
+
+  .hero{height:330vh;margin-top:-81px}
+  .hero .stage{padding:0;perspective:1500px}
+  .hero .say{position:absolute;left:50%;top:clamp(108px,15svh,170px);translate:-50% 0;transform:translateY(calc(var(--out,0)*-16vh));opacity:calc(1 - var(--out,0)*1.4)}
+  .say>*{animation:up .9s cubic-bezier(.2,.8,.2,1) backwards}
+  .say>:nth-child(2){animation-delay:.1s}.say>:nth-child(3){animation-delay:.2s}
+  .hero .phone{position:absolute;left:50%;top:12svh;margin-left:calc(var(--ph)*-.23125);transform-origin:50% 0;transform:translateY(calc((1 - var(--in,0))*var(--drop))) rotateX(calc((1 - var(--in,0))*32deg)) scale(calc(.9 + var(--in,0)*.1));will-change:transform}
+  .hero .glass{animation:up 1.1s .25s cubic-bezier(.2,.8,.2,1) backwards}
+  .next{display:block;position:absolute;inset:0;transform:translateY(calc((1 - var(--swap,0))*100%))}
+  .cue{display:block;position:absolute;top:50%;width:min(24vw,360px);font-size:clamp(1.8rem,3.6vw,3.3rem);font-weight:700;line-height:1.05;letter-spacing:-.035em;text-wrap:balance;opacity:0}
+  .cue.one{left:max(24px,8vw);opacity:var(--one,0);transform:translateY(calc(-50% + (1 - var(--one,0))*40px))}
+  .cue.two{right:max(24px,8vw);opacity:var(--two,0);transform:translateY(calc(-50% + (1 - var(--two,0))*40px))}
+
+  .counted{height:420vh}
+  .counted .stage{padding:0 20px;align-content:center}
+  .frames{max-width:min(100%,84svh);margin-top:clamp(20px,4svh,52px)}
+  .counted .stage{gap:clamp(18px,3svh,34px);padding-top:60px}
+  .frames i,.frames .lost{background:none;box-shadow:inset 0 0 0 1.5px #2b2b30}
+  .frames .lit{background:#dcdce0;box-shadow:none}
+  .second .frames .lit{background:var(--blue)}
+  .second .frames .lost.lit{background:none;box-shadow:inset 0 0 0 1.5px #8d8d95}
+  .counted .n{font-size:min(25vw,19rem,32svh);color:var(--text);font-variant-numeric:tabular-nums}
+  .counted.second .n{color:var(--blue)}
+  .counted .after{opacity:var(--end,0);transform:translateY(calc((1 - var(--end,0))*24px))}
+
+  .tour .run{height:560vh}
+  .chapter{position:absolute;inset:0;padding:0;visibility:hidden}
+  .chapter.on{visibility:visible}
+  .chapter .words{position:absolute;left:max(24px,9vw);top:50%;width:min(38vw,520px);max-width:none;opacity:var(--o,0);transform:translateY(calc(-50% + var(--y,0)*70px))}
+  .chapter .phone{position:absolute;right:max(24px,14vw);top:12svh}
+  .chapter .glass img{transform:translateY(calc((1 - var(--in,0))*100%))}
+  .chapter:not(:first-child) .phone{background:none}
+  .dots{display:grid;gap:10px;position:absolute;right:max(20px,4vw);top:50%;translate:0 -50%}
+  .dots i{width:6px;height:6px;border-radius:3px;background:#3a3a40;transition:height .35s,background-color .35s}
+  .dots .on{height:26px;background:var(--text)}
+
+  .light b{font-weight:inherit;color:#3f3f45;transition:color .3s}
+  .light .on{color:var(--text)}
+  :global(.motion) [data-rise]{opacity:0;transform:translateY(38px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+  :global(.motion) [data-rise].in{opacity:1;transform:none}
+  @keyframes up{from{opacity:0;transform:translateY(44px)}}
+
+  /* Slower phones keep the story but skip the tilt. */
+  :global(.lite) .hero .phone{transform:translateY(calc((1 - var(--in,0))*var(--drop)))}
+}
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) and (min-height:480px) and (max-width:820px){
+  .stage{--ph:min(66svh,100svh - 262px,150vw)}
+  .hero .phone,.chapter .phone{top:max(88px,11svh)}
+  .chapter .phone{left:50%;right:auto;margin-left:calc(var(--ph)*-.23125)}
+  .cue,.cue.one,.cue.two{top:auto;bottom:5svh;left:20px;right:20px;width:auto;text-align:center;font-size:clamp(1.6rem,7vw,2.2rem)}
+  .cue.one{opacity:calc(var(--one,0) - var(--two,0));transform:translateY(calc((1 - var(--one,0))*30px - var(--two,0)*20px))}
+  .cue.two{transform:translateY(calc((1 - var(--two,0))*30px))}
+  .chapter .words{top:auto;bottom:3.5svh;left:20px;width:auto;right:20px;gap:8px;text-align:center;transform:translateY(calc(var(--y,0)*34px))}
+  .chapter .words h3{font-size:clamp(1.35rem,6.2vw,1.9rem)}
+  .chapter .words p{font-size:.9375rem;line-height:1.42}
+  .dots{right:10px;top:42%}
+}
 </style>
