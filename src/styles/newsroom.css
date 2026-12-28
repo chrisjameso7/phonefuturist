@@ -301,18 +301,18 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  html body .studio-nav nav a.is-active{background:#075BCF!important;color:#FFFFFF!important}
 }
 
-/* Story typography is shared by the homepage, newsroom lists and article pages.
-   Section headings, navigation and metadata keep their existing typefaces. */
+/* Story cards and article pages share Manrope with selected page content.
+   The masthead, category navigation and footer keep their existing typefaces. */
 :root{
  --font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif;
  --font-story:'Manrope',var(--font-ui);
 }
-.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid,.interactive-content{
+.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid,.manrope-content{
  --font-headline:var(--font-story);
  --font-body:var(--font-story);
 }
-/* Interactive Leaks and Community also use Manrope for controls and inherited text. */
-.interactive-content{
+/* Include controls and inherited text on About, Interactive Leaks and Community. */
+.manrope-content{
  --font-ui:var(--font-story);
  font-family:var(--font-ui);
 }

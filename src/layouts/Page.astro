@@ -75,7 +75,9 @@ const { signedIn, showStudio } = navigationFor(
 );
 
 const active = activePublicationNavigation(Astro.url);
-const interactiveSection = active === 'interactive' || active === 'community';
+const pagePath = Astro.url.pathname.replace(/\/+$/, '');
+const manropeContent = active === 'interactive' || active === 'community' || pagePath === '/about';
+const preloadManrope = home || ogType === 'article' || pagePath === '/articles' || manropeContent;
 const sectionLinks = [['News', 'news'], ['Leaks', 'leaks'], ['Analysis', 'analysis'], ['Reports', 'reports']];
 const categories = [
   ['Top', '/', 'home'],
@@ -116,7 +118,7 @@ const prefetch = publicPrefetch(Astro.request);
     <!-- Opt in to the incoming transition and resolve appearance without network requests. -->
     <style is:inline set:html={pageMotion}></style>
     <script is:inline nonce={adsNonce} set:html={themeInit}></script>
-    {(home || ogType === 'article' || Astro.url.pathname === '/articles' || interactiveSection) && (
+    {preloadManrope && (
       <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-latin.woff2" crossorigin="anonymous" />
     )}
     <link rel="preload" as="font" type="font/woff2" href="/fonts/breeze-sans-400.woff2" crossorigin="anonymous" />
@@ -213,7 +215,7 @@ const prefetch = publicPrefetch(Astro.request);
       id="main"
       class:list={{
         'home-page': home,
-        'interactive-content': interactiveSection,
+        'manrope-content': manropeContent,
         'product-main': productMode,
       }}
     >
