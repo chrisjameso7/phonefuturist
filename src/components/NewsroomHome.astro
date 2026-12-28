@@ -123,56 +123,13 @@ const prefetch = publicPrefetch(Astro.request);
 </div>
 
 <style is:global>
-  /* Night Lens stays dark in both themes. Keep its palette local to the legend. */
   .nr-legend {
-    --pf-primary: #f8fbff;
-    --nr-link: var(--pf-primary);
     container-type: inline-size;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     padding-block: 5px 3px;
     color: var(--pf-primary);
     text-transform: uppercase;
-    background:
-      radial-gradient(ellipse 77% 55% at -16% -18%, #f8faffb5, #8facd889 33%, #3c5b8552 59%, transparent 95%),
-      radial-gradient(ellipse 76% 108% at 108% 110%, #314d755c 5%, #14346950 46%, transparent 95%),
-      linear-gradient(127deg, #121e2e, #090e17 42%, #101b2d) #090e17;
+    background: var(--nr-panel);
   }
-
-  /* Concentric lens rings and a separate ridged band, clipped at the lower right. */
-  .nr-legend::before, .nr-legend::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    top: 100%;
-    right: 0;
-    width: min(119%, 520px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    transform: translate(54%, -45%);
-  }
-  .nr-legend::before {
-    background:
-      radial-gradient(ellipse 7% 3% at 39% 38%, #ffffffaf, #c5f7ff6b 35%, #3372ed27 64%, transparent),
-      radial-gradient(ellipse 4% 3% at 47% 33%, #87cdffb0, #3979f743 53%, transparent),
-      radial-gradient(circle closest-side,#020714 0%,#060b1e 10%,#0e1c40 17%,#214679 21%,#0c1a34 24%,#06101f 28%,
-        #010611 31%,#283d60 31.5%,#050b18 32%,#040a18 37%,
-        #0c3870 38%,#3b89d6 38.45%,#072042 39%,#061127 40%,#010914 43%,#091222 51%,
-        #060b14 54%,transparent 54.5%,transparent 55%,#12213e 55.4%,#050917 57%,#37517c 57.6%,
-        #0b111e 58%,transparent 59%,transparent 73%,#192c42 73.4%,#030611 75%,
-        #0a1b31 78%,#314765 79%,#050b12 80%,transparent 80.5%,transparent 84%,#0a1423 84.8%,
-        #040914 92%,#182d49 96%,transparent 96.5%,transparent 97.2%,
-        #142540 97.8%,#283951 99%,transparent 99.2%,transparent 100%),
-      conic-gradient(from -90deg, #0a1529, #7191bd 9deg, #a3e1ff 19deg, #4279d0 32deg, #23468a 44deg,
-        #1549a3 48deg, #5776a0 66deg, #122440 81deg, #223454, #142035);
-  }
-  .nr-legend::after {
-    background: repeating-radial-gradient(circle closest-side, #02112633 0 1.1px, rgb(2 7 16 / 92%) 1.5px 3px);
-    mask-image: radial-gradient(circle closest-side, transparent 58%, #000 59% 73%, transparent 74%);
-  }
-
   .nr-legend h2 { width: fit-content; margin: 0 0 5px; font-size: 1.25rem; line-height: 1.15; }
   .nr-legend h2 a {
     display: flex;
@@ -195,7 +152,7 @@ const prefetch = publicPrefetch(Astro.request);
     align-items: center;
     gap: 8px;
     padding: var(--nr-panel-inset);
-    background: #1c283b;
+    background: var(--nr-panel);
   }
   @container (min-width: 20rem) {
     .nr-legend li { grid-template-columns: 6.6rem minmax(0, 1fr); }
@@ -211,34 +168,16 @@ const prefetch = publicPrefetch(Astro.request);
     text-wrap: pretty;
   }
 
-  .nr-legend .confidence-confirmed { --nr-tag-confirmed-ink: #95ffd0; --nr-tag-confirmed-bg: #0d4234; }
-  .nr-legend .confidence-reported { --nr-tag-reported-ink: #c1dfff; --nr-tag-reported-bg: #183663; }
-  .nr-legend .confidence-rumor { --nr-tag-rumor-ink: #ffdf9e; --nr-tag-rumor-bg: #503514; }
   .nr-legend .confidence-tag { justify-self: start; }
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
 
   .nr-legend .nr-more {
-    position: relative;
-    isolation: isolate;
     margin: 4px var(--nr-panel-inset) 0;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  /* Shade only the part of the lens that crosses the About link. */
-  .nr-legend .nr-more::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset: -4px -46px -4px -28px;
-    background: linear-gradient(90deg, #090e1700, #090e17d9 56%, #090e17c4 82%, #090e1700);
-    mask-image: linear-gradient(transparent, #000 20% 80%, transparent);
-  }
   .nr-legend a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-    .nr-legend::before, .nr-legend::after, .nr-legend .nr-more::before { display: none; }
-  }
 
   /* The condensed headline face only ships in bold. */
   #main .nr-newsletter h2 {
