@@ -76,6 +76,7 @@ const coverage = [
   dd { margin: 8px 0 0; }
   .about-mission > p:first-of-type { color: var(--ink); font-size: 1.2rem; line-height: 1.65; }
   .about-copy .about-signoff { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 380px) { h1 { font-size: clamp(1.75rem, 8.8vw, 2.1rem); } }
   @media (max-width: 700px) { .about-layout { grid-template-columns: 1fr; margin-top: 28px; gap: 28px; } .about-contents { position: static; border-bottom: 1px solid var(--pf-border); padding-bottom: 16px; flex-direction: row; flex-wrap: wrap; gap: 0 20px; } .about-contents span { flex-basis: 100%; } }
   @media print { .about-publication { max-width: none; padding: 0; } .about-contents { display: none; } .about-layout { display: block; } .about-copy { max-width: none; color: var(--pf-muted); } h1,h2,dt,.about-mission > p:first-of-type { color: var(--pf-muted); } section { break-inside: avoid; } }
 </style>
