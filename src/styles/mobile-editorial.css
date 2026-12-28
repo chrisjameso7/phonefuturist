@@ -6,8 +6,6 @@
   .newsroom-head{padding:20px 0 24px!important}
   .newsroom-head h1{font-size:42px!important;line-height:1.02!important}
   .newsroom-head>p:not(.eyebrow){font-size:13px!important;line-height:1.6}
-  .newsroom-tabs{background:none!important;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--pf-border) 9%,transparent)!important;padding:0 0 10px!important;border-radius:0!important;gap:5px!important}
-  .newsroom-tabs a{font-size:12px!important;min-height:40px;display:flex;align-items:center}
   .newsroom-index .article-grid{gap:22px}
   .newsroom-index .article-card{background:none;border:0;border-radius:var(--pf-radius-sm)}
   .newsroom-index .article-card.has-card-image{grid-template-columns:88px minmax(0,1fr);gap:14px}
