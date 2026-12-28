@@ -208,7 +208,7 @@ body>main#main:has(> .newsroom-index){
 .nr-rail li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--pf-border)}
 .nr-rail time{padding-top:3px;font:500 12px/1.3 var(--font-data);color:var(--pf-muted)}
 .nr-rail li:first-child time{color:var(--nr-link)}
-.nr-rail li a{color:var(--pf-primary);font:600 16px/1.32 var(--font-ui);text-decoration:none}
+.nr-rail li a{color:var(--pf-primary);font:600 16px/1.32 var(--font-story);text-decoration:none}
 
 .nr-labs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding:var(--nr-panel-inset);background:var(--nr-dark);color:#FFFFFF;text-transform:uppercase}
 :root[data-theme="dark"] .nr-labs{outline:1px solid var(--pf-border);outline-offset:-1px}
@@ -324,8 +324,17 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  html body .studio-nav nav a.is-active{background:#075BCF!important;color:#FFFFFF!important}
 }
 
-/* ---------- Headlines: Breeze Sans Bold Condensed fits more words per line ---------- */
-:root{--font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif}
+/* Story typography is shared by the homepage, newsroom lists and article pages.
+   Section headings, navigation and metadata keep their existing typefaces. */
+:root{
+ --font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif;
+ --font-story:'Manrope',var(--font-ui);
+}
+.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid{
+ --font-headline:var(--font-story);
+ --font-body:var(--font-story);
+}
+.nr-list2 p:not(.nr-kicker),.newsroom-index .card-content>p{font-family:var(--font-body)}
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
 
 /* ---------- Square corners everywhere (house style) ----------
