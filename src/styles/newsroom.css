@@ -330,9 +330,14 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  --font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif;
  --font-story:'Manrope',var(--font-ui);
 }
-.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid{
+.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid,.interactive-content{
  --font-headline:var(--font-story);
  --font-body:var(--font-story);
+}
+/* Interactive Leaks and Community also use Manrope for controls and inherited text. */
+.interactive-content{
+ --font-ui:var(--font-story);
+ font-family:var(--font-ui);
 }
 .nr-list2 p:not(.nr-kicker),.newsroom-index .card-content>p{font-family:var(--font-body)}
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
