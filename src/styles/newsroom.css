@@ -186,22 +186,10 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 .nr-rail li:first-child time{color:var(--nr-link)}
 .nr-rail li a{color:var(--pf-primary);font:600 16px/1.32 var(--font-ui);text-decoration:none}
 
-.nr-labs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px;margin-top:56px;padding:32px;background:var(--nr-dark);color:#FFFFFF}
-.nr-labs-intro{display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.nr-labs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;margin-top:56px;padding:32px;background:var(--nr-dark);color:#FFFFFF;text-transform:uppercase}
 .nr-labs h2{margin:10px 0 0!important;color:#FFFFFF!important;font-size:1.85rem!important;line-height:1.12!important}
-.nr-labs-intro p:not(.nr-label){margin:10px 0 0;color:#C9CCD3;font-size:15px;line-height:1.55}
+.nr-labs-intro p:not(.nr-label){margin:10px 0 0;color:#C9CCD3;font-size:15px;line-height:1.55;text-wrap:balance}
 .nr-labs-actions{display:flex;flex-wrap:wrap;gap:12px}
-.nr-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:#2A2D33;align-self:stretch}
-.nr-board{display:block;padding:18px;background:var(--nr-dark);color:#FFFFFF;text-decoration:none}
-.nr-board:hover{background:#16181C}
-.nr-board .nr-label{color:#A3A7B0!important;font-size:11px!important}
-.nr-board ol{list-style:none;margin:10px 0 0;padding:0}
-.nr-board li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #2A2D33;font-size:14px}
-.nr-board li:last-child{border-bottom:0}
-.nr-board li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nr-board b{font:500 14px var(--font-data);font-variant-numeric:tabular-nums}
-.nr-boards-empty{display:flex;align-items:center;padding:24px;background:#16181C}
-.nr-boards-empty p{margin:0;color:#C9CCD3;line-height:1.55}
 
 .nr-block{margin-top:56px}
 .nr-block-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;padding-top:12px;border-top:3px solid var(--pf-primary)}
@@ -267,6 +255,10 @@ html:has(.nr-mmenu[open]){overflow:hidden}
  .nr-list2{grid-template-columns:minmax(0,1fr)}
  .nr-block-head h2{font-size:1.4rem!important}
 }
+@media(max-width:380px){
+ .nr-labs-actions{gap:8px}
+ .nr-labs-actions .nr-btn{flex:auto;justify-content:center;padding-inline:8px;font-size:.8125rem}
+}
 @media(prefers-reduced-motion:reduce){.nr-pic img{transition:none}article:hover .nr-pic img{transform:none}}
 
 /* ---------- Article page ---------- */
@@ -305,7 +297,7 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
 
 /* ---------- Headlines: Breeze Sans Bold Condensed fits more words per line ---------- */
 :root{--font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif}
-html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-board *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
+html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
 
 /* ---------- Square corners everywhere (house style) ----------
    Everything is square except people's avatars, colour swatches, dots, radio buttons and the
