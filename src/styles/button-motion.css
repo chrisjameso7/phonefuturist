@@ -82,4 +82,3 @@ body :is(.button, .pf-ui__button, .pf-app-link, .nr-block-head a, .newsroom-pagi
   min-height: 44px;
 }
 .pf-app-link, .nr-block-head a { display: inline-flex; align-items: center; }
-body .newsroom-tabs a:focus-visible { outline-offset: -3px !important; }
