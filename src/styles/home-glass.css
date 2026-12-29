@@ -1,0 +1,284 @@
+/* Only the front page uses the lavender glass theme. Shared navigation and
+   article components keep the publication defaults on every other route. */
+:root.glass-home {
+  --nr-edge: max(clamp(12px, min(15vw - 36px, 6.5vw), 56px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --nr-top: calc(env(safe-area-inset-top, 0px) + clamp(16px, 8.25vw, 38px));
+  --nr-row: clamp(68px, 9vw, 88px);
+  --nr-track-pad: 2px;
+  --home-radius: clamp(30px, 9vw, 46px);
+  --home-inset-radius: clamp(18px, 5vw, 30px);
+  --home-gutter: clamp(10px, 3vw, 24px);
+  --home-wall: url('/assets/home-ribbon.webp') center top / 100vw 100lvh no-repeat;
+  --home-bevel: inset 0 1px 1px #ffffff94, inset 0 0 0 1px #ffffff4a, inset 0 -4px 13px #e5eaff35;
+  --home-depth: 0 14px 26px -12px #303ca457;
+  --home-edges: inset 1px 0 #ffffff80, inset -1px 0 #ffffff59;
+  --home-control: linear-gradient(145deg, #fff, #efefff 55%, #d3d5fc);
+  --home-control-shadow: inset 1px 2px 3px #fff, inset -1px -2px 4px #9797d773,
+    0 0 0 2px #ffffff40, -3px -3px 6px #ffffff9c, 3px 5px 10px #4755b669;
+  --home-glass: #ece6ff73;
+  --home-bar: #bdbbf4;
+  --pf-bg: #9997e6;
+  --pf-primary: #21165d;
+  --pf-secondary: #393562;
+  --pf-muted: #45416a;
+  --pf-surface: #edeaff;
+  --pf-raised: #d8dbff;
+  --pf-border: #38377630;
+  --pf-brand: #3b339e;
+  --nr-glass-base: #edeaff;
+  --nr-glass-raised: #dedfff;
+  --nr-link: #30218d;
+  --nr-hairline: #46459538;
+  --nr-active: #4f45b6;
+  --nr-tag-confirmed-bg: #a1f3df;
+  --nr-tag-confirmed-ink: #075648;
+  --nr-tag-reported-bg: #c4e4ff;
+  --nr-tag-rumor-bg: #ffe2ba;
+}
+:root.glass-home[data-theme="dark"] {
+  --home-wall: linear-gradient(#11113499, #101532b8), url('/assets/home-ribbon.webp') center top / 100vw 100lvh no-repeat;
+  --home-bevel: inset 0 1px #ffffff47, inset 0 0 0 1px #c1cbff38;
+  --home-edges: inset 1px 0 #c1cbff38, inset -1px 0 #c1cbff38;
+  --home-depth: 0 12px 28px -10px #0b0b3a8f;
+  --home-glass: #18173bc9;
+  --home-bar: #252344;
+  --home-control: linear-gradient(145deg, #595685, #383568);
+  --home-control-shadow: var(--home-bevel), 2px 4px 8px #10103999;
+  --pf-bg: #151431;
+  --pf-primary: #f7f5ff;
+  --pf-secondary: #e0def9;
+  --pf-muted: #c7c6eb;
+  --pf-surface: #27264e;
+  --pf-raised: #373661;
+  --pf-border: #abbcff40;
+  --pf-brand: #c7c9ff;
+  --nr-link: #c7d6ff;
+  --nr-glass-base: #242244;
+  --nr-glass-raised: #373661;
+  --nr-hairline: #d2d9ff3d;
+  --nr-tag-confirmed-bg: #125144;
+  --nr-tag-confirmed-ink: #afffe5;
+  --nr-tag-reported-bg: #263b74;
+  --nr-tag-rumor-bg: #59360d;
+}
+
+/* Frost a single stationary strip of wallpaper behind the content. No
+   filters on the long feed, its fixed WebGL canvas or individual stories. */
+.glass-home body { isolation: isolate; }
+.glass-home body::before, .glass-home body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.glass-home body::before { background: var(--home-wall); }
+.glass-home body::after {
+  top: var(--nr-top);
+  width: var(--nr-wrap);
+  margin-inline: auto;
+  border-radius: var(--home-radius) var(--home-radius) 0 0;
+  -webkit-backdrop-filter: blur(13px) saturate(1.3);
+  backdrop-filter: blur(13px) saturate(1.3);
+}
+
+/* The masthead, categories and first story read as one continuous pane. */
+.glass-home .nr-masthead {
+  background: var(--home-wall);
+  color: var(--pf-primary);
+}
+:root.glass-home .nr-mbar {
+  --nr-menu-inset: clamp(14px, 4.4vw, 28px);
+  --nr-wrap: min(var(--pf-width-content), calc(100% - 2 * var(--nr-edge)));
+  padding-inline: var(--nr-menu-inset);
+  background: linear-gradient(120deg, #fffcff31, transparent 62%), var(--home-glass);
+  border-radius: var(--home-radius) var(--home-radius) 0 0;
+  box-shadow: var(--home-edges), inset 0 1px 1px #ffffff91;
+  -webkit-backdrop-filter: blur(13px) saturate(1.3);
+  backdrop-filter: blur(13px) saturate(1.3);
+}
+.glass-home body .nr-mbar .nr-mlogo .brand-mark {
+  width: clamp(48px, 14.5vw, 78px) !important;
+  filter: saturate(1.55) hue-rotate(22deg) drop-shadow(0 1px #405ebd) drop-shadow(0 1px 1px #3843a380);
+}
+.glass-home body .nr-mbar .nr-mlogo .brand-word {
+  font: 800 min(6vw, clamp(1.4rem, 3.5vw, 2.25rem))/1 var(--font-story) !important;
+  letter-spacing: -.04em !important;
+}
+:root.glass-home .nr-sections.nr-glass {
+  width: var(--nr-wrap);
+  margin-top: 0;
+  padding-inline: var(--home-gutter);
+  background: linear-gradient(95deg, #fff1, transparent 70%, #a5bfff18), var(--home-bar);
+  box-shadow: var(--home-edges);
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-home .nr-sections::after {
+  content: "";
+  position: absolute;
+  inset: auto calc(var(--home-gutter) + 5px) 0;
+  height: 1px;
+  background: #ffffff85;
+}
+:root.glass-home .nr-section-track a {
+  font: 800 clamp(.75rem, 1.48vw, .875rem)/1.2 var(--font-story);
+  letter-spacing: 0;
+  border-radius: 24px;
+  background: transparent;
+  position: relative;
+}
+.glass-home .nr-section-track a[aria-current] { isolation: isolate; }
+.glass-home .nr-section-track a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: 7px 1px;
+  z-index: -1;
+  background: linear-gradient(#ff909a, #ce3448 29%, #cd3246 71%, #ff777b);
+  border-radius: 24px;
+  box-shadow: inset 1px 1px 2px #fffc, inset -1px -1px 4px #ffb7a5, 0 3px 9px #ea425e69;
+}
+.glass-home .nr-section-track a:not([aria-current]):hover { color: var(--nr-link); text-decoration: underline; }
+@media(max-width: 760px) {
+  :root.glass-home .nr-section-track { gap: 0; }
+  :root.glass-home .nr-section-track a {
+    font-size: clamp(.75rem, 3.05vw, .875rem);
+    min-width: max-content;
+    padding-inline: 4px;
+  }
+  :root.glass-home .nr-section-track a:nth-child(1) { flex-basis: 16%; min-width:44px; }
+  :root.glass-home .nr-section-track a:nth-child(2) { flex-basis: 17%; }
+  :root.glass-home .nr-section-track a:nth-child(3) { flex-basis: 18%; }
+  :root.glass-home .nr-section-track a:nth-child(4) { flex-basis: 25%; }
+  :root.glass-home .nr-section-track a:nth-child(5) { flex-basis: 24%; }
+  .glass-home .nr-section-next { margin-right: -8px; }
+}
+@media(max-width: 359px) {
+  /* Leave the remaining topics behind the scroll button. */
+  :root.glass-home .nr-section-track a:nth-child(-n+3) { flex-basis: 22%; }
+  :root.glass-home .nr-section-track a:nth-child(4) { flex-basis: 34%; }
+}
+
+/* The full control area remains at least 44px, including the raised rim. */
+:root.glass-home .nr-mbar .menu-toggle.nr-glass,
+.glass-home .chip-copy a, .glass-home .nr-read {
+  border: 3px solid transparent;
+  border-radius: 99px !important;
+  color: var(--pf-primary);
+  background: var(--home-control) padding-box, linear-gradient(140deg, #8e96c8a6, #fafaff9e, #6f7cb8ad) border-box;
+  box-shadow: var(--home-control-shadow) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-home .menu-toggle svg { stroke-linecap: round; width: 18px; }
+.glass-home .nr-mmenu-panel { border-radius: var(--home-inset-radius); }
+.glass-home :is(.menu-group a, .nr-utility .nr-glass, .nr-btn, .theme-options) { border-radius: 16px; }
+
+:root.glass-home body > main#main.home-page {
+  --nr-feed: transparent;
+  --nr-panel: var(--home-glass);
+  --nr-panel-gap: clamp(12px, 3.6vw, 20px);
+  --nr-panel-inset: clamp(14px, 4.4vw, 24px);
+  padding-top: 0 !important;
+}
+.glass-home .nr-home { width: var(--nr-wrap); }
+.glass-home .nr-intro {
+  background: var(--home-glass);
+  box-shadow: var(--home-edges);
+  padding: var(--home-gutter);
+}
+.glass-home .nr-home :is(.nr-lead, .nr-next article, .nr-rail, .nr-block, .nr-split-main, .nr-empty, .nr-legend, .newsletter-signup) {
+  background: var(--nr-panel);
+  border-radius: var(--home-radius);
+  box-shadow: var(--home-bevel), var(--home-depth);
+}
+.glass-home .nr-lead { position: relative; }
+#main.home-page .nr-lead h1 {
+  font-weight: 800 !important;
+  letter-spacing: -.025em !important;
+  text-wrap: pretty;
+}
+.glass-home .nr-pic { border-radius: var(--home-inset-radius); }
+.glass-home .nr-pic-wide {
+  border-radius: calc(var(--home-radius) - 12px);
+  outline: 1px solid #ffffff73;
+  outline-offset: 6px;
+  box-shadow: 0 0 0 6px #414e9a24, 0 5px 14px #343e9b33;
+}
+.glass-home .nr-lead .nr-meta { margin-top: 19px; gap: 8px; }
+.glass-home .nr-home .confidence-tag {
+  padding: 4px 10px !important;
+  font: 800 .6875rem/1.3 var(--font-story) !important;
+  border-radius: 20px !important;
+  letter-spacing: .015em;
+  box-shadow: var(--home-bevel), 0 3px 7px #41459626;
+}
+.glass-home .confidence-confirmed::before { font: 700 14px/1 Arial, sans-serif; }
+.glass-home .nr-home :is(.nr-kicker, .nr-byline) { font: 700 .75rem/1.4 var(--font-story); letter-spacing: .035em; }
+.glass-home .nr-lead .nr-kicker { padding-left: 10px; border-left: 1px solid #fff9; color: var(--pf-primary); }
+.glass-home .nr-lead .nr-byline { display: flex; align-items: center; min-height: 44px; padding-right: 54px; }
+.glass-home .nr-read {
+  position: absolute;
+  bottom: var(--nr-panel-inset);
+  right: var(--nr-panel-inset);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.glass-home .nr-home .nr-next article { padding: var(--nr-panel-inset); }
+#main.home-page .nr-next h2 { font-weight: 800 !important; }
+@media(max-width: 1020px) {
+  .glass-home .nr-home :is(.nr-front .nr-lead, .nr-empty) {
+    padding-top: 7px;
+    border-radius: 0 0 var(--home-radius) var(--home-radius);
+    box-shadow: var(--home-edges), inset 0 -1px #ffffff61, var(--home-depth);
+  }
+}
+@media(min-width: 1021px) {
+  .glass-home .nr-intro { border-radius: 0 0 var(--home-radius) var(--home-radius); margin-bottom: var(--nr-panel-gap); }
+}
+@media(max-width: 760px) {
+  .glass-home .nr-lead .nr-pic-wide { aspect-ratio: 1.57; border-radius: calc(var(--home-radius) - 6px); }
+  #main.home-page .nr-lead h1 { font-size: clamp(1.25rem, 5.7vw, 2rem) !important; line-height: 1.13 !important; margin-top: 9px !important; }
+  .glass-home .nr-deck { margin-top: 9px; font-size: 1rem; line-height: 1.38; font-weight: 500; }
+  .glass-home .nr-lead .nr-byline { margin-top: 2px; }
+  .glass-home .nr-home .nr-next article { grid-template-columns: minmax(0,1fr) 34%; }
+  #main.home-page .nr-next h2 { font-size: clamp(1.06rem, 4.6vw, 1.3rem) !important; }
+}
+.glass-home .nr-home .nr-labs, .glass-home .nr-home .signature-window { border-radius: var(--home-radius); }
+.glass-home .signature-window { background: var(--nr-panel); }
+/* Keep copy legible as the darker parts of the assembly pass underneath. */
+.glass-home .nr-home.signature-live .nr-front :is(.nr-lead, .nr-next article, .nr-rail) {
+  background-color: color-mix(in srgb, var(--pf-surface) 25%, var(--nr-panel));
+}
+.glass-home .nr-legend ul { gap: 1px; background: transparent; }
+.glass-home .nr-legend li { background: transparent; border-top: 1px solid var(--pf-border); }
+.glass-home .nr-home .newsletter-signup { border-radius: var(--home-radius) !important; background: var(--nr-panel) !important; }
+.glass-home .newsletter-fields :is(input, button) { border-radius: 14px !important; }
+.glass-home .publication-footer {
+  margin-top: 0;
+  background: var(--home-glass);
+  padding-inline: var(--home-gutter);
+  border-radius: var(--home-radius) var(--home-radius) 0 0;
+}
+.glass-home .publication-footer .brand-word { font-size: min(9vw, clamp(1.25rem, 2vw, 1.65rem)); }
+.glass-home .publication-footer .brand-mark { background: transparent !important; }
+.glass-home .publication-footer .link-row { border-radius: 16px; }
+.glass-home .publication-footer nav a::before, .glass-home .theme-options::before { border-radius: 14px; }
+
+@media(prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :root.glass-home[data-theme] {
+    --home-wall: var(--pf-bg);
+    --home-glass: var(--pf-surface);
+    --home-bar: var(--pf-surface);
+    --home-control: linear-gradient(var(--pf-raised), var(--pf-raised));
+    --home-control-shadow: none;
+    --home-depth: none;
+    --home-bevel: none;
+  }
+  .glass-home body::after { display: none; }
+  :root.glass-home .nr-mbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-home .nr-section-track a[aria-current]::before { background: var(--nr-active); }
+}

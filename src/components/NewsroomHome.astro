@@ -1,4 +1,5 @@
 ---
+import '../styles/home-glass.css';
 import { publicPrefetch } from '../lib/page-cache';
 import SignatureFrame from './home/SignatureFrame.astro';
 import HomeHero from './home/HomeHero.astro';
@@ -35,7 +36,13 @@ const prefetch = publicPrefetch(Astro.request);
           {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={lead}/><span class="nr-kicker">{lead.section}</span></div>
-        <h1><a href={lead.canonical_path} data-astro-prefetch={prefetch}>{lead.title}</a></h1>
+        <h1><a href={lead.canonical_path} data-astro-prefetch={prefetch}>{lead.title}
+          <span class="nr-read" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M2 10h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a></h1>
         {lead.summary && <p class="nr-deck">{lead.summary}</p>}
         <p class="nr-byline">{lead.byline} · {day(lead.published_at)}</p>
       </article>
@@ -186,19 +193,13 @@ const prefetch = publicPrefetch(Astro.request);
     text-transform: uppercase;
   }
 
-  /* The canvas sits above the circuit artwork and below every story surface. */
+  /* Keep the fixed canvas outside the glass panels and below every story. */
   .nr-home .signature-stage {
     position: fixed;
     inset: 0;
     height: 100lvh;
     z-index: 1;
     pointer-events: none;
-  }
-  /* Don't sample the moving WebGL layer through the sticky bar on mobile. */
-  body:has(.nr-home.signature-mobile) .nr-sections.nr-glass {
-    background-color: var(--nr-glass-base);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
   .signature-mobile .signature-stage { contain: paint; }
   .signature-stage canvas { display: block; width: 100%; height: 100%; }
@@ -208,18 +209,9 @@ const prefetch = publicPrefetch(Astro.request);
     max-height: 0;
     overflow: clip;
   }
-  /* Only the stories before PF Labs overlap the moving phone. */
-  @media not (prefers-reduced-transparency: reduce) {
-    .nr-home.signature-live :is(.nr-rail, .nr-empty),
-    :root[data-theme="dark"] .nr-home.signature-live .nr-front-main,
-    :root[data-theme="light"] .nr-home.signature-live :is(.nr-lead, .nr-next article) {
-      background-color: color-mix(in srgb, var(--nr-panel) 83%, transparent);
-    }
-  }
   .nr-home > :is(.nr-front, .nr-empty, .nr-labs, .nr-block, .pf-ad, .nr-split, .nr-newsletter),
   body:has(.nr-home) .publication-footer {
     position: relative;
     z-index: 2;
   }
-  .signature-live .chip-art img { visibility: hidden; }
 </style>
