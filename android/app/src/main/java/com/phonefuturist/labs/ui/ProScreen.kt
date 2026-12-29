@@ -14,10 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,9 +24,8 @@ import com.phonefuturist.labs.pro.Pro
 import com.phonefuturist.labs.pro.ProFeature
 
 private val inPro = listOf(
-    "Camera Lab" to "Speed breakdown, video, sharpness and X-ray",
-    "Long tests" to "10 and 20 minute throttling, recovery check and PF Volume stress",
     "History" to "Charts and comparisons for PF Bench, camera and heat",
+    "Long tests" to "10 and 20 minute throttling, recovery check and PF Volume stress",
     "Flight Recorder" to "Every run, with export",
     "Battery" to "Recorded charging curves and drain",
     "Device Passport" to "Signed reports you can share",
@@ -51,7 +46,7 @@ fun ProScreen(open: (Screen) -> Unit) {
         item { PageHeader("PF Labs Pro") }
         item {
             Text(
-                if (Pro.active) "Pro is on. Thank you for supporting PF Labs." else "The free tests tell you how good your phone is. Pro tells you why.",
+                if (Pro.active) "Pro is on. Thank you for supporting PF Labs." else "Every camera test is free. Pro adds history, longer tests and export.",
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -114,20 +109,6 @@ fun ProScreen(open: (Screen) -> Unit) {
                 TextButton(onClick = { browse("$SITE/privacy/labs") }) { Text("Privacy") }
             }
         }
-    }
-}
-
-/** Runs a Pro tool, or explains Pro once the free try is used. A try in progress is never cut off. */
-@Composable
-fun ProGate(feature: ProFeature, title: String, what: String, content: @Composable () -> Unit) {
-    val allowed by rememberSaveable { mutableStateOf(Pro.canUse(feature)) }
-    if (allowed || !Pro.locked) { content(); return }
-    LazyColumn(
-        Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item { PageHeader(title) }
-        item { ProTeaser(what, "You've used your free try.") }
     }
 }
 
