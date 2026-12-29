@@ -79,7 +79,7 @@ pro new Pro; shot 21-pro
 # Camera tests stay open for everyone; the long tests lock once the free try is used.
 pro tried CameraVideo; shot 22-pro-camera-video
 screen_text | grep -q "See Pro" && { echo "::error::A camera test is locked"; fail=1; }
-pro tried Volume; tap_text "Stress · 20 min"; sleep 1; shot 22b-pro-locked
+pro tried Volume; tap_text "Stress · 20 min"; sleep 1; swipe_up; sleep 1; shot 22b-pro-locked
 screen_text | grep -q "stress test is part of Pro" || { echo "::error::Pro tools don't lock after the free try"; fail=1; }
 pro tried CameraScore; shot 23-pro-camera-score
 pro tried Throttle; shot 24-pro-throttle
