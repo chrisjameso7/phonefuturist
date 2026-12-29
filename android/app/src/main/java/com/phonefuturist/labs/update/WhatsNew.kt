@@ -10,6 +10,7 @@ import android.content.Context
 object WhatsNew {
     const val REVISION = 4
     val items = listOf(
+        "A new look: live readings on Home, tighter results, and every video frame drawn.",
         "Every camera test is free now, as often as you like.",
         "Pro is for history, long tests, export and signed reports.",
     )

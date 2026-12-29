@@ -43,7 +43,7 @@ fun SystemInfoSections(info: SystemInfo) {
 fun InfoGroup(title: String, rows: List<Pair<String, String>>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(title, Modifier.padding(start = 4.dp))
-        Card(Modifier.fillMaxWidth()) {
+        Panel(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
             Column {
                 rows.forEachIndexed { i, (label, value) ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)

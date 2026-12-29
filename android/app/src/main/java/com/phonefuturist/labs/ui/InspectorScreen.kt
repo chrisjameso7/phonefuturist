@@ -120,7 +120,7 @@ fun InspectorScreen(large: Boolean) {
         }
     }
 
-    val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
+    val pad = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)
     if (large) {
         // Two panes, split down the middle so nothing sits on a book-style hinge.
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -134,10 +134,10 @@ fun InspectorScreen(large: Boolean) {
 
 @Composable
 private fun Header(title: String, sub: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Inspector", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
-        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-        Text(sub, style = Mono.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column {
+        PageHeader("Inspector")
+        androidx.compose.material3.Text(title, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
+        androidx.compose.material3.Text(sub, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -145,6 +145,6 @@ private fun Header(title: String, sub: String) {
 private fun Group(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(title, Modifier.padding(start = 4.dp))
-        Card(Modifier.fillMaxWidth()) { Column { content() } }
+        Panel(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) { content() }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,18 +65,17 @@ val LocalBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Screen title row: round back button, bold title, and a mono tag or step label on the right. */
 @Composable
-fun PageHeader(title: String, modifier: Modifier = Modifier, tag: String? = null, step: String? = null) {
-    val back = LocalBack.current
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (back != null) CircleButton(Icons.AutoMirrored.Rounded.ArrowBackIos, I18n.t("Back"), onClick = back, iconSize = 18.dp, iconOffset = 3.dp)
-        // Long titles step down a size so they stay on one line next to the back button.
-        val shown = I18n.t(title)
-        val style = when {
-            shown.length <= 13 -> MaterialTheme.typography.headlineLarge
-            shown.length <= 18 -> MaterialTheme.typography.headlineMedium
-            else -> MaterialTheme.typography.headlineSmall
+fun PageHeader(title: String, modifier: Modifier = Modifier, tag: String? = null, step: String? = null, parent: String? = null, onBack: (() -> Unit)? = null) {
+    val back = onBack ?: LocalBack.current
+    Row(modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (back != null) Box(
+            Modifier.padding(start = 0.dp).size(44.dp).clip(CircleShape).clickable(onClick = back), contentAlignment = Alignment.Center,
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, I18n.t("Back"), Modifier.padding(start = 3.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurface) }
+        if (parent != null) {
+            Text(parent, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            androidx.compose.material3.Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(title, Modifier.weight(1f), style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f).padding(start = if (back == null) 4.dp else 0.dp), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (tag != null) Tag(tag)
         if (step != null) MonoCaps(step, color = MaterialTheme.colorScheme.secondary)
     }
@@ -92,22 +92,20 @@ fun CircleButton(icon: ImageVector, description: String?, onClick: () -> Unit, m
     ) { Icon(icon, description, Modifier.padding(start = iconOffset).size(iconSize), tint = MaterialTheme.colorScheme.onSurface) }
 }
 
-/** Uppercase mono label: "STRESS · STANDARD", "STEP 1 OF 3". */
+/** Small quiet label: "Step 1 of 3". */
 @Composable
 fun MonoCaps(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant, size: Int = 12) {
     androidx.compose.material3.Text(
-        I18n.t(text).uppercase(), modifier, color = color, maxLines = 1,
-        style = Mono.copy(fontSize = size.sp, letterSpacing = 1.2.sp),
+        I18n.t(text), modifier, color = color, maxLines = 1,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = (size + 1).sp),
     )
 }
 
 /** Card with a hairline border. Content is laid out in a column. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(padding),
+        modifier.fillMaxWidth().panelSurface().padding(padding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content,
     )
@@ -130,8 +128,8 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(
-        modifier.height(54.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(16.dp)).background(bg)
-            .then(if (!primary) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)) else Modifier)
+        modifier.height(48.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(bg)
+            .then(if (!primary) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
             .clickable(enabled = enabled, interactionSource = press, indication = ripple(), onClick = onClick)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -145,17 +143,17 @@ fun PillButton(text: String, modifier: Modifier = Modifier, primary: Boolean = t
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, height: Dp = 60.dp) {
     Row(
-        modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().height(minOf(height, 48.dp)).clip(PanelShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-            .padding(5.dp),
+            .border(1.dp, MaterialTheme.colorScheme.outline, PanelShape)
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(bg).clickable { onSelect(i) },
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(bg).clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1,
@@ -168,15 +166,15 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
 /** A choice row: name on the left, mono spec on the right; the chosen row is blue-tinted with a blue edge. */
 @Composable
 fun OptionRow(title: String, spec: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = PanelShape
     Row(
-        modifier.fillMaxWidth().height(68.dp).clip(shape)
+        modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
-            .clickable(onClick = onClick).padding(horizontal = 22.dp),
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         androidx.compose.material3.Text(spec, style = Mono.copy(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
             color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -185,17 +183,17 @@ fun OptionRow(title: String, spec: String, selected: Boolean, onClick: () -> Uni
 /** A setting that is on or off, with a switch so the state is never in doubt. The whole row is tappable. */
 @Composable
 fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = PanelShape
     Row(
-        modifier.fillMaxWidth().heightIn(min = 68.dp).clip(shape)
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
             .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
     }
 }
@@ -208,7 +206,7 @@ fun StatStrip(stats: List<Stat>, modifier: Modifier = Modifier, valueSize: Int =
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         stats.forEachIndexed { i, s ->
             if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
-            Column(Modifier.weight(1f).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 androidx.compose.material3.Text(s.value, style = Mono.copy(fontSize = valueSize.sp), color = s.color ?: MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 Text(s.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
@@ -221,10 +219,11 @@ fun StatStrip(stats: List<Stat>, modifier: Modifier = Modifier, valueSize: Int =
 fun InfoRow(label: String, value: String, divider: Boolean = true, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
     Column {
         if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // The value can wrap but never squeezes the label below its own width.
-            Text(value, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = valueColor, textAlign = TextAlign.End)
+        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The value sits at the edge and wraps before it squeezes the label.
+            val style = if (value.firstOrNull()?.isDigit() == true) Mono.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else MaterialTheme.typography.bodyMedium
+            Text(value, Modifier.widthIn(max = 165.dp), style = style, color = valueColor, textAlign = TextAlign.End)
         }
     }
 }

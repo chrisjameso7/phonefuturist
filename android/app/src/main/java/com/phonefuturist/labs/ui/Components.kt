@@ -47,10 +47,10 @@ val Mono = TextStyle(fontFamily = com.phonefuturist.labs.ui.theme.PlexMono, font
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text,
         modifier = modifier,
-        style = Mono.copy(fontSize = 12.sp, letterSpacing = 1.2.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -63,11 +63,10 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
     Box(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .panelSurface()
             .then(if (onClick != null) Modifier.clickable(interactionSource = press, indication = ripple(), onClick = onClick) else Modifier)
             .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f))
-            .padding(20.dp),
+            .padding(16.dp),
     ) { content() }
 }
 
@@ -85,20 +84,12 @@ fun StatChip(value: String, label: String, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun IconTile(icon: ImageVector, modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(19.dp)) }
-}
-
 /** A label and a reading; hidden readings say why instead of showing a blank. */
 @Composable
 fun <T> ReadingRow(label: String, reading: Reading<T>, format: (T) -> String = { it.toString() }, divider: Boolean = true) {
     Column {
         if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             when (reading) {
                 is Reading.Available -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

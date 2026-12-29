@@ -136,5 +136,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         else { job?.cancel(); _state.value = BenchState.Ready }
     }
     fun show(result: BenchResult) { if (job?.isActive != true) _state.value = BenchState.Done(result) }
+    /** Removes one run from this phone. What was posted stays on the board. */
+    fun delete(result: BenchResult) { viewModelScope.launch { dao.delete(result.timestamp) }; reset() }
     fun reset() { if (job?.isActive != true) _state.value = BenchState.Ready }
 }
