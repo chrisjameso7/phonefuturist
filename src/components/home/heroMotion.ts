@@ -49,7 +49,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     const anchors = stops(hero.offsetHeight, center(assembly) - middle, finish, end, assembly.clientHeight);
     chip!.resize(w, h, resolutionScale, limited);
     return { w, h, middle, anchors, assemblyHeight: assembly.clientHeight, labsTop, slot, parked: false,
-      x: box.left + box.width / 2, y: center(poster), scale: box.width / 7.2 };
+      x: box.left + box.width / 2, y: center(poster), scale: box.width / 3.9 };
   }
   let layout: ReturnType<typeof measure>;
 
@@ -108,6 +108,11 @@ function observeChip(host: HTMLElement, mobile: boolean) {
       position = smooth ? scroll - gap * Math.exp(-Math.min(dt, 100) / 28) : scroll;
       if (Math.abs(position - scroll) < .2) position = scroll;
       const p = progress(Math.min(position, anchors.finish), anchors);
+      // The glass illustration is the resting pose. Hand off to the 3D
+      // stack as it leaves the banner, including on reverse scroll.
+      const handoff = ramp(p, .09, .15);
+      canvas.style.opacity = String(handoff);
+      poster.style.opacity = String(1 - handoff);
       const release = ramp(p, .12, .28);
       const mix = (a: number, b: number, amount: number) => a + (b - a) * amount;
       const targetX = mix(x, w / 2, ramp(p, .22, .36));
@@ -128,7 +133,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
         if (!mobile) traces?.setAttribute('transform', `translate(${2 * Math.sin(seconds * .51)} ${1.6 * Math.sin(seconds * 1.15)})`);
         signals?.setAttribute('stroke-dashoffset', String(-((seconds * 10 + 32 * release) % 100)));
       }
-      consecutive = p < .28 || position !== scroll;
+      consecutive = (handoff > 0 && p < .28) || position !== scroll;
       if (consecutive) invalidate();
     } catch {
       dispose();
@@ -232,6 +237,7 @@ function observeChip(host: HTMLElement, mobile: boolean) {
     document.removeEventListener('visibilitychange', sync);
     canvas.removeEventListener('webglcontextlost', dispose);
     canvas.remove();
+    poster.style.removeProperty('opacity');
     signals?.removeAttribute('stroke-dashoffset');
     traces?.removeAttribute('transform');
     chip?.dispose();
