@@ -76,7 +76,7 @@ const { signedIn, showStudio } = navigationFor(
 
 const active = activePublicationNavigation(Astro.url);
 const pagePath = Astro.url.pathname.replace(/\/+$/, '');
-const manropeContent = active === 'interactive' || active === 'community' || pagePath === '/about';
+const manropeContent = active === 'studio' || active === 'interactive' || active === 'community' || pagePath === '/about';
 const preloadManrope = home || ogType === 'article' || pagePath === '/articles' || manropeContent;
 const sectionLinks = [['News', 'news'], ['Leaks', 'leaks'], ['Analysis', 'analysis'], ['Reports', 'reports']];
 const categories = [
@@ -215,6 +215,7 @@ const prefetch = publicPrefetch(Astro.request);
       id="main"
       class:list={{
         'home-page': home,
+        'studio-page': active === 'studio',
         'manrope-content': manropeContent,
         'product-main': productMode,
       }}

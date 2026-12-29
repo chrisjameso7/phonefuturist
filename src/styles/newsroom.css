@@ -230,9 +230,9 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){article:hover .nr-pic img{transform:scale(1.015)}}
 .story-picture.nr-img-failed{display:none}
 
-/* ---------- Homepage and newsroom panels ---------- */
+/* ---------- Homepage, newsroom and Studio panels ---------- */
 body>main#main.home-page,
-body>main#main:has(> .newsroom-index){
+body>main#main:has(> .newsroom-index, > .studio-dashboard){
  --nr-panel-gap:clamp(12px,3.5vw,16px);
  --nr-panel-inset:clamp(12px,3.25vw,24px);
  --nr-panel:var(--pf-raised);
@@ -244,10 +244,10 @@ body>main#main:has(> .newsroom-index){
  background:var(--nr-feed)!important;
 }
 :root[data-theme="light"] #main.home-page,
-:root[data-theme="light"] #main:has(> .newsroom-index){
+:root[data-theme="light"] #main:has(> .newsroom-index, > .studio-dashboard){
  --nr-panel:var(--pf-surface);
 }
-.nr-home,.newsroom-index{width:var(--nr-wrap);margin-inline:auto}
+.nr-home,.newsroom-index,.studio-dashboard{width:var(--nr-wrap);margin-inline:auto}
 
 /* ---------- Homepage ---------- */
 .nr-home>section.home-hero{margin-bottom:var(--nr-panel-gap)}
@@ -312,7 +312,7 @@ body>main#main:has(> .newsroom-index){
  .nr-next h2,.nr-grid4 h3{grid-area:title;margin:6px 0 0!important;font-size:1.06rem!important;line-height:1.25!important}
  .nr-next .nr-byline,.nr-grid4 .nr-byline{grid-area:by;margin-top:6px}
  .nr-grid4{grid-template-columns:minmax(0,1fr);gap:0;margin-top:4px}
- .nr-home,.newsroom-index{width:calc(100% - 2 * var(--nr-edge) + 6px)}
+ .nr-home,.newsroom-index,.studio-dashboard{width:calc(100% - 2 * var(--nr-edge) + 6px)}
  .nr-labs{gap:16px}
  .nr-labs h2{font-size:1.4rem!important}
  .nr-list2{grid-template-columns:minmax(0,1fr)}
@@ -383,17 +383,6 @@ body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 :root{--pf-radius-sm:0px;--pf-radius-md:0px;--pf-radius-lg:0px}
 html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),.studio-nav nav a,.newsletter-signup,.article-sources,.story-note,.notice,[class*="badge"]:not(img),[class*="pill"],[class*="chip"],[class*="status"],[class*="-tag"],.pf-ui__button){border-radius:0!important}
 
-/* Studio on phones: a tight row of square tabs instead of floating pills. */
-@media(max-width:900px){
- html body .studio-nav{padding:12px 16px!important}
- html body .studio-nav .studio-brand{display:none}
- html body .studio-nav nav{gap:0!important;border:1px solid var(--pf-border);scrollbar-width:none}
- html body .studio-nav nav::-webkit-scrollbar{display:none}
- html body .studio-nav nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px!important;border:0!important;border-right:1px solid var(--pf-border)!important;background:none!important;color:var(--pf-secondary)!important;font:600 14px var(--font-ui)!important;white-space:nowrap}
- html body .studio-nav nav a:last-child{border-right:0!important}
- html body .studio-nav nav a.is-active{background:#075BCF!important;color:#FFFFFF!important}
-}
-
 /* Story cards and article pages share Manrope with selected page content.
    The masthead, category navigation and footer keep their existing typefaces. */
 :root{
@@ -404,7 +393,8 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  --font-headline:var(--font-story);
  --font-body:var(--font-story);
 }
-/* Include controls and inherited text on About, Interactive Leaks and Community. */
+/* Include controls and inherited text on Studio, About, Interactive Leaks and Community. */
+.studio-page{--font-data:var(--font-story)}
 .manrope-content{
  --font-ui:var(--font-story);
  font-family:var(--font-ui);

@@ -689,36 +689,80 @@
   height: 22px;
 }
 
+.studio-dashboard {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nr-panel-gap);
+  overflow-wrap: anywhere;
+}
+
+.studio-dashboard > .studio-workspace {
+  min-width: 0;
+  padding: 0;
+}
+
+.studio-dashboard .studio-nav {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.studio-dashboard .studio-top {
+  margin: 0;
+  gap: 16px;
+}
+
+.studio-dashboard .studio-help {
+  margin: 10px 0 0;
+  font-size: .875rem;
+}
+
+.studio-dashboard .studio-top .button {
+  flex: none;
+  justify-content: center;
+}
+
 .studio-nav nav {
   display: grid;
-  gap: 4px;
+  gap: 10px;
+}
+
+.studio-nav nav a,
+.studio-dashboard :is(.studio-top, .studio-article-row, .studio-empty-state, .studio-message) {
+  padding: var(--nr-panel-inset, 16px);
+  background: var(--nr-panel-fill, var(--pf-raised));
+  box-shadow: var(--nr-shadow);
+  color: var(--pf-primary);
 }
 
 .studio-nav nav a {
-  padding: 10px 11px;
-  border: 1px solid transparent;
-  border-radius: var(--pf-radius-sm);
-  color: var(--pf-secondary);
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 16px;
   text-decoration: none;
-  font-size: .78rem;
+  font-size: .9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-.studio-nav nav a:hover {
-  color: var(--ink);
-  background: color-mix(in srgb,var(--pf-raised) 4%,transparent);
+.studio-nav nav a:is(:hover, :focus-visible),
+.studio-article-row:is(:hover, :focus-visible) strong {
+  color: var(--pf-brand);
 }
 
 .studio-nav nav a.is-active {
-  color: var(--pf-primary);
-  border-color: color-mix(in srgb,var(--pf-brand) 20%,transparent);
-  background: color-mix(in srgb,var(--pf-brand) 11%,transparent);
+  color: white;
+  background: #075bcf;
   box-shadow: none;
 }
 
 .studio-nav-note {
-  margin: auto 7px 4px;
+  margin: 16px 7px 4px;
   color: var(--pf-muted);
-  font-size: .64rem;
+  font-size: .75rem;
 }
 
 .studio-shell > .studio-workspace {
@@ -740,16 +784,17 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 2px;
-  border-bottom: 1px solid var(--pf-border);
+  padding: 18px 2px 12px;
+  flex-wrap: wrap;
   color: var(--pf-muted);
-  font-size: .67rem;
+  font-size: .75rem;
   text-transform: uppercase;
   letter-spacing: .08em;
 }
 
 .studio-article-table {
   display: grid;
+  gap: var(--nr-panel-gap);
 }
 
 .studio-article-row {
@@ -758,26 +803,20 @@
   gap: 20px;
   align-items: center;
   min-height: 82px;
-  padding: 16px 2px;
-  border-bottom: 1px solid var(--pf-border);
-  color: var(--ink);
   text-decoration: none;
-}
-
-.studio-article-row:hover {
-  background: var(--pf-surface);
 }
 
 .studio-article-row strong {
   display: block;
   margin-bottom: 4px;
-  font-size: .92rem;
-  font-weight: 640;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 700;
 }
 
 .studio-article-row small {
   color: var(--pf-muted);
-  font-size: .67rem;
+  font-size: .75rem;
 }
 
 .studio-row-meta {
@@ -785,7 +824,7 @@
   align-items: center;
   gap: 12px;
   color: var(--pf-muted);
-  font-size: .67rem;
+  font-size: .75rem;
 }
 
 .studio-row-meta span {
@@ -806,7 +845,6 @@
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  max-width: 560px;
 }
 
 .studio-empty-state h2 {
@@ -830,17 +868,28 @@
     grid-template-columns: 1fr;
   }
 
+  .studio-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .studio-nav {
     min-height: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--pf-border);
+    min-width: 0;
+    border: 0;
+    padding: 12px 16px;
   }
 
   .studio-nav nav {
-    display: flex;
-    overflow-x: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   }
 
+  .studio-nav nav a {
+    justify-content: center;
+    text-align: center;
+    padding-inline: 8px;
+  }
+
+  .studio-nav .studio-brand,
   .studio-nav-note {
     display: none;
   }
@@ -856,12 +905,26 @@
     padding: 20px 16px;
   }
 
+  .studio-nav nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studio-dashboard .studio-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .studio-dashboard .studio-top .button {
+    width: 100%;
+  }
+
   .studio-article-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 
   .studio-row-meta {
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 }
