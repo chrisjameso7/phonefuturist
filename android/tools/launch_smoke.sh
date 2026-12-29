@@ -76,8 +76,11 @@ relaunch; tap_text "Compare"; sleep 3; shot 09-compare
 pro() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity -e pf.pro "$1" -e pf.screen "$2" >/dev/null; sleep 5; }
 pro new CameraLab; shot 20-pro-camera-lab
 pro new Pro; shot 21-pro
-pro tried CameraVideo; shot 22-pro-locked
-screen_text | grep -q "used your free try" || { echo "::error::Pro tools don't lock after the free try"; fail=1; }
+# Camera tests stay open for everyone; the long tests lock once the free try is used.
+pro tried CameraVideo; shot 22-pro-camera-video
+screen_text | grep -q "See Pro" && { echo "::error::A camera test is locked"; fail=1; }
+pro tried Volume; tap_text "Stress · 20 min"; sleep 1; swipe_up; sleep 1; shot 22b-pro-locked
+screen_text | grep -q "stress test is part of Pro" || { echo "::error::Pro tools don't lock after the free try"; fail=1; }
 pro tried CameraScore; shot 23-pro-camera-score
 pro tried Throttle; shot 24-pro-throttle
 relaunch; open_screen Fingerprint; shot 10-fingerprint

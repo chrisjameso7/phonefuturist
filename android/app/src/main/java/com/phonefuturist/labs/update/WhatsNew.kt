@@ -8,15 +8,10 @@ import android.content.Context
  * (they're checked by tools/i18n_extract.py like every other string).
  */
 object WhatsNew {
-    const val REVISION = 3
+    const val REVISION = 4
     val items = listOf(
-        "Camera score: how fast your camera is and how well it records video, in one number.",
-        "PF Bench and PF Bench Full are now one test. Your scores come first, then real work like photos, maps and documents.",
-        "PF Bench keeps running when you leave the app, with live progress in a notification.",
-        "PF Volume has a new, heavier scene with shadows, reflections and particles.",
-        "PF Bench scores are steadier, so its leaderboard has started again.",
-        "Results post to the leaderboard by themselves. You can turn this off in Settings.",
-        "A new look, and phones now show their real names.",
+        "Every camera test is free now, as often as you like.",
+        "Pro is for history, long tests, export and signed reports.",
     )
 
     private const val PREFS = "pf_prefs"

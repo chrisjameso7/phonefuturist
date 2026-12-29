@@ -32,8 +32,8 @@ import java.net.URL
 import java.security.MessageDigest
 import java.time.Instant
 
-/** Tools that belong to Pro. Each can be tried once for free. */
-enum class ProFeature { CameraSpeed, CameraVideo, CameraSharpness, CameraXray, VolumeStress, LongThrottle, BatteryRecording, PassportShare }
+/** Parts of tools that belong to Pro. Each can be tried once for free. Every camera test is free. */
+enum class ProFeature { VolumeStress, LongThrottle, BatteryRecording, PassportShare }
 
 /**
  * PF Labs Pro. Sold by Google Play here and tied to the PhoneFuturist account when signed in,

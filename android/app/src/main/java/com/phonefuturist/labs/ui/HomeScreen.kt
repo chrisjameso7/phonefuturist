@@ -1,7 +1,5 @@
 package com.phonefuturist.labs.ui
 
-import com.phonefuturist.labs.pro.Pro
-import com.phonefuturist.labs.pro.ProFeature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -95,15 +93,6 @@ val phoneTools = listOf(
     Tool("Network", "Speed test, Wi-Fi and signal", Icons.Rounded.NetworkCheck, Screen.Network),
     Tool("Chip compare", "Every flagship chip", Icons.Rounded.Memory, Screen.Chips),
 )
-
-/** Tools that are Pro as a whole. Others only have Pro parts inside. */
-fun proFeature(s: Screen?): ProFeature? = when (s) {
-    Screen.CameraSpeed -> ProFeature.CameraSpeed
-    Screen.CameraVideo -> ProFeature.CameraVideo
-    Screen.CameraSharpness -> ProFeature.CameraSharpness
-    Screen.Camera -> ProFeature.CameraXray
-    else -> null
-}
 
 val tools = cameraTools + testTools + phoneTools
 
@@ -223,7 +212,6 @@ fun ToolRow(t: Tool, onClick: () -> Unit) {
             Text(t.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             Text(t.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        proFeature(t.screen)?.let { Pro.tag(it) }?.let { Tag(it) }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }

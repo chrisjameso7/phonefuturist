@@ -268,13 +268,13 @@ private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Uni
             s == Screen.Network -> NetworkScreen()
             s == Screen.Chips -> ChipsScreen()
             s == Screen.Volume -> VolumeScreen()
-            s == Screen.Camera -> ProGate(com.phonefuturist.labs.pro.ProFeature.CameraXray, "Camera X-ray", "See how much your camera app processes photos.") { CameraXrayScreen() }
+            s == Screen.Camera -> CameraXrayScreen()
             s == Screen.CameraLab -> CameraLabScreen(open)
             s == Screen.CameraScore -> CameraScoreScreen(open)
             s == Screen.CameraSpecs -> CameraSpecsScreen()
-            s == Screen.CameraSpeed -> ProGate(com.phonefuturist.labs.pro.ProFeature.CameraSpeed, "Camera speed", "Start-up, focus, shutter lag and shot to shot, measured.") { CameraSpeedScreen() }
-            s == Screen.CameraVideo -> ProGate(com.phonefuturist.labs.pro.ProFeature.CameraVideo, "Video", "The real frame rate, dropped frames and bitrate of any video mode.") { CameraVideoScreen() }
-            s == Screen.CameraSharpness -> ProGate(com.phonefuturist.labs.pro.ProFeature.CameraSharpness, "Sharpness and noise", "The finest detail your camera resolves.") { CameraSharpnessScreen() }
+            s == Screen.CameraSpeed -> CameraSpeedScreen()
+            s == Screen.CameraVideo -> CameraVideoScreen()
+            s == Screen.CameraSharpness -> CameraSharpnessScreen()
             s == Screen.Language -> LanguageScreen()
             s == Screen.Pro -> ProScreen(open)
             s == Screen.Settings -> SettingsScreen(open)

@@ -1,7 +1,5 @@
 package com.phonefuturist.labs.ui
 
-import com.phonefuturist.labs.pro.Pro
-import com.phonefuturist.labs.pro.ProFeature
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -98,7 +96,7 @@ fun CameraXrayScreen() {
                     s to XrayAnalysis.analyse(c!!, s)
                 }
             }
-            outcome.onSuccess { (s, r) -> stock = s; result = r; step = XrayStep.Result; Pro.markTried(ProFeature.CameraXray) }
+            outcome.onSuccess { (s, r) -> stock = s; result = r; step = XrayStep.Result }
                 .onFailure { message = it.message; step = XrayStep.Failed }
         }
     }
