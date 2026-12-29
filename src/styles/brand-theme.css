@@ -719,81 +719,10 @@ button:hover,
   }
 
   /* Remove the "desktop page inside a phone" feeling. */
-  .account-network,
   .studio-shell {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-  }
-
-  .account-network {
-    padding: 8px 0 24px !important;
-    gap: 10px !important;
-  }
-
-  .account-profile-card {
-    position: static !important;
-    padding: 18px 16px !important;
-    border-radius: var(--pf-radius-md) !important;
-  }
-
-  .account-profile-card nav {
-    display: flex !important;
-    gap: 6px !important;
-    overflow-x: auto !important;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-
-  .account-profile-card nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .account-profile-card nav a {
-    flex: 0 0 auto !important;
-    min-height: 40px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 13px !important;
-    border: 1px solid var(--pf-border);
-    border-radius: var(--pf-radius-md) !important;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .account-profile-card nav a.is-active {
-    box-shadow: none;
-  }
-
-  .account-signout {
-    min-height: 44px;
-    border-radius: var(--pf-radius-md);
-  }
-
-  .account-feed-head {
-    padding: 18px 4px 10px !important;
-  }
-
-  .account-feed-head h2 {
-    font-size: clamp(2.35rem, 13vw, 3.2rem) !important;
-  }
-
-  .account-status-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .account-feature-card,
-  .account-creator-panel {
-    padding: 18px !important;
-    border-radius: var(--pf-radius-md) !important;
-  }
-
-  .account-feature-card h2 {
-    font-size: 1.45rem !important;
-  }
-
-  .studio-shell {
     min-height: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -1004,25 +933,6 @@ button:hover,
   .pf-feature {
     margin: 10px 12px 14px !important;
     border-radius: var(--pf-radius-md) !important;
-  }
-
-  .account-profile-card,
-  .account-feature-card,
-  .account-creator-panel {
-    border-inline: 0 !important;
-    border-radius: 0 !important;
-  }
-
-  .account-profile-card {
-    background: transparent !important;
-  }
-
-  .account-network {
-    padding-inline: 0 !important;
-  }
-
-  .account-feed {
-    padding-inline: 14px !important;
   }
 
   .studio-brand {
