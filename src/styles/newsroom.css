@@ -230,9 +230,9 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){article:hover .nr-pic img{transform:scale(1.015)}}
 .story-picture.nr-img-failed{display:none}
 
-/* ---------- Homepage, newsroom and Studio panels ---------- */
+/* ---------- Homepage, newsroom, Studio and Account panels ---------- */
 body>main#main.home-page,
-body>main#main:has(> .newsroom-index, > .studio-dashboard){
+body>main#main:has(> .newsroom-index, > .studio-dashboard, > .account-network){
  --nr-panel-gap:clamp(12px,3.5vw,16px);
  --nr-panel-inset:clamp(12px,3.25vw,24px);
  --nr-panel:var(--pf-raised);
@@ -244,10 +244,10 @@ body>main#main:has(> .newsroom-index, > .studio-dashboard){
  background:var(--nr-feed)!important;
 }
 :root[data-theme="light"] #main.home-page,
-:root[data-theme="light"] #main:has(> .newsroom-index, > .studio-dashboard){
+:root[data-theme="light"] #main:has(> .newsroom-index, > .studio-dashboard, > .account-network){
  --nr-panel:var(--pf-surface);
 }
-.nr-home,.newsroom-index,.studio-dashboard{width:var(--nr-wrap);margin-inline:auto}
+.nr-home,.newsroom-index,.studio-dashboard,.account-network{width:var(--nr-wrap);margin-inline:auto}
 
 /* ---------- Homepage ---------- */
 .nr-home>section.home-hero{margin-bottom:var(--nr-panel-gap)}
@@ -312,7 +312,7 @@ body>main#main:has(> .newsroom-index, > .studio-dashboard){
  .nr-next h2,.nr-grid4 h3{grid-area:title;margin:6px 0 0!important;font-size:1.06rem!important;line-height:1.25!important}
  .nr-next .nr-byline,.nr-grid4 .nr-byline{grid-area:by;margin-top:6px}
  .nr-grid4{grid-template-columns:minmax(0,1fr);gap:0;margin-top:4px}
- .nr-home,.newsroom-index,.studio-dashboard{width:calc(100% - 2 * var(--nr-edge) + 6px)}
+ .nr-home,.newsroom-index,.studio-dashboard,.account-network{width:calc(100% - 2 * var(--nr-edge) + 6px)}
  .nr-labs{gap:16px}
  .nr-labs h2{font-size:1.4rem!important}
  .nr-list2{grid-template-columns:minmax(0,1fr)}
@@ -393,8 +393,8 @@ html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input
  --font-headline:var(--font-story);
  --font-body:var(--font-story);
 }
-/* Include controls and inherited text on Studio, About, Interactive Leaks and Community. */
-.studio-page{--font-data:var(--font-story)}
+/* Include controls and inherited text on Account, Studio, About, Interactive Leaks and Community. */
+.studio-page,.account-page{--font-data:var(--font-story)}
 .manrope-content{
  --font-ui:var(--font-story);
  font-family:var(--font-ui);
