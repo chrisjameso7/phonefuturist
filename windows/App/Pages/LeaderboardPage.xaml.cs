@@ -35,9 +35,11 @@ public sealed partial class LeaderboardPage : Page
         var phones = await Boards.Phones();
         var mine = App.Store.Runs.Where(r => r.Counts).MaxBy(r => r.SingleCore) ?? App.Store.Latest;
         var rows = (phones ?? []).Select(p => (p.Name, About: string.Join(", ", new[] { p.Chip, p.Runs == 1 ? "1 run" : $"{p.Runs} runs" }.Where(s => !string.IsNullOrEmpty(s))), p.SingleCore, p.MultiCore, Mine: false)).ToList();
-        if (mine is not null) rows.Add((mine.Device, "This PC, your best run", mine.SingleCore, mine.MultiCore, true));
+        if (mine is not null) rows.Add((mine.Device, mine.Counts ? "This PC, your best run" : "This PC, but this run doesn't count. Plug in, close other apps and run it again", mine.SingleCore, mine.MultiCore, true));
         var top = Math.Max(1, rows.Select(r => r.SingleCore).DefaultIfEmpty(1).Max());
-        Rows.ItemsSource = rows.OrderByDescending(r => r.SingleCore).Select((r, i) => new BoardRow { Place = $"{i + 1}", Name = r.Name, About = r.About, OneCore = Wording.Number(r.SingleCore), EveryCore = Wording.Number(r.MultiCore), Share = r.SingleCore / (double)top, Mine = r.Mine }).ToList();
+        // A run that doesn't count is shown where it would land, but it doesn't take a place from a phone.
+        var place = 0;
+        Rows.ItemsSource = rows.OrderByDescending(r => r.SingleCore).Select(r => new BoardRow { Place = r.Mine && !mine!.Counts ? "–" : $"{++place}", Name = r.Name, About = r.About, OneCore = Wording.Number(r.SingleCore), EveryCore = Wording.Number(r.MultiCore), Share = r.SingleCore / (double)top, Mine = r.Mine }).ToList();
         if (phones is null) Say("phonefuturist.com can't be reached right now. Check your connection.", true);
         else if (phones.Count == 0) Say("No phones on the board yet. Run PF Bench in PF Labs on your phone and yours could be the first.", false);
         else Message.Visibility = Visibility.Collapsed;

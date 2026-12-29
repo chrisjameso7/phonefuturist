@@ -13,7 +13,7 @@
                     <TextBlock Text="Leaderboard" Style="{StaticResource PfTitle}" />
                     <TextBlock Style="{StaticResource PfQuiet}" TextWrapping="Wrap" Text="Phones tested with PF Labs, with your PC placed among them. Same tests, same scale." />
                 </StackPanel>
-                <HyperlinkButton Grid.Column="1" Content="Open on phonefuturist.com" NavigateUri="https://phonefuturist.com/labs/leaderboard" VerticalAlignment="Bottom" />
+                <HyperlinkButton Grid.Column="1" Content="Open on the PF Labs site" NavigateUri="https://pflabs.phonefuturist.com/leaderboard" VerticalAlignment="Bottom" />
             </Grid>
             <Border Style="{StaticResource PfCardStyle}">
                 <StackPanel>

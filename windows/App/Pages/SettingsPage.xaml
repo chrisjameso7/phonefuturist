@@ -48,8 +48,8 @@
                     <TextBlock Text="PF Labs" Style="{StaticResource PfHeading}" />
                     <TextBlock x:Name="About" Style="{StaticResource PfQuiet}" />
                     <StackPanel Orientation="Horizontal" Margin="-11,4,0,4">
-                        <HyperlinkButton Content="phonefuturist.com" NavigateUri="https://phonefuturist.com" />
-                        <HyperlinkButton Content="Privacy" NavigateUri="https://phonefuturist.com/privacy" />
+                        <HyperlinkButton Content="PF Labs site" NavigateUri="https://pflabs.phonefuturist.com" />
+                        <HyperlinkButton Content="Privacy" NavigateUri="https://pflabs.phonefuturist.com/privacy" />
                         <HyperlinkButton Content="Contact" NavigateUri="mailto:contact@phonefuturist.com" />
                     </StackPanel>
                     <TextBlock Text="© 2026 PhoneFuturist. All rights reserved." Style="{StaticResource PfSmall}" />
