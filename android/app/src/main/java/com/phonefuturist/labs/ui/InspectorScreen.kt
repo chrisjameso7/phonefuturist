@@ -120,7 +120,7 @@ fun InspectorScreen(large: Boolean) {
         }
     }
 
-    val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
+    val pad = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)
     if (large) {
         // Two panes, split down the middle so nothing sits on a book-style hinge.
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {

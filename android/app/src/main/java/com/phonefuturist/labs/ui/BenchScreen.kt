@@ -42,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,7 +78,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         onDispose { view.keepScreenOn = false }
     }
 
-    val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
+    val pad = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)
     val main: LazyListScope.() -> Unit = {
         item { PageHeader("PF Bench") }
         when (val s = state) {
@@ -96,6 +97,8 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         }
     }
     val done = state as? BenchState.Done
+    // The run to compare with: the newest older one measured the same way.
+    val before = done?.result?.let { r -> history.firstOrNull { it.version == r.version && it.timestamp < r.timestamp } }
     // Back from a result returns to the runs list before leaving PF Bench.
     androidx.activity.compose.BackHandler(enabled = done != null) { vm.reset() }
     val corePost = savedPost("bench:${done?.result?.timestamp ?: 0}")
@@ -107,15 +110,15 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (done != null) resultItems(done.result, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
+                if (done != null) resultItems(done.result, before, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onDelete = { vm.delete(done.result) })
                 else item { StagesCard(null) }
             }
         }
     } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (done != null) {
-                item { PageHeader("PF Bench") }
-                resultItems(done.result, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
+                item { PageHeader(runDate(done.result.timestamp), parent = "PF Bench", onBack = vm::reset) }
+                resultItems(done.result, before, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onDelete = { vm.delete(done.result) })
             } else main()
         }
     }
@@ -197,17 +200,17 @@ private fun HistoryRow(r: BenchResult, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (selected) 24.dp else 16.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .panelSurface()
+            .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.timestamp)), fontWeight = FontWeight.SemiBold)
+            Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.timestamp)), style = MaterialTheme.typography.bodyMedium)
             Text(conditions(r), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        Text("%,d · %,d".format(r.singleCore, r.multiCore), style = Mono.copy(fontSize = 17.sp))
+        Num("%,d / %,d".format(r.singleCore, r.multiCore))
     }
 }
 
@@ -217,28 +220,21 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
     if (r.coverage < 1.0) "${Math.round(r.coverage * 100)}% coverage" else null,
 ).joinToString(" · ").ifEmpty { "Full run" }
 
-private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onClose: () -> Unit) {
-    item { ScoreHero(r) }
-    item { ShareButton { info -> benchShareSpec(r, info) } }
+/** "27 Dec, 13:08", in the phone's own order and clock. */
+@Composable
+private fun runDate(at: Long): String {
+    val flags = android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
+        android.text.format.DateUtils.FORMAT_ABBREV_MONTH or android.text.format.DateUtils.FORMAT_NO_YEAR
+    return android.text.format.DateUtils.formatDateTime(androidx.compose.ui.platform.LocalContext.current, at, flags)
+}
+
+private fun LazyListScope.resultItems(r: BenchResult, before: BenchResult?, post: PostState, onPost: () -> Unit, onRunAgain: () -> Unit, onDelete: () -> Unit) {
+    item { ResultActions(onRunAgain, { info -> benchShareSpec(r, info) }, onDelete) }
+    item { Scores(r, before) }
+    item { PartsTable(r, before) }
+    item { AmongPhones(r) }
+    item { RunDetails(r) }
     item { PostResultCard(AppPost.boardReason(r.charging, r.coverage), post, onPost) }
-    item {
-        Card(Modifier.fillMaxWidth()) {
-            Column {
-                ReadingRow("Overall", Reading.Available(r.overall), { "%,d".format(it) }, divider = false)
-                ReadingRow("CPU single-core", Reading.Available(r.singleCore), { "%,d".format(it) })
-                ReadingRow("CPU multi-core", Reading.Available(r.multiCore), { "%,d".format(it) })
-                ScoreOrReason("GPU", r.gpu, r.gpuSkipped)
-                ReadingRow("Memory", Reading.Available(r.memory), { "%,d".format(it) })
-                ScoreOrReason("Storage · not in overall", r.storage, r.storageSkipped)
-            }
-        }
-    }
-    item {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f).height(48.dp)) { Text("Done") }
-            Button(onClick = onRunAgain, modifier = Modifier.weight(1f).height(48.dp)) { Text("Run again") }
-        }
-    }
     realWorkItems(r)
     item { SystemInfoSections(rememberSystemInfo()) }
     item {
@@ -272,20 +268,6 @@ private fun LazyListScope.resultItems(r: BenchResult, post: PostState, onPost: (
             if (r.storageReadMbps != null && !r.storageDirect) {
                 Text("This phone refused direct reads, so storage speeds may include RAM caching.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
-        }
-    }
-    item {
-        DetailGroup("Conditions") {
-            ReadingRow("Battery temperature", Reading.Available("${r.startTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} → ${r.endTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "?"} °C"), divider = false)
-            ReadingRow("Thermal status", Reading.Available("${r.thermalStart ?: "?"} → ${r.thermalEnd ?: "?"}"))
-            ReadingRow("Charger", Reading.Available(if (r.charging) "Plugged in" else "Unplugged"))
-            ReadingRow("Battery saver", Reading.Available(if (r.powerSaver) "On" else "Off"))
-            ReadingRow("Duration", Reading.Available(r.durationS), { String.format(Locale.US, "%.0f s", it) })
-            ReadingRow("Method", Reading.Available(r.version))
-            Text(
-                "Scores are provisional until calibration.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
-            )
         }
     }
 }
@@ -332,12 +314,6 @@ private fun RealWorkRow(label: String, one: Int, every: Int?) = Row(verticalAlig
 }
 
 @Composable
-private fun ScoreOrReason(label: String, score: Int?, reason: String?) {
-    if (score != null) ReadingRow(label, Reading.Available(score), { "%,d".format(it) })
-    else ReadingRow(label, Reading.Available(reason ?: "Not run"))
-}
-
-@Composable
 private fun DetailGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel(title, Modifier.padding(start = 4.dp))
@@ -345,32 +321,95 @@ private fun DetailGroup(title: String, content: @Composable () -> Unit) {
     }
 }
 
+/** Single-core and multi-core lead; they count up when a result appears. */
 @Composable
-private fun ScoreHero(r: BenchResult) {
-    // Single-core and multi-core lead, like Geekbench; the scores count up when a result appears.
+private fun Scores(r: BenchResult, before: BenchResult?) {
     val reveal = remember(r.timestamp) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(r.timestamp) { reveal.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-    GlassHero(Modifier.fillMaxWidth()) {
-        Text(rememberSystemInfo().displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 6.dp)) {
-            listOf("Single-core" to r.singleCore, "Multi-core" to r.multiCore).forEachIndexed { i, (label, value) ->
-                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
-                Column(
-                    Modifier.weight(1f).padding(start = if (i > 0) 18.dp else 0.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = "${I18n.t(label)} $value" },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("%,d".format((value * reveal.value).toInt()), style = Mono.copy(fontSize = 38.sp))
-                    Text(I18n.t(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+    fun cell(label: String, now: Int, then: Int?): ScoreCell {
+        val diff = then?.let { now - it }
+        val note = when {
+            diff == null -> I18n.t("First run")
+            diff > 0 -> tr("{0} more than last run", "%,d".format(diff))
+            diff < 0 -> tr("{0} less than last run", "%,d".format(-diff))
+            else -> I18n.t("Same as last run")
         }
-        Text(
-            I18n.t("Overall ${"%,d".format(r.overall)} · ${Math.round(r.coverage * 100)}% of tests ran"),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-        )
-        if (r.charging) Text("Charging during the run", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        if (r.unsteady) Text("Unsteady run. Close other apps and run again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        return ScoreCell(label, "%,d".format((now * reveal.value).toInt()), note, good = (diff ?: 0) > 0)
+    }
+    ScorePair(cell("Single-core", r.singleCore, before?.singleCore), cell("Multi-core", r.multiCore, before?.multiCore))
+}
+
+/** Every part with its score, and the run before beside it. */
+@Composable
+private fun PartsTable(r: BenchResult, before: BenchResult?) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    @Composable fun head(text: String, m: Modifier) = Text(text, m, style = MaterialTheme.typography.labelSmall, color = quiet, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    @Composable fun line(name: String, now: Int?, then: Int?, why: String? = null) = ReadoutRow(name, if (now == null) why ?: "Not run" else null) {
+        Num(now?.let { "%,d".format(it) } ?: "–", Modifier.width(58.dp))
+        if (before != null) {
+            Num(then?.let { "%,d".format(it) } ?: "–", Modifier.width(58.dp), color = quiet)
+            if (now != null && then != null) ChangeText(now, then, Modifier.width(48.dp)) else Num("", Modifier.width(48.dp))
+        }
+    }
+    RowsPanel(listOf(
+        row {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Part", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = quiet)
+                head("Score", Modifier.width(58.dp))
+                if (before != null) { head("Last run", Modifier.width(58.dp)); head("Change", Modifier.width(48.dp)) }
+            }
+        },
+        row { line("Overall", r.overall, before?.overall) },
+        row { line("GPU", r.gpu, before?.gpu, r.gpuSkipped) },
+        row { line("Memory", r.memory, before?.memory) },
+        row { line("Storage · not in overall", r.storage, before?.storage, r.storageSkipped) },
+    ))
+}
+
+/** Where this score sits among the models on the public board. Shows nothing when it can't be loaded. */
+@Composable
+private fun AmongPhones(r: BenchResult) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var rows by remember { androidx.compose.runtime.mutableStateOf<List<com.phonefuturist.labs.bench.BoardRow>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        val form = com.phonefuturist.labs.device.DeviceReader(context).profile().formFactor.name.lowercase()
+        rows = com.phonefuturist.labs.bench.fetchBoard(form).getOrDefault(emptyList())
+    }
+    val others = rows.filterNot { it.modelCode.equals(android.os.Build.MODEL, ignoreCase = true) }
+    if (others.isEmpty()) return
+    val best = maxOf(others.maxOf { it.singleCore }, r.singleCore)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle("Among other phones", tr("{0} tested", others.size))
+        Column(Modifier.fillMaxWidth().panelSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Faster than {0} of {1}, single-core", others.count { it.singleCore < r.singleCore }, others.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Best {0}", "%,d".format(best)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            ThinBar(r.singleCore.toFloat() / best, highlighted = true, height = 6.dp)
+        }
+    }
+}
+
+/** The conditions a run happened in, said plainly, with a warning when they hurt it. */
+@Composable
+private fun RunDetails(r: BenchResult) {
+    fun c(v: Double?) = v?.let { String.format(Locale.US, "%.0f", it) } ?: "?"
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionTitle("Run details")
+        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
+            val warn = com.phonefuturist.labs.ui.theme.LocalPfExtras.current.warn
+            InfoRow("Power", if (r.charging) "Charging" else "On battery", divider = false, valueColor = if (r.charging) warn else MaterialTheme.colorScheme.onSurface)
+            r.singleSpread?.let { InfoRow("Steadiness", if (r.unsteady) "Unsteady" else "Steady", valueColor = if (r.unsteady) warn else MaterialTheme.colorScheme.onSurface) }
+            if (r.coverage < 1.0) InfoRow("Tests that ran", "${Math.round(r.coverage * 100)}%", valueColor = warn)
+            InfoRow("Battery temperature", "${c(r.startTempC)} → ${c(r.endTempC)} °C")
+            InfoRow("Thermal status", listOf(r.thermalStart, r.thermalEnd).joinToString(" → ") { it?.let(I18n::t) ?: "?" })
+            if (r.powerSaver) InfoRow("Battery saver", "On", valueColor = warn)
+            InfoRow("Duration", String.format(Locale.US, "%.0f s", r.durationS))
+            InfoRow("Version", r.version)
+        }
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        if (r.unsteady) Text("The speed moved around during this run. Close other apps and run it again for a cleaner score.", Modifier.padding(horizontal = 4.dp), color = quiet, style = MaterialTheme.typography.bodySmall)
+        Text("Scores are provisional until calibration.", Modifier.padding(horizontal = 4.dp), color = quiet, style = MaterialTheme.typography.bodySmall)
     }
 }
 

@@ -75,21 +75,11 @@ fun CameraLabScreen(open: (Screen) -> Unit) {
         Triple("Sharpness and noise", "MTF50 resolution from the PF chart", Screen.CameraSharpness),
         Triple("Camera X-ray", "How much your camera app processes photos", Screen.Camera),
     )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("Camera Lab") }
         item { Text("Measured with the camera as apps use it. Your camera app can process photos differently; Camera X-ray shows how.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         item { CameraScoreCard { open(Screen.CameraScore) } }
-        items(tests) { (title, text, screen) ->
-            Panel(Modifier.clickable { open(screen) }, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
-                        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        item { RowsPanel(tests.map { (title, text, screen) -> row { ReadoutRow(title, text, onClick = { open(screen) }) { RowAction("Open") } } }) }
     }
 }
 
@@ -100,10 +90,10 @@ fun CameraSpecsScreen() {
     val context = LocalContext.current
     val specs = remember { CameraSpecs.read(context) }
     val lenses = remember { com.phonefuturist.labs.device.DeviceReader(context).profile().cameras }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Camera specs") }
         item {
-            Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+            Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
                 SectionLabel("Lenses", Modifier.padding(top = 12.dp, bottom = 4.dp))
                 lenses.forEachIndexed { i, c ->
                     val mp = (c.megapixels as? com.phonefuturist.labs.shared.Reading.Available)?.value?.let { if (it >= 10) "${Math.round(it)} MP" else "${f1(it)} MP" }
@@ -113,7 +103,7 @@ fun CameraSpecsScreen() {
         }
         if (specs.cameras.isEmpty()) item { Text("Android didn't share any camera details.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(specs.cameras) { cam ->
-            Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+            Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
                 SectionLabel(tr("{0} camera {1}", cam.facing, cam.id), Modifier.padding(top = 12.dp, bottom = 4.dp))
                 InfoRow("Video", cam.videoModes.joinToString("\n").ifEmpty { "Not listed" }, divider = false)
                 if (cam.slowMotion.isNotEmpty()) InfoRow("Slow motion", cam.slowMotion.joinToString("\n"))
@@ -146,7 +136,7 @@ internal fun rememberCameraPermission(onGranted: () -> Unit): () -> Unit {
 
 @Composable
 internal fun PreviewCard(view: PreviewView, ratio: Float = 1f, overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(20.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))) {
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(PanelShape).border(1.dp, MaterialTheme.colorScheme.outline, PanelShape)) {
         AndroidView(factory = { view.apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }, modifier = Modifier.fillMaxSize())
         overlay()
     }
@@ -177,7 +167,7 @@ fun CameraSpeedScreen() {
     }
     val start = rememberCameraPermission(run)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Camera speed") }
         item { PreviewCard(view) }
         item {
@@ -196,7 +186,7 @@ fun CameraSpeedScreen() {
                 }
             }
             item {
-                Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+                Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
                     InfoRow("Camera start-up", r.startMs?.let { "${f0(it)} ms" } ?: "Not measured", divider = false)
                     InfoRow("Focus", r.focusMs?.let { tr("{0} ms · {1} of {2} locked", f0(it), r.focusSucceeded, r.focusTries) } ?: tr("{0} of {1} locked", r.focusSucceeded, r.focusTries))
                     InfoRow("Shutter lag", r.shutterLagMs?.let { "${f0(it)} ms" } ?: "Not reported by this phone")
@@ -261,7 +251,7 @@ fun CameraVideoScreen() {
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Video test") }
         item {
             PreviewCard(view) {
@@ -281,25 +271,36 @@ fun CameraVideoScreen() {
         }
         error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
         result?.let { r ->
+            item { ScorePair(ScoreCell("We set", "${r.targetFps}", "frames a second"), ScoreCell("It recorded", f1(r.fps), "frames a second")) }
+            // The first three seconds, one bar a frame: enough to see the pattern on any phone.
+            val shown = r.gapsMs.take(r.targetFps * 3)
+            if (shown.size > 10) {
+                item { SectionTitle("Every frame", tr("First {0} seconds", Math.round(shown.sum() / 1000))) }
+                item {
+                    val ideal = 1000.0 / r.targetFps
+                    Column(Modifier.fillMaxWidth().panelSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FrameBars(shown, ideal, com.phonefuturist.labs.i18n.I18n.t("The time each frame took"))
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LegendKey(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f), "On time")
+                            LegendKey(MaterialTheme.colorScheme.primary, "Late")
+                            Text(tr("Line: {0} ms", f1(ideal)), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            item { SectionTitle("Measured") }
             item {
                 val x = LocalPfExtras.current
-                Panel(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                    StatStrip(listOf(
-                        Stat(f1(r.fps), "fps recorded", if (r.fps >= r.targetFps * 0.97) x.good else x.warn),
-                        Stat("${r.dropped}", "dropped", if (r.dropped == 0) x.good else if (r.dropped <= r.targetFps / 10) x.warn else x.bad),
-                        Stat(f0(r.mbps), "Mbps"),
-                    ), valueSize = 26)
-                }
-            }
-            item {
-                Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
-                    InfoRow("Resolution", "${r.width} × ${r.height}", divider = false)
-                    InfoRow("Codec", r.codec + if (r.hdr) " · HDR" else "")
+                Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
+                    InfoRow("Dropped frames", "${r.dropped}", divider = false, valueColor = if (r.dropped == 0) MaterialTheme.colorScheme.onSurface else if (r.dropped <= r.targetFps / 10) x.warn else x.bad)
                     InfoRow("Frames", tr("{0} in {1} s", r.frames, f1(r.seconds)))
-                    InfoRow("Target", "${r.targetFps} fps")
                     InfoRow("Slowest 1% of frames", tr("{0} ms (ideal {1} ms)", f1(r.p99FrameMs), f1(1000.0 / r.targetFps)))
+                    InfoRow("Resolution", "${r.width} × ${r.height}")
+                    InfoRow("Codec", r.codec + if (r.hdr) " · HDR" else "")
+                    InfoRow("Bitrate", "${f0(r.mbps)} Mbps")
                 }
             }
+            item { Text("Counted from the timestamp on every frame in the recording, not from the camera's settings.", Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -334,7 +335,7 @@ fun CameraSharpnessScreen() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bind()
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Sharpness and noise") }
         item {
             PreviewCard(view) {
@@ -392,7 +393,7 @@ fun CameraSharpnessScreen() {
                     }
                 }
                 item {
-                    Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+                    Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
                         InfoRow("MTF50", tr("{0} line pairs per picture height", r.lpPerPictureHeight), divider = false)
                         InfoRow("Sharpening", when { e.mtfPeak > 1.1 || e.overshootPct > 15 -> "Strong"; e.mtfPeak > 1.02 || e.overshootPct > 5 -> "Moderate"; else -> "Light or none" })
                         InfoRow("Bright halo / dark halo", "${f0(e.overshootPct)}% / ${f0(e.undershootPct)}%")

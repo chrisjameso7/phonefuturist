@@ -87,7 +87,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
     Bench("Bench", Icons.Rounded.Speed),
     Compare("Compare", Icons.Rounded.Leaderboard),
-    Labs("Labs", Icons.Rounded.Science),
+    Labs("Tests", Icons.Rounded.Science),
 }
 
 /** Screens reachable from a tab. Inspector is opened from Home and Labs. */
@@ -111,6 +111,9 @@ fun PfApp(windowSize: WindowSizeClass) {
     val bench: BenchViewModel = viewModel()
     val benchState by bench.state.collectAsState()
     val runBench: () -> Unit = { selectTab(Tab.Bench); bench.start() }
+    // From a score on Home: the latest result, or the run if one is going.
+    val latest by bench.history.collectAsState()
+    val openBench: () -> Unit = { selectTab(Tab.Bench); latest.firstOrNull()?.let(bench::show) }
     val openAccount by AuthLinks.openAccount.collectAsState()
     val crashContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
@@ -165,7 +168,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, large = true) }
+                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, large = true) }
             }
         } else {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
@@ -179,7 +182,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     Modifier.fillMaxSize()
                         .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
                         .background(MaterialTheme.colorScheme.background).statusBarsPadding()
-                ) { Content(tab, screen, stack.size, open, back, bench, runBench, large = false) }
+                ) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, large = false) }
                 // The island: a test running somewhere else in the app.
                 val l = live
                 val onRunScreen = l != null && ((l.screen == "Bench" && tab == Tab.Bench && screen == null) || screen?.name == l.screen)
@@ -240,7 +243,7 @@ private fun RunIsland(l: com.phonefuturist.labs.run.LiveRun.Live, onClick: () ->
 private data class Nav(val screen: Screen?, val tab: Tab, val depth: Int)
 
 @Composable
-private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, large: Boolean) {
+private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, openBench: () -> Unit, large: Boolean) {
     AnimatedContent(
         targetState = Nav(screen, tab, depth),
         transitionSpec = {
@@ -284,7 +287,7 @@ private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Uni
             s == Screen.Thermal -> ThermalScreen(open)
             s == Screen.Licences -> LicencesScreen()
             s == Screen.DisplayLab -> DisplayLabScreen()
-            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, large = large)
+            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, openBench = openBench, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
             else -> LabsScreen(open = open)

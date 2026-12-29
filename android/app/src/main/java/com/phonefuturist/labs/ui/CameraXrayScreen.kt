@@ -102,7 +102,7 @@ fun CameraXrayScreen() {
     }
 
     val shell: @Composable (String?, @Composable () -> Unit) -> Unit = { stepLabel, content ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { PageHeader("Camera X-ray", step = stepLabel) }
             message?.let { item { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) } }
             item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { content() } }

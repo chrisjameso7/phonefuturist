@@ -49,9 +49,7 @@ fun Aurora(modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
 @Composable
 fun GlassHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(20.dp),
+        modifier.fillMaxWidth().panelSurface().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )

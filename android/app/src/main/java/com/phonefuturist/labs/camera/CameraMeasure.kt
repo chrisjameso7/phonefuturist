@@ -49,6 +49,8 @@ data class VideoResult(
     val p99FrameMs: Double,
     val mbps: Double,
     val hdr: Boolean,
+    /** Time between each frame and the next, ms, in order. */
+    val gapsMs: List<Double> = emptyList(),
 )
 
 object VideoAnalysis {
@@ -89,6 +91,7 @@ object VideoAnalysis {
                 p99FrameMs = intervals.sorted()[(intervals.size * 99 / 100).coerceAtMost(intervals.size - 1)],
                 mbps = bytes * 8 / seconds / 1e6,
                 hdr = transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084,
+                gapsMs = intervals,
             )
         } finally { ex.release() }
     }.getOrNull()

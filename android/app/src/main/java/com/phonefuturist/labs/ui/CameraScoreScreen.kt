@@ -129,7 +129,7 @@ fun CameraScoreScreen(open: (Screen) -> Unit) {
     val start = rememberCameraPermission(run)
     val running = stage != null
 
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { PageHeader("Camera score") }
         if (showPreview) {
             item {
@@ -164,19 +164,32 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
 ) {
     val m = r.measured
     val s = CameraScoring.score(m)
+    val share: (com.phonefuturist.labs.device.SystemInfo) -> ShareSpec = { info ->
+        ShareSpec(
+            test = "PF Camera", device = info.displayName, chip = info.chip, system = "${info.modelId} · ${info.summary()}",
+            hero = ShareScore("Camera score", s.overall),
+            headline = listOf(ShareScore("Speed", s.speed), ShareScore("Video", s.video)),
+            scores = listOfNotNull(
+                ShareScore("Camera start-up, ms", m.startMs), m.focusMs?.let { ShareScore("Focus, ms", it) }, ShareScore("Tap to photo, ms", m.photoMs),
+                ShareScore("Shot to shot, ms", m.burstMs), ShareScore("Quality photo, ms", m.qualityMs),
+            ),
+            footnote = CameraScoring.VERSION, timestamp = r.at, info = info,
+            run = listOf("Video" to videoMode(m), "Codec" to r.codec),
+        )
+    }
+    item { ResultActions(onAgain, if (problem == null) share else null) }
     item {
-        val info = rememberSystemInfo()
         Panel(padding = PaddingValues(0.dp), spacing = 0.dp) {
-            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 20.dp)) {
-                MonoCaps(info.name)
-                Text("%,d".format(s.overall), style = Mono.copy(fontSize = 64.sp))
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 4.dp)) {
+                Text("Camera score", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Num("%,d".format(s.overall), size = 52)
             }
             StatStrip(listOf(Stat("%,d".format(s.speed), "Speed"), Stat("%,d".format(s.video), "Video")), valueSize = 26)
         }
     }
     problem?.let { item { Text(I18n.t(it) + " " + I18n.t("This run doesn't count."), color = MaterialTheme.colorScheme.error) } }
     item {
-        Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
             SectionLabel("Speed", Modifier.padding(top = 12.dp, bottom = 4.dp))
             InfoRow("Camera start-up", ms(m.startMs), divider = false)
             InfoRow("Focus", m.focusMs?.let { ms(it) } ?: if (problem == null) "Fixed focus" else "Not measured")
@@ -186,7 +199,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
         }
     }
     item {
-        Panel(padding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), spacing = 0.dp) {
+        Panel(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), spacing = 0.dp) {
             SectionLabel("Video", Modifier.padding(top = 12.dp, bottom = 4.dp))
             InfoRow("Best mode recorded", videoMode(m), divider = false)
             InfoRow("Real frame rate", "${oneDecimal(m.fpsX100 / 100.0)} fps")
@@ -197,7 +210,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
     item { CameraHistory() }
     item {
         val sharpness = remember { LabStore.sharpness(context) }
-        Panel(Modifier.clickable { open(Screen.CameraSharpness) }, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        Panel(Modifier.clickable { open(Screen.CameraSharpness) }, padding = PaddingValues(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (sharpness == null) I18n.t("Sharpness") else tr("Sharpness: {0} line pairs", "%,d".format(sharpness)), style = MaterialTheme.typography.titleMedium)
@@ -213,24 +226,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cameraResult(
     if (problem == null) item {
         val charging = remember(r) { BenchRunner(context).charging() }
         PostResultCard(if (charging) "Charger plugged in. This run won't count." else null, post, onPost)
-    }
-    item {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton("Run again", primary = false, modifier = Modifier.fillMaxWidth()) { onAgain() }
-            if (problem == null) ShareButton { info ->
-                ShareSpec(
-                    test = "PF Camera", device = info.displayName, chip = info.chip, system = "${info.modelId} · ${info.summary()}",
-                    hero = ShareScore("Camera score", s.overall),
-                    headline = listOf(ShareScore("Speed", s.speed), ShareScore("Video", s.video)),
-                    scores = listOfNotNull(
-                        ShareScore("Camera start-up, ms", m.startMs), m.focusMs?.let { ShareScore("Focus, ms", it) }, ShareScore("Tap to photo, ms", m.photoMs),
-                        ShareScore("Shot to shot, ms", m.burstMs), ShareScore("Quality photo, ms", m.qualityMs),
-                    ),
-                    footnote = CameraScoring.VERSION, timestamp = r.at, info = info,
-                    run = listOf("Video" to videoMode(m), "Codec" to r.codec),
-                )
-            }
-        }
     }
     item {
         Text(

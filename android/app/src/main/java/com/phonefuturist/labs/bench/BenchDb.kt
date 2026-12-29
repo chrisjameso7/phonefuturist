@@ -39,6 +39,7 @@ data class BenchRun(
 interface BenchDao {
     @Insert suspend fun insert(run: BenchRun): Long
     @Query("UPDATE bench_runs SET json = :json WHERE timestamp = :timestamp") suspend fun update(timestamp: Long, json: String)
+    @Query("DELETE FROM bench_runs WHERE timestamp = :timestamp") suspend fun delete(timestamp: Long)
     @Query("SELECT * FROM bench_runs ORDER BY timestamp DESC") fun all(): Flow<List<BenchRun>>
 }
 

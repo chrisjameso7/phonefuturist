@@ -35,8 +35,8 @@ private val Dark = darkColorScheme(
     surfaceContainer = Color(0xFF141416),
     surfaceContainerHigh = Color(0xFF1B1B1E),
     surfaceContainerHighest = Color(0xFF232326),
-    onSurfaceVariant = Color(0xFF8A8A90),
-    outline = Color(0xFF232326), outlineVariant = Color(0xFF1B1B1E),
+    onSurfaceVariant = Color(0xFFA3A3AA),
+    outline = Color(0xFF26262A), outlineVariant = Color(0xFF1B1B1E),
     error = Color(0xFFF2555A),
 )
 
@@ -64,8 +64,8 @@ val LocalPfExtras = staticCompositionLocalOf { PfExtras(Color(0xFF128FFF), Color
 
 private val PfShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
     large = RoundedCornerShape(28.dp),
     extraLarge = RoundedCornerShape(32.dp),
 )
@@ -95,13 +95,13 @@ private val PfType = Typography().let { base ->
         displayLarge = base.displayLarge.inter(weight = FontWeight.Bold, tracking = -1.0),
         displayMedium = base.displayMedium.inter(weight = FontWeight.Bold, tracking = -0.8),
         displaySmall = base.displaySmall.inter(weight = FontWeight.Bold, tracking = -0.5),
-        headlineLarge = base.headlineLarge.inter(30, FontWeight.Bold, -0.6),
-        headlineMedium = base.headlineMedium.inter(26, FontWeight.Bold, -0.4),
-        headlineSmall = base.headlineSmall.inter(22, FontWeight.Bold, -0.3),
-        titleLarge = base.titleLarge.inter(20, FontWeight.SemiBold, -0.2),
-        titleMedium = base.titleMedium.inter(17, FontWeight.SemiBold, -0.1),
+        headlineLarge = base.headlineLarge.inter(22, FontWeight.SemiBold, -0.4),
+        headlineMedium = base.headlineMedium.inter(22, FontWeight.SemiBold, -0.4),
+        headlineSmall = base.headlineSmall.inter(20, FontWeight.SemiBold, -0.3),
+        titleLarge = base.titleLarge.inter(18, FontWeight.SemiBold, -0.2),
+        titleMedium = base.titleMedium.inter(16, FontWeight.SemiBold, -0.1),
         titleSmall = base.titleSmall.inter(15, FontWeight.SemiBold, 0.0),
-        bodyLarge = base.bodyLarge.inter(17, tracking = -0.1),
+        bodyLarge = base.bodyLarge.inter(16, tracking = -0.1),
         bodyMedium = base.bodyMedium.inter(15, tracking = 0.0),
         bodySmall = base.bodySmall.inter(13, tracking = 0.0),
         labelLarge = base.labelLarge.inter(15, FontWeight.SemiBold, 0.0),

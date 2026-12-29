@@ -70,7 +70,7 @@ fun ThrottleScreen() {
     var pick by rememberSaveable { mutableIntStateOf(if (Pro.canUse(ProFeature.LongThrottle)) 1 else 0) }
     var recovery by rememberSaveable { mutableStateOf(true) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PageHeader("Throttling test")

@@ -69,7 +69,7 @@ relaunch; open_screen Volume
 tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
 tap_text "Start stress test"; sleep 14; shot 05-volume-running
 relaunch; open_screen Camera; shot 06-camera
-relaunch; tap_text "Labs"; sleep 2; shot 07-labs
+relaunch; tap_text "Tests"; sleep 2; shot 07-labs
 relaunch; tap_text "Bench"; sleep 2; shot 08-bench
 relaunch; tap_text "Compare"; sleep 3; shot 09-compare
 # Pro as people see it once it's on sale (debug builds pretend; there is no Play Store here).
