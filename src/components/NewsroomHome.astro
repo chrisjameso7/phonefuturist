@@ -115,7 +115,7 @@ const prefetch = publicPrefetch(Astro.request);
         <li><span class="confidence-tag confidence-reported"><span aria-hidden="true"></span>Reported</span><p>From a named outlet, filing or database we trust. Not yet official.</p></li>
         <li><span class="confidence-tag confidence-rumor"><span aria-hidden="true"></span>Rumor</span><p>A leak or tipster claim we can’t verify yet.</p></li>
       </ul>
-      <a class="nr-more" href="/about">About PhoneFuturist →</a>
+      <a class="nr-btn" href="/about">About PhoneFuturist <span aria-hidden="true">→</span></a>
     </aside>
   </section>
 
@@ -125,41 +125,37 @@ const prefetch = publicPrefetch(Astro.request);
 <style is:global>
   .nr-legend {
     container-type: inline-size;
-    padding-block: 5px 3px;
     color: var(--pf-primary);
     text-transform: uppercase;
-    background: var(--nr-panel);
   }
-  .nr-legend h2 { width: fit-content; margin: 0 0 5px; font-size: 1.25rem; line-height: 1.15; }
+  .nr-legend h2 { width: fit-content; margin: 0; font-size: 1.25rem; line-height: 1.15; }
   .nr-legend h2 a {
     display: flex;
     align-items: center;
     gap: 15px;
-    min-height: 48px;
-    padding-inline: var(--nr-panel-inset);
+    min-height: 44px;
   }
   .nr-legend h2 svg { flex: none; }
   .nr-legend ul {
     display: grid;
-    gap: var(--nr-panel-gap);
     margin: 0;
-    padding: var(--nr-panel-gap) 0;
+    padding: 0;
     list-style: none;
-    background: var(--nr-feed);
   }
   .nr-legend li {
     display: grid;
     align-items: center;
     gap: 8px;
-    padding: var(--nr-panel-inset);
-    background: var(--nr-panel);
+    padding-block: 14px;
   }
-  @container (min-width: 20rem) {
+  .nr-legend li + li { border-top: 1px solid var(--pf-border); }
+  @container (min-width: 18.5rem) {
     .nr-legend li { grid-template-columns: 6.6rem minmax(0, 1fr); }
   }
   @container (min-width: 44rem) {
-    .nr-legend ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .nr-legend ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nr-gap); }
     .nr-legend li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+    .nr-legend li + li { border-top: 0; }
   }
   .nr-legend p {
     margin: 0;
@@ -172,10 +168,16 @@ const prefetch = publicPrefetch(Astro.request);
   .nr-legend .confidence-reported::before { content: "•"; }
   .nr-legend .confidence-rumor::before { content: "◦"; }
 
-  .nr-legend .nr-more {
-    margin: 4px var(--nr-panel-inset) 0;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .nr-legend .nr-btn {
+    display: flex;
+    width: fit-content;
+    margin: 4px 0 0 auto;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--nr-hairline);
+    background: #000;
+    color: #fff;
+    font-size: .8125rem;
   }
   .nr-legend a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
