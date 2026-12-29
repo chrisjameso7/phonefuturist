@@ -1,45 +1,5 @@
-@font-face {
-  font-family: 'Breeze Sans Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/breeze-sans-condensed-700.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Breeze Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/fonts/breeze-sans-400.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Breeze Sans';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/fonts/breeze-sans-500.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Breeze Sans';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/breeze-sans-700.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/fonts/ibm-plex-mono-400.ttf) format('truetype');
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/fonts/ibm-plex-mono-500.ttf) format('truetype');
-}
+:root { --font-ui: 'Manrope', Arial, sans-serif; }
+
 /* Manrope from @fontsource-variable/manrope 6.0.0. Request extended Latin only when needed. */
 @font-face {
   font-family: 'Manrope';
