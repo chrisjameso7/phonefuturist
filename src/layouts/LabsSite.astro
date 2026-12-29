@@ -1,5 +1,5 @@
 ---
-// The PF Labs site: the app's own look (flat, dark, Inter and Plex Mono, one blue), not the newsroom's.
+import '../styles/editorial-fonts.css';
 import '../styles/pflabs.css';
 import { PFLABS_HOST, PFLABS_ROOT, PFLABS_SITE, PLAY_STORE } from '../lib/labs/site';
 interface Props { title: string; description: string; bare?: boolean }
@@ -23,8 +23,7 @@ Astro.csp?.insertDirective("connect-src 'self'");
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-700.woff2" crossorigin="anonymous" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-latin.woff2" crossorigin="anonymous" />
     <meta name="theme-color" content="#0a0a0b" />
     <meta property="og:site_name" content="PF Labs" />
     <meta property="og:type" content="website" />

@@ -158,7 +158,7 @@
   display:block}
 .lab-chart text{
   fill:var(--pf-secondary);
-  font:15px sans-serif}
+  font:15px var(--font-ui)}
 .lab-chart figcaption{
   font-size:.8rem;
   color:var(--pf-secondary)}
@@ -273,9 +273,9 @@
 .labs .pf-bar-track>div{height:100%;border-radius:999px}
 .labs .pf-bar strong{font-variant-numeric:tabular-nums}
 .pf-display-overlay{position:fixed;inset:0;z-index:2147483000;cursor:pointer;outline:none}
-.pf-display-hint{position:absolute;right:12px;bottom:12px;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.7);font:12px/1.2 system-ui,sans-serif}
+.pf-display-hint{position:absolute;right:12px;bottom:12px;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.7);font:12px/1.2 var(--font-ui)}
 .pf-dark-steps{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);background:#000}
-.pf-dark-steps span{display:flex;align-items:end;justify-content:end;padding:6px;color:#333;font:11px system-ui,sans-serif}
+.pf-dark-steps span{display:flex;align-items:end;justify-content:end;padding:6px;color:#333;font:11px var(--font-ui)}
 .pf-motion-track{position:absolute;inset:0;background:#000;overflow:hidden}
 .pf-motion-bar{position:absolute;top:0;bottom:0;left:0;width:56px;background:#fff;will-change:transform}
 .labs .pf-bench-code{color:var(--pf-muted);font-size:.8em}

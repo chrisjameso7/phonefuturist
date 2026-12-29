@@ -265,7 +265,7 @@ body>main#main:has(> .newsroom-index, > .studio-dashboard, > .account-network){
 .nr-rail li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--pf-border)}
 .nr-rail time{padding-top:3px;font:500 12px/1.3 var(--font-data);color:var(--pf-muted)}
 .nr-rail li:first-child time{color:var(--nr-link)}
-.nr-rail li a{color:var(--pf-primary);font:600 16px/1.32 var(--font-story);text-decoration:none}
+.nr-rail li a{color:var(--pf-primary);font:600 16px/1.32 var(--font-ui);text-decoration:none}
 
 .nr-labs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding:var(--nr-panel-inset);background:var(--nr-dark);color:#FFFFFF;text-transform:uppercase}
 :root[data-theme="dark"] .nr-labs{outline:1px solid var(--pf-border);outline-offset:-1px}
@@ -383,22 +383,6 @@ body .story-related-grid :is(img,.story-picture a){border-radius:0!important}
 :root{--pf-radius-sm:0px;--pf-radius-md:0px;--pf-radius-lg:0px}
 html body :is(button:not([role="switch"]),.button,a.button,select,textarea,input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),.studio-nav nav a,.newsletter-signup,.article-sources,.story-note,.notice,[class*="badge"]:not(img),[class*="pill"],[class*="chip"],[class*="status"],[class*="-tag"],.pf-ui__button){border-radius:0!important}
 
-/* Story cards and article pages share Manrope with selected page content.
-   The masthead, category navigation and footer keep their existing typefaces. */
-:root{
- --font-headline:'Breeze Sans Condensed','Breeze Sans',Arial,sans-serif;
- --font-story:'Manrope',var(--font-ui);
-}
-.nr-home article,.newsroom-index .article-card,.story-header,.story .article-body,.story-related-grid,.manrope-content{
- --font-headline:var(--font-story);
- --font-body:var(--font-story);
-}
-/* Include controls and inherited text on Account, Studio, About, Interactive Leaks and Community. */
-.studio-page,.account-page{--font-data:var(--font-story)}
-.manrope-content{
- --font-ui:var(--font-story);
- font-family:var(--font-ui);
-}
 .nr-list2 p:not(.nr-kicker),.newsroom-index .card-content>p{font-family:var(--font-body)}
 html body :is(h1,h2,h3):not(.nr-label):not(.publication-footer *):not(.nr-evidence *){font-family:var(--font-headline)!important;font-weight:700!important;letter-spacing:-.005em!important}
 

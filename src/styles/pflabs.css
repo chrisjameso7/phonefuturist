@@ -1,12 +1,8 @@
-/* The PF Labs site. Colours and type match the app. */
-@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(/fonts/inter-500.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(/fonts/inter-700.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-mono-500.ttf) format('truetype')}
-:root{color-scheme:dark;--bg:#0a0a0b;--panel:#141416;--line:#26262a;--text:#f2f2f3;--soft:#a3a3aa;--blue:#128fff;--link:#4dacff;--mono:'IBM Plex Mono',ui-monospace,monospace}
+/* PF Labs uses the shared website typeface and its own palette. */
+:root{color-scheme:dark;--bg:#0a0a0b;--panel:#141416;--line:#26262a;--text:#f2f2f3;--soft:#a3a3aa;--blue:#128fff;--link:#4dacff}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;overflow-x:clip;background:var(--bg);color:var(--text);font:400 1.0625rem/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--text);font:400 1.0625rem/1.6 var(--font-ui);-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
 h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(2.6rem,7vw,5rem)}
@@ -33,7 +29,7 @@ img{display:block;max-width:100%;height:auto}
 .quiet{display:inline-flex;align-items:center;min-height:44px;color:var(--link);font-weight:500;text-decoration:none}
 .quiet:hover{text-decoration:underline}
 .lead{color:var(--soft);font-size:clamp(1.0625rem,1.6vw,1.25rem);line-height:1.55;max-width:34em;text-wrap:pretty}
-.mono{font-family:var(--mono);font-weight:500}
+.mono{font-variant-numeric:tabular-nums;font-weight:500}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 40px;margin-top:clamp(72px,10vw,128px);padding-block:28px 40px;border-top:1px solid var(--line);color:var(--soft);font-size:.875rem}
 .foot nav{display:flex;flex-wrap:wrap;gap:0 22px}
 .foot nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
