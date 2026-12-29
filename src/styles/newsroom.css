@@ -252,7 +252,7 @@ body>main#main:has(> .newsroom-index){
 /* ---------- Homepage ---------- */
 .nr-home>section.home-hero{margin-bottom:var(--nr-panel-gap)}
 .nr-home>div.signature-window,.nr-labs,.nr-block,.nr-split,.nr-newsletter{margin-top:var(--nr-panel-gap)}
-.nr-front-main,.nr-rail,.nr-block,.nr-split-main,.nr-empty{padding:var(--nr-panel-inset);background:var(--nr-panel)}
+.nr-front-main,.nr-rail,.nr-block,.nr-split-main,.nr-legend,.nr-empty{padding:var(--nr-panel-inset);background:var(--nr-panel)}
 .nr-front,.nr-split{display:grid;gap:var(--nr-panel-gap);align-items:start}
 .nr-front{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
 .nr-front-main:only-child,.nr-legend:only-child,.nr-list2 article:only-child{grid-column:1/-1}
@@ -339,7 +339,7 @@ body>main#main:has(> .newsroom-index){
  border:0;
  background:var(--nr-panel);
 }
-:root[data-theme="light"] .nr-home :is(.home-hero, .nr-lead, .nr-next article, .nr-rail, .nr-block, .nr-split-main, .nr-empty, .nr-legend li, .nr-newsletter .newsletter-signup),
+:root[data-theme="light"] .nr-home :is(.home-hero, .nr-lead, .nr-next article, .nr-rail, .nr-block, .nr-split-main, .nr-empty, .nr-legend, .nr-newsletter .newsletter-signup),
 :root[data-theme="light"] #main .nr-evidence {
  background-image:var(--nr-frost);
  box-shadow:var(--nr-shadow);
