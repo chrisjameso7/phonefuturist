@@ -112,7 +112,7 @@ const prefetch = publicPrefetch(Astro.request);
 ---
 
 <!doctype html>
-<html lang="en" class:list={{ 'glass-home': home }} data-signed-in={signedIn ? "true" : undefined}>
+<html lang="en" data-signed-in={signedIn ? "true" : undefined}>
   <head>
     <meta charset="utf-8" />
     <!-- Opt in to the incoming transition and resolve appearance without network requests. -->
@@ -140,7 +140,7 @@ const prefetch = publicPrefetch(Astro.request);
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content={home ? '#9897e6' : '#ffffff'} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)" />
 
     {!privatePage && <>
