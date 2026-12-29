@@ -9,7 +9,7 @@ const canWrite=Astro.locals.access!.roles.some(r=>['admin','writer','editor','pu
 if(error){Astro.response.status=503;console.error('studio_list_failed',{code:error.code});}
 ---
 <Page title="Studio" privatePage>
-  <div class="studio-shell">
+  <div class="studio-dashboard">
     <aside class="studio-nav">
       <a class="studio-brand" href="/">
         <img src="/assets/phonefuturist-mark.svg" alt="" width="54" height="24" />
@@ -18,7 +18,7 @@ if(error){Astro.response.status=503;console.error('studio_list_failed',{code:err
 
       <nav aria-label="Studio">
         {Astro.locals.access?.roles.includes('admin') && <><a href="/studio/team">Our team</a><a href="/studio/newsletter">Newsletter</a></>}
-        <a class="is-active" href="/studio">Articles</a>
+        <a class="is-active" aria-current="page" href="/studio">Articles</a>
         {canWrite&&<a href="/studio/new">New article</a>}
         <a href="/studio/labs">Labs polls</a>
         {Astro.locals.access?.roles.some(r=>['editor','publisher','admin'].includes(r))&&<a href="/studio/growth">Labs growth</a>}

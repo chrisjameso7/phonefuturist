@@ -801,47 +801,6 @@ button:hover,
     overflow: visible !important;
   }
 
-  .studio-nav {
-    min-width: 0 !important;
-    padding: 14px 0 12px !important;
-    border: 0 !important;
-    background: transparent !important;
-  }
-
-  .studio-brand {
-    padding: 0 4px 12px !important;
-  }
-
-  .studio-nav nav {
-    display: flex !important;
-    gap: 7px !important;
-    width: 100%;
-    padding: 0 2px 2px;
-    overflow-x: auto !important;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-  }
-
-  .studio-nav nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .studio-nav nav a {
-    flex: 0 0 auto;
-    min-height: 40px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 13px !important;
-    white-space: nowrap;
-    border: 1px solid var(--pf-border) !important;
-    border-radius: var(--pf-radius-md) !important;
-    background: var(--pf-surface);
-  }
-
-  .studio-nav nav a.is-active {
-    background: color-mix(in srgb,var(--pf-brand) 10%,transparent) !important;
-  }
-
   .studio-shell > .studio-workspace {
     padding: 16px 2px 24px !important;
   }
@@ -859,14 +818,6 @@ button:hover,
     width: 100%;
     min-height: 46px;
     justify-content: center;
-  }
-
-  .studio-filterbar {
-    padding-inline: 2px;
-  }
-
-  .studio-article-row {
-    padding: 16px 2px !important;
   }
 }
 
@@ -1076,14 +1027,6 @@ button:hover,
 
   .studio-brand {
     display: none !important;
-  }
-
-  .studio-nav {
-    padding-top: 2px !important;
-  }
-
-  .studio-nav nav {
-    padding: 0 12px 8px !important;
   }
 
   .studio-shell > .studio-workspace {
