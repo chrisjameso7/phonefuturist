@@ -5,8 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.phonefuturist.labs.account.AuthLinks
 import com.phonefuturist.labs.ui.PfApp
@@ -19,7 +17,6 @@ import androidx.compose.runtime.setValue
 class MainActivity : ComponentActivity() {
     private val updateFlow = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
 
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -43,7 +40,7 @@ class MainActivity : ComponentActivity() {
                 var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(crash) }
                 val r = report
                 if (r != null) com.phonefuturist.labs.crash.CrashScreen(r, onDone = { report = null })
-                else PfApp(windowSize = calculateWindowSizeClass(this))
+                else PfApp()
             }
         }
     }

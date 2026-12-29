@@ -78,13 +78,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     }
 
     val pad = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp)
-    val main: LazyListScope.() -> Unit = {
-        item { PageHeader("PF Bench") }
-        when (val s = state) {
-            is BenchState.Running -> item { RunningCard(s, onCancel = vm::cancel) }
-            is BenchState.Failed -> item { FailedCard(s.message, onRetry = vm::start) }
-            else -> item { StartCard(onStart = vm::start) }
-        }
+    val runs: LazyListScope.() -> Unit = {
         if (state !is BenchState.Running && history.isNotEmpty()) {
             val comparable = history.filter { it.version == history.first().version }.reversed()
             if (comparable.size >= 2) item {
@@ -95,6 +89,15 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
             items(history, key = { it.timestamp }) { r -> HistoryRow(r, selected = (state as? BenchState.Done)?.result == r, onClick = { vm.show(r) }) }
         }
     }
+    val main: LazyListScope.() -> Unit = {
+        item { PageHeader("PF Bench") }
+        when (val s = state) {
+            is BenchState.Running -> item { RunningCard(s, onCancel = vm::cancel, stages = !large) }
+            is BenchState.Failed -> item { FailedCard(s.message, onRetry = vm::start) }
+            else -> item { StartCard(onStart = vm::start, stages = !large) }
+        }
+        if (!large || state is BenchState.Done) runs()
+    }
     val done = state as? BenchState.Done
     // Back from a result returns to the runs list before leaving PF Bench.
     androidx.activity.compose.BackHandler(enabled = done != null) { vm.reset() }
@@ -104,11 +107,15 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
     val donePost = if (done?.result?.real?.complete == true && realPost == PostState.Idle) PostState.Idle else corePost
 
     if (large) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(12.dp), content = main)
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (done != null) resultItems(done.result, posts[done.result.timestamp] ?: donePost, onPost = { vm.post(done.result) }, onRunAgain = vm::start, onClose = vm::reset)
-                else item { StagesCard(null) }
+                else {
+                    // What the run covers, or how far it is, then the runs before it.
+                    item { StagesCard(state as? BenchState.Running) }
+                    runs()
+                }
             }
         }
     } else {
@@ -122,7 +129,7 @@ fun BenchScreen(vm: BenchViewModel, large: Boolean) {
 }
 
 @Composable
-private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun StartCard(onStart: () -> Unit, stages: Boolean = true) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val warnings = androidx.compose.runtime.remember { com.phonefuturist.labs.bench.BenchRunner(context).warnings() }
     Card(Modifier.fillMaxWidth()) {
@@ -135,7 +142,7 @@ private fun StartCard(onStart: () -> Unit) = Column(verticalArrangement = Arrang
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Run PF Bench", fontWeight = FontWeight.SemiBold) }
         }
     }
-    StagesCard(null)
+    if (stages) StagesCard(null)
 }
 
 @Composable
@@ -162,7 +169,7 @@ private fun StagesCard(running: BenchState.Running?) {
 }
 
 @Composable
-private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit, stages: Boolean = true) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val total = Stage.progress(s.stage, s.progress)
     Card(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -178,7 +185,7 @@ private fun RunningCard(s: BenchState.Running, onCancel: () -> Unit) = Column(ve
             }
         }
     }
-    StagesCard(s)
+    if (stages) StagesCard(s)
 }
 
 @Composable

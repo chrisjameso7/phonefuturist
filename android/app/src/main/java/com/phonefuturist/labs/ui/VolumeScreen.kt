@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -164,9 +165,11 @@ fun VolumeScreen() {
         return
     }
 
+    // PF Volume has the whole window for its scene, so its page keeps to a readable column itself.
+    val side = ((LocalWindowShape.current.width - 640.dp) / 2).coerceAtLeast(20.dp)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = side, end = side, top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { PageHeader("PF Volume") }
@@ -368,8 +371,14 @@ private fun VolumeRunner(seconds: Int, level: Level?, onFrame: (Bitmap) -> Unit,
                     setRenderer(renderer)
                     val m = ctx.resources.displayMetrics
                     val screenLong = maxOf(m.widthPixels, m.heightPixels)
-                    val long = level?.let { it.longSide ?: screenLong } ?: VolumeRenderer.INTERNAL_LONG_SIDE
-                    val short = (long * minOf(m.widthPixels, m.heightPixels) / screenLong.toFloat()).toInt()
+                    var long = level?.let { it.longSide ?: screenLong } ?: VolumeRenderer.INTERNAL_LONG_SIDE
+                    var short = (long * minOf(m.widthPixels, m.heightPixels) / screenLong.toFloat()).toInt()
+                    // Open foldables and tablets are squarer, which would mean more pixels to draw than a phone. The
+                    // benchmark keeps the pixel count of a 20:9 phone, so a foldable scores the same open or shut.
+                    if (level == null && screenLong < 1.6f * minOf(m.widthPixels, m.heightPixels)) {
+                        val scale = kotlin.math.sqrt(long * (long * 9 / 20f) / (long.toFloat() * short))
+                        long = (long * scale).toInt(); short = (short * scale).toInt()
+                    }
                     if (m.widthPixels < m.heightPixels) holder.setFixedSize(short, long) else holder.setFixedSize(long, short)
                     glView = this
                 }
@@ -389,7 +398,7 @@ private fun VolumeRunner(seconds: Int, level: Level?, onFrame: (Bitmap) -> Unit,
                 size = 64.dp, iconSize = 22.dp, filled = Color(0x990E1316))
         }
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).fillMaxWidth()
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).widthIn(max = 560.dp).fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp)).background(Color(0xD90E1316))
                 .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(28.dp))
                 .padding(horizontal = 22.dp, vertical = 18.dp),
