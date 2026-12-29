@@ -404,7 +404,7 @@ private fun RunDetails(r: BenchResult) {
             InfoRow("Thermal status", listOf(r.thermalStart, r.thermalEnd).joinToString(" → ") { it?.let(I18n::t) ?: "?" })
             if (r.powerSaver) InfoRow("Battery saver", "On", valueColor = warn)
             InfoRow("Duration", String.format(Locale.US, "%.0f s", r.durationS))
-            InfoRow("Version", r.version)
+            InfoRow("Version", r.version.replace("pf-bench-native-", "PF Bench "))
         }
         val quiet = MaterialTheme.colorScheme.onSurfaceVariant
         if (r.unsteady) Text("The speed moved around during this run. Close other apps and run it again for a cleaner score.", Modifier.padding(horizontal = 4.dp), color = quiet, style = MaterialTheme.typography.bodySmall)

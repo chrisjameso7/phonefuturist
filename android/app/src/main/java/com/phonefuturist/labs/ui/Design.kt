@@ -223,7 +223,7 @@ fun InfoRow(label: String, value: String, divider: Boolean = true, valueColor: C
             Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // The value sits at the edge and wraps before it squeezes the label.
             val style = if (value.firstOrNull()?.isDigit() == true) Mono.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else MaterialTheme.typography.bodyMedium
-            Text(value, Modifier.widthIn(max = 190.dp), style = style, color = valueColor, textAlign = TextAlign.End)
+            Text(value, Modifier.widthIn(max = 165.dp), style = style, color = valueColor, textAlign = TextAlign.End)
         }
     }
 }
