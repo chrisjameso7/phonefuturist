@@ -163,7 +163,7 @@ fun ResultActions(onRunAgain: () -> Unit, spec: ((SystemInfo) -> ShareSpec)?, on
     ) { granted -> if (granted) save() else saved = false }
     Column {
         // Longer languages scroll sideways instead of squeezing.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceBetween) {
             ActionItem(Icons.Rounded.PlayArrow, "Run again", onRunAgain)
             if (spec != null) {
                 ActionItem(Icons.Rounded.Share, "Share") { ShareCard.share(context, spec(info)) }
@@ -190,13 +190,22 @@ fun ResultActions(onRunAgain: () -> Unit, spec: ((SystemInfo) -> ShareSpec)?, on
 @Composable
 private fun ActionItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).height(44.dp).padding(horizontal = 9.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).height(44.dp).padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), maxLines = 1)
     }
 }
+
+/** Material's button in the app's own colours, so every main action looks the same. */
+@Composable
+fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
+    androidx.compose.material3.Button(
+        onClick, modifier, enabled,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface, contentColor = MaterialTheme.colorScheme.surface),
+        content = content,
+    )
 
 /** Text tabs with a blue line under the open one. */
 @Composable

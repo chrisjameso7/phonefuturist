@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -220,9 +221,9 @@ fun InfoRow(label: String, value: String, divider: Boolean = true, valueColor: C
         if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // The value can wrap but never squeezes the label below its own width.
+            // The value sits at the edge and wraps before it squeezes the label.
             val style = if (value.firstOrNull()?.isDigit() == true) Mono.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else MaterialTheme.typography.bodyMedium
-            Text(value, Modifier.weight(1f, fill = false), style = style, color = valueColor, textAlign = TextAlign.End)
+            Text(value, Modifier.widthIn(max = 190.dp), style = style, color = valueColor, textAlign = TextAlign.End)
         }
     }
 }

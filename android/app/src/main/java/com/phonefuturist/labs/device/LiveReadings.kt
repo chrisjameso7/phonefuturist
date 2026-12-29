@@ -16,7 +16,7 @@ class LiveReader(private val context: Context) {
         val info = ActivityManager.MemoryInfo().also { memory?.getMemoryInfo(it) }
         return LiveReading(
             // The fastest core at this moment is what the phone feels like.
-            ghz = device.currentMhz().filterNotNull().maxOrNull()?.let { it / 1000.0 },
+            ghz = device.currentMhz().filterNotNull().maxOrNull()?.takeIf { it > 0 }?.let { it / 1000.0 },
             tempC = battery.temperatureC,
             watts = battery.watts,
             memoryPct = if (info.totalMem > 0) Math.round((info.totalMem - info.availMem) * 100.0 / info.totalMem).toInt() else null,

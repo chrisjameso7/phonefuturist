@@ -72,6 +72,7 @@ relaunch; open_screen Camera; shot 06-camera
 relaunch; tap_text "Tests"; sleep 2; shot 07-labs
 relaunch; tap_text "Bench"; sleep 2; shot 08-bench
 relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+for i in 1 2 3 4; do swipe_up; sleep 1; done; shot 09b-compare-two
 # Pro as people see it once it's on sale (debug builds pretend; there is no Play Store here).
 pro() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity -e pf.pro "$1" -e pf.screen "$2" >/dev/null; sleep 5; }
 pro new CameraLab; shot 20-pro-camera-lab
@@ -107,6 +108,7 @@ swipe_up; sleep 1
 shot 17a-camera-video-before
 for i in 1 2 3 4; do tap_text "Record 10 seconds" && { sleep 30; break; }; swipe_up; sleep 1; done
 shot 17-camera-video
+swipe_up; sleep 1; shot 17b-camera-video-frames
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
 relaunch; open_screen Settings; sleep 3; shot 19-settings
@@ -146,6 +148,9 @@ if tap_text "Run PF Bench"; then
     if [ $found = 0 ]; then echo "::error::PF Bench result has no real work"; screen_text | head -40; fail=1; fi
   elif [ $fail = 0 ]; then echo "::error::PF Bench didn't finish in 15 minutes"; screen_text | head -40; fail=1; fi
 else echo "::error::Run PF Bench button not found"; fail=1; fi
+relaunch; shot 25-home-with-results; swipe_up; sleep 1; shot 25b-home-with-results
+# Tapping a score opens that result.
+if tap_text "PF Bench"; then sleep 3; swipe_up; sleep 2; shot 26-result-from-home; screen_text | grep -q "Run details\|Among other phones" || { echo "::error::Home did not open the result"; fail=1; }; fi
 # Small JPEGs in the log, for review where artifacts can't be downloaded.
 for f in /tmp/shots/*.png; do
   n=$(basename "$f" .png)

@@ -100,7 +100,7 @@ fun LeaderboardScreen() {
                 val top = all.maxOf { if (test == 0 && order == 1) it.bench!!.multiCore else it.first }.coerceAtLeast(1)
                 item {
                     RowsPanel(
-                        listOf(row { BoardHead(if (test == 0) (if (order == 2) "Overall" else "Single-core") else "Score", when (test) { 0 -> "Multi-core"; 1 -> "Stability"; else -> "Speed" }) }) +
+                        listOf(row { BoardHead(if (test == 0) (if (order == 2) "Overall" else "Single") else "Score", when (test) { 0 -> "Multi"; 1 -> "Stability"; else -> "Speed" }) }) +
                             all.mapIndexed { i, l ->
                                 row { BoardLine(i + 1, l, (if (test == 0 && order == 1) l.bench!!.multiCore else l.first).toFloat() / top, onClick = l.bench?.let { b -> { open = b } }) }
                             },
@@ -157,7 +157,8 @@ private fun BoardLine(rank: Int, l: Line, share: Float, onClick: (() -> Unit)?) 
     ) {
         Num("$rank", Modifier.width(rankWidth - 6.dp), size = 13, color = quiet, align = TextAlign.Start)
         Column(Modifier.weight(1f)) {
-            Text(l.device, style = MaterialTheme.typography.bodyMedium, fontWeight = if (l.mine) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // "Samsung" goes without saying on a Galaxy, and the room is worth more.
+            Text(if (l.device.startsWith("Samsung Galaxy")) l.device.removePrefix("Samsung ") else l.device, style = MaterialTheme.typography.bodyMedium, fontWeight = if (l.mine) FontWeight.SemiBold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(if (l.mine) I18n.t("This phone") else l.chip, tr("{0} runs", l.runs).takeIf { l.runs > 1 }).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis,
