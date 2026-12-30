@@ -102,17 +102,17 @@ fun SettingsScreen(open: (Screen) -> Unit) {
                 add(row { SettingRow(Icons.Rounded.Palette, "Appearance", themes.first { it.first == AppSettings.themeMode }.second) { choosing = Choice.Theme } })
                 add(row { SettingRow(Icons.Rounded.BlurOn, "Glass effect", if (liquid) "Liquid Glass" else "Live blur") { choosing = Choice.Glass } })
                 add(row { SettingRow(Icons.Rounded.Language, "Language", I18n.current.name) { open(Screen.Language) } })
-                add(row { SettingRow(Icons.Rounded.Notifications, "Notifications", "Test progress and finished runs") { context.notificationSettings() } })
+                add(row { SettingRow(Icons.Rounded.Notifications, "Notifications", "Test progress") { context.notificationSettings() } })
             })
         }
 
         item { SectionTitle("Results") }
         item {
             SettingsGroup(listOf(
-                row { SettingSwitch(Icons.Rounded.CloudUpload, "Post results automatically", "Results go to the public leaderboard without your name. Turn this off to choose each time.", AppSettings.autoPost, AppSettings::changeAutoPost) },
+                row { SettingSwitch(Icons.Rounded.CloudUpload, "Post results automatically", "On the public leaderboard, without your name", AppSettings.autoPost, AppSettings::changeAutoPost) },
                 row {
                     SettingRow(
-                        Icons.Rounded.CleaningServices, if (cleared) "Cleared" else "Clear cache", "Temporary files only. Your results and history stay.",
+                        Icons.Rounded.CleaningServices, if (cleared) "Cleared" else "Clear cache", "Your results stay",
                         value = if (cacheBytes < 0) "…" else formatBytes(cacheBytes), arrow = false, enabled = cacheBytes > 0 && !cleared,
                     ) {
                         scope.launch {
@@ -172,7 +172,7 @@ private fun AccountRow(email: String?, signedIn: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             if (signedIn) androidx.compose.material3.Text(email ?: "PF Labs", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else Text("Sign in", style = MaterialTheme.typography.titleMedium)
-            Text(if (signedIn) "Account" else "Optional. Links the results you post to you.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (signedIn) "Account" else "Links the results you post to you", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Arrow()
     }
