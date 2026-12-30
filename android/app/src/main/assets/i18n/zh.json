@@ -1,4 +1,13 @@
 {
+"Graphics": "图形",
+"Heat": "发热",
+"Passport": "护照",
+"All tests": "全部测试",
+"Your results": "你的结果",
+"Not tested": "未测试",
+"In first place": "排名第一",
+"Pick a test": "选择测试",
+"Faster than {0} of {1}, multi-core": "多核快于 {1} 款中的 {0} 款",
 " of your data plan.": " 流量。",
 " · HDR": " · HDR",
 " · {0} Hz": " · {0} Hz",

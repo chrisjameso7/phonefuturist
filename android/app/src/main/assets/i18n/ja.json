@@ -1,4 +1,13 @@
 {
+"Graphics": "グラフィック",
+"Heat": "発熱",
+"Passport": "パスポート",
+"All tests": "すべて",
+"Your results": "あなたの結果",
+"Not tested": "未計測",
+"In first place": "第1位",
+"Pick a test": "テストを選ぶ",
+"Faster than {0} of {1}, multi-core": "{1} 機種中 {0} 機種より高速（マルチコア）",
 " of your data plan.": " のデータ通信量を使います。",
 " · HDR": " · HDR",
 " · {0} Hz": " · {0} Hz",

@@ -320,22 +320,18 @@ private fun DetailGroup(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** Single-core and multi-core lead; they count up when a result appears. */
+/** Multi-core and single-core lead; they count up when a result appears. */
 @Composable
 private fun Scores(r: BenchResult, before: BenchResult?) {
     val reveal = remember(r.timestamp) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(r.timestamp) { reveal.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-    fun cell(label: String, now: Int, then: Int?): ScoreCell {
-        val diff = then?.let { now - it }
-        val note = when {
-            diff == null -> I18n.t("First run")
-            diff > 0 -> tr("{0} more than last run", "%,d".format(diff))
-            diff < 0 -> tr("{0} less than last run", "%,d".format(-diff))
-            else -> I18n.t("Same as last run")
-        }
-        return ScoreCell(label, "%,d".format((now * reveal.value).toInt()), note, good = (diff ?: 0) > 0)
+    fun note(now: Int, then: Int?): String = when {
+        then == null -> I18n.t("First run")
+        now > then -> tr("{0} more than last run", "%,d".format(now - then))
+        now < then -> tr("{0} less than last run", "%,d".format(then - now))
+        else -> I18n.t("Same as last run")
     }
-    ScorePair(cell("Single-core", r.singleCore, before?.singleCore), cell("Multi-core", r.multiCore, before?.multiCore))
+    ScoreHero(r.multiCore, note(r.multiCore, before?.multiCore), r.singleCore, note(r.singleCore, before?.singleCore), reveal.value)
 }
 
 /** Every part with its score, and the run before beside it. */
@@ -376,15 +372,16 @@ private fun AmongPhones(r: BenchResult) {
     }
     val others = rows.filterNot { it.modelCode.equals(android.os.Build.MODEL, ignoreCase = true) }
     if (others.isEmpty()) return
-    val best = maxOf(others.maxOf { it.singleCore }, r.singleCore)
+    val best = maxOf(others.maxOf { it.multiCore }, r.multiCore)
+    val ranked = others.sortedByDescending { it.multiCore }
+    // The nearest phone on each side, and the fastest one, so the bars mean something.
+    val near = listOfNotNull(ranked.first(), ranked.lastOrNull { it.multiCore > r.multiCore }, ranked.firstOrNull { it.multiCore <= r.multiCore }).distinct()
+    val bars = (near.map { Triple(shortName(it.device), it.multiCore, false) } + Triple(I18n.t("This phone"), r.multiCore, true)).sortedByDescending { it.second }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Among other phones", tr("{0} tested", others.size))
-        Column(Modifier.fillMaxWidth().panelSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Faster than {0} of {1}, single-core", others.count { it.singleCore < r.singleCore }, others.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text(tr("Best {0}", "%,d".format(best)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            ThinBar(r.singleCore.toFloat() / best, highlighted = true, height = 6.dp)
+        Column(Modifier.fillMaxWidth().panelSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            bars.forEach { (name, score, mine) -> CompareBar(name, score, best, mine) }
+            Text(tr("Faster than {0} of {1}, multi-core", others.count { it.multiCore < r.multiCore }, others.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -1,4 +1,13 @@
 {
+"Graphics": "Graphismes",
+"Heat": "Chaleur",
+"Passport": "Passeport",
+"All tests": "Tous",
+"Your results": "Vos résultats",
+"Not tested": "Non testé",
+"In first place": "En première place",
+"Pick a test": "Choisissez un test",
+"Faster than {0} of {1}, multi-core": "Plus rapide que {0} sur {1}, multicœur",
 " of your data plan.": " de votre forfait.",
 " · HDR": " · HDR",
 " · {0} Hz": " · {0} Hz",

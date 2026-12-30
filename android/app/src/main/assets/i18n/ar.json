@@ -1,4 +1,13 @@
 {
+"Graphics": "الرسوميات",
+"Heat": "الحرارة",
+"Passport": "جواز الجهاز",
+"All tests": "كل الاختبارات",
+"Your results": "نتائجك",
+"Not tested": "لم يُختبر",
+"In first place": "في المركز الأول",
+"Pick a test": "اختر اختبارًا",
+"Faster than {0} of {1}, multi-core": "أسرع من {0} من أصل {1}، أنوية متعددة",
 " of your data plan.": " من باقة بياناتك.",
 " · HDR": " · HDR",
 " · {0} Hz": " · {0} هرتز",

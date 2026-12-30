@@ -1,4 +1,13 @@
 {
+"Graphics": "ग्राफ़िक्स",
+"Heat": "गर्मी",
+"Passport": "पासपोर्ट",
+"All tests": "सभी टेस्ट",
+"Your results": "आपके नतीजे",
+"Not tested": "टेस्ट नहीं हुआ",
+"In first place": "पहले स्थान पर",
+"Pick a test": "एक टेस्ट चुनें",
+"Faster than {0} of {1}, multi-core": "{1} में से {0} से तेज़, मल्टी-कोर",
 " of your data plan.": " डेटा प्लान खर्च होता है।",
 " · HDR": " · HDR",
 " · {0} Hz": " · {0} Hz",
