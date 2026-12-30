@@ -8,9 +8,10 @@ import android.content.Context
  * (they're checked by tools/i18n_extract.py like every other string).
  */
 object WhatsNew {
-    const val REVISION = 4
+    const val REVISION = 5
     val items = listOf(
-        "A new look: live readings on Home, tighter results, and every video frame drawn.",
+        "A new Home: pick a test from its picture, with your live readings on top.",
+        "A new menu, a History page with every run, and simpler Settings.",
         "Every camera test is free now, as often as you like.",
         "Pro is for history, long tests, export and signed reports.",
     )

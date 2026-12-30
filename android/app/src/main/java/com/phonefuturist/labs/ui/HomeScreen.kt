@@ -93,7 +93,7 @@ val tools = cameraTools + testTools + phoneTools
 
 /** The last number each test gave on this phone. Tests without one offer "Measure" instead. */
 @Composable
-private fun rememberLastResults(): Map<Screen, String> {
+internal fun rememberLastResults(): Map<Screen, String> {
     val context = LocalContext.current
     return remember {
         val camera = LabStore.camera(context)
@@ -117,13 +117,12 @@ private fun shortDate(at: Long): String = DateFormat.getDateInstance(DateFormat.
 private val lookups = setOf(Screen.CameraSpecs, Screen.Inspector, Screen.Battery, Screen.Chips, Screen.Flight, Screen.Thermal, Screen.Fingerprint)
 
 @Composable
-fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, openBench: () -> Unit, large: Boolean) {
+fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, openBench: () -> Unit, openTab: (Tab) -> Unit, large: Boolean) {
     val context = LocalContext.current
     val profile = remember { DeviceReader(context).profile() }
-    val camera = remember { LabStore.camera(context) }
+    val score = remember { LabStore.camera(context)?.let { CameraScoring.score(it.measured)?.overall } }
     val runs by remember { BenchDb.get(context).runs().all() }.collectAsState(initial = emptyList())
     val last = runs.firstOrNull()
-    val before = last?.let { l -> runs.drop(1).firstOrNull { it.version == l.version } }
     val results = rememberLastResults()
     LazyColumn(
         Modifier.fillMaxSize().then(if (large) Modifier.widthIn(max = 720.dp) else Modifier),
@@ -147,28 +146,38 @@ fun HomeScreen(open: (Screen) -> Unit, onRunBench: () -> Unit, openBench: () -> 
         }
         item { UpdateBanner() }
         item { Box(Modifier.entrance(0)) { LiveStrip(onOpen = { open(Screen.Inspector) }) } }
-        item { SectionTitle("Camera", camera?.let { tr("Measured {0}", shortDate(it.at)) }) }
-        item { Box(Modifier.entrance(1)) { CameraPanel(camera, results, open) } }
-        item { SectionTitle("Performance", if (before != null) "Against your last run" else null) }
+        item { Box(Modifier.entrance(1)) { CameraCard(score, onOpen = { open(Screen.CameraScore) }) } }
+        item { SectionTitle("Pick a test") }
         item {
             Box(Modifier.entrance(2)) {
-                RowsPanel(listOf(
-                    row { BenchRow("Single-core", last?.singleCore, before?.singleCore, onRunBench, openBench) },
-                    row { BenchRow("Multi-core", last?.multiCore, before?.multiCore, onRunBench, openBench) },
-                    row { ToolRow(testTools[0], results, open, detail = false) },
-                    row { ToolRow(testTools[1], results, open, detail = false) },
+                TileGrid(listOf(
+                    TestTile("Speed", Picture.Speed) { openTab(Tab.Bench) },
+                    TestTile("Graphics", Picture.Graphics) { open(Screen.Volume) },
+                    TestTile("Heat", Picture.Heat) { open(Screen.Throttle) },
+                    TestTile("Battery", Picture.Battery) { open(Screen.Battery) },
+                    TestTile("Display", Picture.Display) { open(Screen.DisplayLab) },
+                    TestTile("Network", Picture.Network) { open(Screen.Network) },
+                    TestTile("Passport", Picture.Passport) { open(Screen.Passport) },
+                    TestTile("All tests", Picture.All) { openTab(Tab.Labs) },
                 ))
             }
         }
+        item { SectionTitle("Your results") }
+        item {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).entrance(3), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ResultCard("PF Bench", last?.let { "%,d".format(it.multiCore) }, "Multi-core", onClick = if (last == null) onRunBench else openBench)
+                ResultCard("PF Volume", results[Screen.Volume], "Score", onClick = { open(Screen.Volume) })
+            }
+        }
         item { SectionTitle("This phone") }
-        item { Box(Modifier.entrance(3)) { RowsPanel(phoneTools.take(4).map { t -> row { ToolRow(t, results, open, detail = false) } }) } }
+        item { Box(Modifier.entrance(4)) { RowsPanel(listOf(Screen.Fingerprint, Screen.Inspector).map { s -> row { ToolRow(phoneTools.first { it.screen == s }, results, open, detail = true) } }) } }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { delay(1200); Entrance.played = true }
 }
 
 private enum class Live(val label: String, val unit: String) { Clock("Processor", "GHz"), Temp("Battery", "°C"), Power("Power", "W"), Memory("Memory", "%") }
 
-/** What the phone is doing this second. Tap a reading to draw its last minute. */
+/** What the phone is doing this second. Tap a reading to draw its last minute, and again to put it away. */
 @Composable
 private fun LiveStrip(onOpen: () -> Unit) {
     val context = LocalContext.current
@@ -190,13 +199,13 @@ private fun LiveStrip(onOpen: () -> Unit) {
         Live.Clock -> r.ghz; Live.Temp -> r.tempC; Live.Power -> r.watts?.let { kotlin.math.abs(it) }; Live.Memory -> r.memoryPct?.toDouble()
     }
     val now = history.lastOrNull()
-    val chosen = Live.entries.firstOrNull { it.name == picked } ?: Live.entries.firstOrNull { l -> now != null && value(now, l) != null } ?: Live.Clock
+    val chosen = Live.entries.firstOrNull { it.name == picked }
     Column(Modifier.fillMaxWidth().panelSurface()) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Live.entries.forEachIndexed { i, l ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 12.dp).background(MaterialTheme.colorScheme.outline))
                 val v = now?.let { value(it, l) }
-                Column(Modifier.weight(1f).clickable(enabled = v != null) { picked = l.name }.padding(start = 11.dp, top = 12.dp, bottom = 10.dp)) {
+                Column(Modifier.weight(1f).clickable(enabled = v != null) { picked = if (picked == l.name) null else l.name }.padding(start = 11.dp, top = 12.dp, bottom = 10.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Num(if (v == null) "–" else if (l == Live.Memory) "${v.toInt()}" else oneDecimal(v), Modifier.alignByBaseline(), size = 19)
                         if (v != null) Num(l.unit, Modifier.alignByBaseline().padding(start = 2.dp), size = 11, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -206,61 +215,25 @@ private fun LiveStrip(onOpen: () -> Unit) {
                 }
             }
         }
-        val points = history.mapNotNull { value(it, chosen)?.toFloat() }
-        if (points.size >= 2) {
-            val lo = points.min(); val hi = points.max()
-            // A steady reading should look steady, not zoomed in until it wobbles.
-            val room = maxOf((hi - lo) * 0.15f, hi * 0.04f, 0.1f)
-            Sparkline(
-                points, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(44.dp)
-                    .semantics { contentDescription = I18n.t(chosen.label) },
-                min = lo - room, max = hi + room,
-            )
-        } else Box(Modifier.height(52.dp))
-        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("{0}, last 60 seconds", I18n.t(chosen.label)), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Inspector", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        if (chosen != null) {
+            val points = history.mapNotNull { value(it, chosen)?.toFloat() }
+            if (points.size >= 2) {
+                val lo = points.min(); val hi = points.max()
+                // A steady reading should look steady, not zoomed in until it wobbles.
+                val room = maxOf((hi - lo) * 0.15f, hi * 0.04f, 0.1f)
+                Sparkline(
+                    points, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(44.dp)
+                        .semantics { contentDescription = I18n.t(chosen.label) },
+                    min = lo - room, max = hi + room,
+                )
+            } else Box(Modifier.height(52.dp))
+            Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("{0}, last 60 seconds", I18n.t(chosen.label)), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Inspector", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }
-
-/** Camera leads: the score, then what it's made of. */
-@Composable
-private fun CameraPanel(camera: LabStore.Camera?, results: Map<Screen, String>, open: (Screen) -> Unit) {
-    val score = remember(camera) { camera?.let { CameraScoring.score(it.measured) } }
-    RowsPanel(listOf(
-        row {
-            Row(Modifier.fillMaxWidth().clickable { open(Screen.CameraScore) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (score == null) Column(Modifier.weight(1f)) {
-                    Text("How good is this camera, really?", style = MaterialTheme.typography.titleMedium)
-                    Text("Speed and video in one number, in about a minute.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Num("%,d".format(score.overall), Modifier.alignByBaseline(), size = 40)
-                    Text("Camera score", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                PillButton(if (score == null) "Measure" else "See score", Modifier.height(44.dp)) { open(Screen.CameraScore) }
-            }
-        },
-        row { ReadoutRow("Speed", onClick = { open(Screen.CameraSpeed) }) { if (score != null) Num("%,d".format(score.speed)) else RowAction("Measure") } },
-        row {
-            ReadoutRow("Video", onClick = { open(Screen.CameraVideo) }) {
-                if (camera == null) RowAction("Measure") else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Num(oneDecimal(camera.measured.fpsX100 / 100.0))
-                    Text(tr("of {0} fps", camera.measured.targetFps), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        },
-    ) + cameraTools.drop(3).map { t -> row { ToolRow(t, results, open, detail = false) } })
-}
-
-@Composable
-private fun BenchRow(core: String, score: Int?, before: Int?, onRun: () -> Unit, onOpen: () -> Unit) =
-    ReadoutRow("PF Bench", core, onClick = if (score == null) onRun else onOpen) {
-        if (score == null) RowAction("Measure") else {
-            Num("%,d".format(score))
-            if (before != null) ChangeText(score, before, Modifier.width(46.dp))
-        }
-    }
 
 /** One test: its name, and the last number it gave or a way to get one. */
 @Composable

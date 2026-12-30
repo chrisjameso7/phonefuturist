@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -86,7 +87,8 @@ import dev.chrisbanes.haze.haze
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
     Bench("Bench", Icons.Rounded.Speed),
-    Compare("Compare", Icons.Rounded.Leaderboard),
+    Compare("Ranks", Icons.Rounded.Leaderboard),
+    History("History", Icons.Rounded.History),
     Labs("Tests", Icons.Rounded.Science),
 }
 
@@ -119,7 +121,7 @@ fun PfApp(windowSize: WindowSizeClass) {
     LaunchedEffect(screen, tab) { com.phonefuturist.labs.crash.CrashReports.setScreen(crashContext, screen?.name ?: tab.name) }
     val openScreen by AuthLinks.openScreen.collectAsState()
     LaunchedEffect(openScreen) {
-        openScreen?.let { n -> if (n == "Bench") selectTab(Tab.Bench) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
+        openScreen?.let { n -> val page = Tab.entries.firstOrNull { it.name == n }; if (page != null) selectTab(page) else Screen.entries.firstOrNull { it.name == n }?.let { open(it) }; AuthLinks.openScreen.value = null }
     }
     // Ask once, the first time a test starts, so the live progress can show outside the app.
     val live by com.phonefuturist.labs.run.LiveRun.live.collectAsState()
@@ -168,7 +170,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                         )
                     }
                 }
-                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, large = true) }
+                Box(Modifier.weight(1f).statusBarsPadding()) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, selectTab, large = true) }
             }
         } else {
             // Phones: content full height, the pill floats above it as frosted glass that blurs
@@ -182,7 +184,7 @@ fun PfApp(windowSize: WindowSizeClass) {
                     Modifier.fillMaxSize()
                         .then(if (liquid) Modifier.layerBackdrop(pageBackdrop) else Modifier.haze(hazeState))
                         .background(MaterialTheme.colorScheme.background).statusBarsPadding()
-                ) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, large = false) }
+                ) { Content(tab, screen, stack.size, open, back, bench, runBench, openBench, selectTab, large = false) }
                 // The island: a test running somewhere else in the app.
                 val l = live
                 val onRunScreen = l != null && ((l.screen == "Bench" && tab == Tab.Bench && screen == null) || screen?.name == l.screen)
@@ -201,22 +203,11 @@ fun PfApp(windowSize: WindowSizeClass) {
                     enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { it * 2 } + fadeIn(),
                     exit = slideOutVertically(spring(dampingRatio = 1f, stiffness = 500f)) { it * 2 } + fadeOut(),
                 ) {
-                    if (liquid) {
-                        com.phonefuturist.labs.ui.liquid.LiquidTabBar(
-                            backdrop = pageBackdrop,
-                            tabs = Tab.entries.map { com.phonefuturist.labs.ui.liquid.LiquidTab(it.label, it.icon) },
-                            selected = tab.ordinal,
-                            onSelect = { selectTab(Tab.entries[it]) },
-                            modifier = Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-                        )
-                    } else {
-                        FloatingPill(
-                            haze = hazeState,
-                            current = tab,
-                            onSelect = selectTab,
-                            modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp),
-                        )
-                    }
+                    NavBar(
+                        current = tab, onSelect = selectTab,
+                        glass = if (liquid) com.phonefuturist.labs.ui.liquid.liquidBar(pageBackdrop) else Modifier.clip(CircleShape).frosted(hazeState),
+                        modifier = Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                    )
                 }
             }
         }
@@ -243,7 +234,7 @@ private fun RunIsland(l: com.phonefuturist.labs.run.LiveRun.Live, onClick: () ->
 private data class Nav(val screen: Screen?, val tab: Tab, val depth: Int)
 
 @Composable
-private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, openBench: () -> Unit, large: Boolean) {
+private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Unit, back: () -> Unit, bench: BenchViewModel, runBench: () -> Unit, openBench: () -> Unit, openTab: (Tab) -> Unit, large: Boolean) {
     AnimatedContent(
         targetState = Nav(screen, tab, depth),
         transitionSpec = {
@@ -287,54 +278,12 @@ private fun Content(tab: Tab, screen: Screen?, depth: Int, open: (Screen) -> Uni
             s == Screen.Thermal -> ThermalScreen(open)
             s == Screen.Licences -> LicencesScreen()
             s == Screen.DisplayLab -> DisplayLabScreen()
-            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, openBench = openBench, large = large)
+            t == Tab.Home -> HomeScreen(open = open, onRunBench = runBench, openBench = openBench, openTab = openTab, large = large)
             t == Tab.Bench -> BenchScreen(bench, large = large)
             t == Tab.Compare -> LeaderboardScreen()
+            t == Tab.History -> HistoryScreen(bench, openRun = { openTab(Tab.Bench); bench.show(it) }, open = open, onRunBench = runBench)
             else -> LabsScreen(open = open)
         }
       }
-    }
-}
-
-@Composable
-private fun FloatingPill(haze: HazeState, current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier
-            .clip(CircleShape)
-            .frosted(haze)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape),
-        shape = CircleShape,
-        color = Color.Transparent,
-    ) {
-        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Tab.entries.forEach { t ->
-                val on = t == current
-                val press = remember { MutableInteractionSource() }
-                val pressed by press.collectIsPressedAsState()
-                val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "press")
-                val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, spring(stiffness = 400f), label = "bg")
-                val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant, spring(stiffness = 400f), label = "tint")
-                Row(
-                    modifier = Modifier
-                        .graphicsLayer { scaleX = scale; scaleY = scale }
-                        .clip(CircleShape)
-                        .background(bg)
-                        .semantics { role = Role.Tab; selected = on }
-                        .clickable(interactionSource = press, indication = null) { onSelect(t) }
-                        .animateContentSize(spring(dampingRatio = 0.8f, stiffness = 420f))
-                        .padding(horizontal = if (on) 16.dp else 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(t.icon, contentDescription = if (on) null else t.label, tint = tint, modifier = Modifier.size(22.dp))
-                    AnimatedVisibility(
-                        visible = on,
-                        enter = fadeIn(spring(stiffness = 400f)) + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 420f)),
-                        exit = fadeOut(spring(stiffness = 600f)) + shrinkHorizontally(spring(dampingRatio = 1f, stiffness = 600f)),
-                    ) {
-                        Text(t.label, Modifier.padding(start = 8.dp), color = tint, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                    }
-                }
-            }
-        }
     }
 }
