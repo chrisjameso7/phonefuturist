@@ -66,19 +66,17 @@ progress{
   grid-column:2/-1;
   appearance:none;
   width:100%;
-  height:clamp(12px,4vw,18px);
-  border:0;
-  border-radius:0;
+  box-sizing:border-box;
+  height:clamp(16px,4.5vw,20px);
   margin-block:10px 8px;
-  background:#404045;
-  /* Twenty equal segments across both the fill and track, preserving fractional scores. */
-  --segments:repeating-linear-gradient(to right,#000 0 4.3%,transparent 4.3% 5%);
-  -webkit-mask-image:var(--segments);
-  mask-image:var(--segments);
+  border:1px solid var(--blue);
+  border-radius:0;
+  padding:2px;
+  background:var(--bg);
 }
 progress::-webkit-progress-bar{background:transparent}
-progress::-webkit-progress-value{background:var(--blue)}
-progress::-moz-progress-bar{background:var(--blue)}
+progress::-webkit-progress-value{background:var(--blue);border-radius:0}
+progress::-moz-progress-bar{background:var(--blue);border-radius:0}
 li dl{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 28px}
 li dl div{display:flex;gap:8px;align-items:baseline;font-size:.875rem}
 li dt{color:var(--soft)}
