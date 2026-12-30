@@ -22,14 +22,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
@@ -58,6 +59,9 @@ private fun box(x: Float, y: Float, w: Float, h: Float, r: Float) =
 private fun dot(x: Float, y: Float, r: Float) = "M${x - r} ${y}A$r $r 0 1 0 ${x + r} ${y}A$r $r 0 1 0 ${x - r} ${y}Z"
 
 private const val BOLT = "M25.5 17L19.5 25H23.5L22.5 31L28.5 23H24.5Z"
+
+/** Draws [path] at its real size. Scaling the canvas instead leaves rough edges on some phones. */
+private fun Path.sized(u: Float): Path = Path().also { it.addPath(this); it.transform(Matrix().apply { scale(u, u) }) }
 
 /** One drawing per kind of test, on a 48 by 48 grid. */
 enum class Picture(internal val parts: List<Part>) {
@@ -97,19 +101,21 @@ fun PictureIcon(picture: Picture, modifier: Modifier = Modifier) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val hole = MaterialTheme.colorScheme.surfaceContainer
     val paths = remember(picture) { picture.parts.map { it to PathParser().parsePathString(it.d).toPath() } }
-    Canvas(modifier) {
-        scale(size.width / 48f, size.height / 48f, Offset.Zero) {
-            paths.forEach { (p, path) ->
+    Spacer(modifier.drawWithCache {
+        val u = size.width / 48f
+        val ready = paths.map { (p, path) -> p to path.sized(u) }
+        onDrawBehind {
+            ready.forEach { (p, path) ->
                 shape(path, when (p.shade) {
                     Shade.Main -> PfBlue
                     Shade.Mid -> if (dark) Color(0xFF5CB3FF) else Color(0xFF3FA3FF)
                     Shade.Pale -> if (dark) Color(0xFFA8D4FF) else PfBlueDeep
                     Shade.Deep -> Color(0xFF0B5CAB)
                     Shade.Hole -> hole
-                }, p.stroke)
+                }, p.stroke * u)
             }
         }
-    }
+    })
 }
 
 class TestTile(val name: String, val picture: Picture, val onClick: () -> Unit)
@@ -181,15 +187,16 @@ fun RowScope.ResultCard(name: String, value: String?, detail: String, onClick: (
 fun ScoreHero(multi: Int, multiNote: String, single: Int, singleNote: String, progress: Float) {
     val flip = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(Modifier.fillMaxWidth().clip(CardShape).background(PfBlue)) {
-        Canvas(Modifier.matchParentSize()) {
+        Spacer(Modifier.matchParentSize().drawWithCache {
             // A chip, half off the edge.
             val s = 176.dp.toPx(); val u = s / 48f
-            translate(if (flip) -s * 0.38f else size.width - s * 0.62f, (size.height - s) / 2) {
-                scale(u, u, Offset.Zero) {
-                    shape(chipPins, PfBlueDim, 3f); shape(chipBody, PfBlueDim, 0f); shape(chipCore, PfBlueDeep, 0f); shape(chipBolt, Color.White, 0f)
+            val pins = chipPins.sized(u); val body = chipBody.sized(u); val core = chipCore.sized(u); val bolt = chipBolt.sized(u)
+            onDrawBehind {
+                translate(if (flip) -s * 0.38f else size.width - s * 0.62f, (size.height - s) / 2) {
+                    shape(pins, PfBlueDim, 3f * u); shape(body, PfBlueDim, 0f); shape(core, PfBlueDeep, 0f); shape(bolt, Color.White, 0f)
                 }
             }
-        }
+        })
         Column(Modifier.fillMaxWidth(0.66f).padding(20.dp)) {
             Text("Multi-core", style = MaterialTheme.typography.titleSmall, color = OnBlue)
             Num("%,d".format((multi * progress).toInt()), size = 44, color = OnBlue, align = TextAlign.Start)
@@ -214,7 +221,7 @@ fun LeaderCard(device: String, score: String, scoreName: String, onClick: (() ->
     Box(Modifier.fillMaxWidth().clip(CardShape).background(PfBlue).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
         Canvas(Modifier.matchParentSize()) {
             // The back of a phone, standing behind the card's bottom edge. No particular model.
-            val w = 104.dp.toPx(); val top = 18.dp.toPx(); val inset = 5.dp.toPx(); val x = if (flip) 20.dp.toPx() else size.width - w - 20.dp.toPx()
+            val w = 98.dp.toPx(); val top = 18.dp.toPx(); val inset = 5.dp.toPx(); val x = if (flip) 14.dp.toPx() else size.width - w - 14.dp.toPx()
             fun round(v: Float) = androidx.compose.ui.geometry.CornerRadius(v, v)
             drawRoundRect(PfBlueDeep, Offset(x, top), androidx.compose.ui.geometry.Size(w, size.height), round(18.dp.toPx()))
             drawRoundRect(PfBlueDim, Offset(x + inset, top + inset), androidx.compose.ui.geometry.Size(w - 2 * inset, size.height), round(14.dp.toPx()))
@@ -224,7 +231,7 @@ fun LeaderCard(device: String, score: String, scoreName: String, onClick: (() ->
             }
             drawCircle(Color.White, 5.dp.toPx(), Offset(x + 66.dp.toPx(), top + 32.dp.toPx()))
         }
-        Column(Modifier.fillMaxWidth(0.64f).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth(0.66f).padding(start = 18.dp, top = 18.dp, bottom = 18.dp, end = 12.dp)) {
             Text("In first place", style = MaterialTheme.typography.labelMedium, color = OnBlue)
             Text(device, style = MaterialTheme.typography.titleLarge, color = OnBlue, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Num(score, Modifier.padding(top = 6.dp), size = 34, color = OnBlue, align = TextAlign.Start)
