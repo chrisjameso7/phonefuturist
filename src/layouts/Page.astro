@@ -160,38 +160,53 @@ const prefetch = publicPrefetch(Astro.request);
       !productMode && (
         <>
           <header class="nr-masthead">
-            <div class="nr-mbar nr-wrap">
-              <a data-astro-prefetch={prefetch} class="brand brand-lockup nr-mlogo" href="/" aria-label="PhoneFuturist home">
-                <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="160" height="72" />
-                <span class="brand-word">PhoneFuturist</span>
-              </a>
-              <div class="nr-dateline">
-                <time datetime={todayIso}>{todayLong}</time>
-                <span>{festiveGreeting(now) ?? 'Technology, examined critically.'}</span>
+            <div class="nr-frame nr-wrap">
+              <div class="nr-mbar">
+                <a data-astro-prefetch={prefetch} class="brand brand-lockup nr-mlogo" href="/" aria-label="PhoneFuturist home">
+                  <img class="brand-mark" src="/assets/phonefuturist-mark.svg" alt="" width="160" height="72" />
+                  <span class="brand-word">PhoneFuturist</span>
+                </a>
+                <div class="nr-dateline">
+                  <time datetime={todayIso}>{todayLong}</time>
+                  <span>{festiveGreeting(now) ?? 'Technology, examined critically.'}</span>
+                </div>
+                <nav class="nr-utility" aria-label="Newsletter">
+                  <a class="nr-glass" href="/newsletter" aria-current={active === 'newsletter' ? 'page' : undefined}>Subscribe</a>
+                </nav>
+                <button class="nr-find" type="button" aria-label="Find a section" aria-controls="nr-finder" aria-expanded="false" hidden>
+                  <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="10.6" cy="10.6" r="7.3" />
+                    <path d="m16 16 5.4 5.4" />
+                  </svg>
+                </button>
+                <div id="nr-finder" role="search" aria-label="Sections" hidden>
+                  <input type="search" aria-label="Find a section" placeholder="Find a section" autocomplete="off" />
+                  <div class="nr-results">
+                    {categories.map(([label, href]) => <a href={href}>{label}</a>)}
+                  </div>
+                  <p role="status" hidden>No matching sections</p>
+                </div>
+                <MobileMenu {active} {sectionLinks} />
               </div>
-              <nav class="nr-utility" aria-label="Newsletter">
-                <a class="nr-glass" href="/newsletter" aria-current={active === 'newsletter' ? 'page' : undefined}>Subscribe</a>
+              <nav class="nr-sections" aria-label="Sections">
+                <button type="button" class="nr-section-arrow nr-section-prev" aria-label="Show previous sections" hidden>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <div class="nr-section-track">
+                  {categories.map(([label, href, key]) => (
+                    <a href={href} data-astro-prefetch={key !== 'lab' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
+                  ))}
+                </div>
+                <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
               </nav>
-              <MobileMenu {active} {sectionLinks} />
             </div>
           </header>
-          <nav class="nr-sections nr-glass nr-wrap" aria-label="Sections">
-            <button type="button" class="nr-section-arrow nr-section-prev" aria-label="Show previous sections" hidden>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="m13 4-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="nr-section-track">
-              {categories.map(([label, href, key]) => (
-                <a href={href} data-astro-prefetch={key !== 'lab' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
-              ))}
-            </div>
-            <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </nav>
         </>
       )
     }

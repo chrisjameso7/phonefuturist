@@ -5,6 +5,8 @@ export function enhanceNavigation() {
   const next = document.querySelector<HTMLButtonElement>('.nr-section-next');
   if (!track || !prev || !next) return;
 
+  enhanceSectionFinder();
+
   const update = () => {
     // Measure the available row with both arrow slots returned to it.
     // Batch layout reads before toggling arrow visibility.
@@ -59,11 +61,13 @@ export function enhanceNavigation() {
         const end = current.getBoundingClientRect();
         const row = track.getBoundingClientRect();
         if (start.right > row.left && start.left < row.right && end.width) {
+          const offset = (start.left + start.right - end.left - end.right) / 2;
+          const inset = parseFloat(getComputedStyle(current, '::before').left) || 0;
+          const scale = (start.width - 2 * inset) / (end.width - 2 * inset);
           current.animate([
-            { transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` },
+            { transform: `translateX(${offset}px) scaleX(${scale})` },
             { transform: 'none' },
-          ], { duration: 340, easing: 'cubic-bezier(.22,.85,.22,1)', pseudoElement: '::before' });
-          current.animate([{ color: getComputedStyle(track).color }, { color: '#fff' }], { duration: 150 });
+          ], { duration: 310, easing: 'cubic-bezier(.2,.88,.22,1)', pseudoElement: '::before' });
         }
       }
     }
@@ -78,4 +82,54 @@ export function enhanceNavigation() {
       sessionStorage.setItem(key, `${from}:${to}:${Date.now()}`);
     } catch { /* Navigation works with storage disabled. */ }
   }));
+}
+
+function enhanceSectionFinder() {
+  const toggle = document.querySelector<HTMLButtonElement>('.nr-find');
+  const panel = document.querySelector<HTMLElement>('#nr-finder');
+  const input = panel?.querySelector('input');
+  const empty = panel?.querySelector('[role="status"]');
+  if (!toggle || !panel || !input || !(empty instanceof HTMLElement)) return;
+
+  const links = Array.from(panel.querySelectorAll('a'));
+  const filter = () => {
+    const query = input.value.trim().toLowerCase();
+    for (const link of links) link.hidden = !link.text.toLowerCase().includes(query);
+    empty.hidden = links.some(link => !link.hidden);
+  };
+  const open = (show: boolean) => {
+    panel.hidden = !show;
+    toggle.setAttribute('aria-expanded', String(show));
+    if (show) {
+      input.value = '';
+      filter();
+      input.focus({ preventScroll: true });
+    }
+  };
+
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => open(!!panel.hidden));
+  input.addEventListener('input', filter);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      links.find(link => !link.hidden)?.click();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (!panel.hidden && event.key === 'Escape') {
+      event.preventDefault();
+      open(false);
+      toggle.focus({ preventScroll: true });
+    }
+  });
+  const dismiss = (event: Event) => {
+    if (panel.hidden || !(event.target instanceof Node)) return;
+    if (!panel.contains(event.target) && !toggle.contains(event.target)) open(false);
+  };
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
+  panel.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('a')) open(false);
+  });
 }

@@ -32,7 +32,7 @@ const groups = [
 <button type="button" class="menu-toggle nr-glass" aria-label="Open menu" aria-haspopup="dialog"
   aria-expanded="false" aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 12h18" /><path d="M3 12h18" /><path d="M3 12h18" />
+    <path d="M2 12h20" /><path d="M2 12h20" />
   </svg>
 </button>
 <dialog id="mobile-menu" class="nr-mmenu" aria-label="Site menu">
@@ -97,14 +97,13 @@ const groups = [
     height: 22px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: square;
+    stroke-width: 2.1;
+    stroke-linecap: round;
   }
   .menu-toggle path { transform-origin: center; }
-  .menu-toggle path:first-child { transform: translateY(-6px); }
-  .menu-toggle path:last-child { transform: translateY(6px); }
+  .menu-toggle path:first-child { transform: translateY(-4.5px); }
+  .menu-toggle path:last-child { transform: translateY(4.5px); }
   .menu-toggle:has(+ dialog[open]) path:first-child { transform: rotate(45deg); }
-  .menu-toggle:has(+ dialog[open]) path:nth-child(2) { opacity: 0; transform: scaleX(.25); }
   .menu-toggle:has(+ dialog[open]) path:last-child { transform: rotate(-45deg); }
 
   /* The modal owns the hit target and focus. The single icon underneath it
