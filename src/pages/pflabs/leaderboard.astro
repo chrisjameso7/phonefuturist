@@ -62,8 +62,21 @@ li:last-child{border-bottom:1px solid var(--line)}
 .who strong{font-size:1.1875rem;font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
 .who span{color:var(--soft);font-size:.875rem;overflow-wrap:anywhere}
 .score{font-size:1.75rem;letter-spacing:-.04em}
-progress{grid-column:2/-1;appearance:none;width:100%;height:3px;border:0;margin-block:10px 8px;background:var(--line)}
-progress::-webkit-progress-bar{background:var(--line)}
+progress{
+  grid-column:2/-1;
+  appearance:none;
+  width:100%;
+  height:clamp(12px,4vw,18px);
+  border:0;
+  border-radius:0;
+  margin-block:10px 8px;
+  background:#404045;
+  /* Twenty equal segments across both the fill and track, preserving fractional scores. */
+  --segments:repeating-linear-gradient(to right,#000 0 4.3%,transparent 4.3% 5%);
+  -webkit-mask-image:var(--segments);
+  mask-image:var(--segments);
+}
+progress::-webkit-progress-bar{background:transparent}
 progress::-webkit-progress-value{background:var(--blue)}
 progress::-moz-progress-bar{background:var(--blue)}
 li dl{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 28px}
