@@ -5,7 +5,7 @@ import { validOrigin,corsHeaders } from './lib/security';
 import { PFLABS_HOST, PFLABS_ROOT, movedToPflabs, pflabsRoute } from './lib/labs/site';
 import { removedPage } from './lib/removed';
 import { staffSite } from './lib/staff/gate';
-import { STAFF_BACKUP, isStaffHost } from './lib/staff/site';
+import { isStaffHost } from './lib/staff/site';
 
 function pflabsHeaders(response: Response) {
   const csp = response.headers.get('Content-Security-Policy');
@@ -29,7 +29,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if ('redirect' in to) return context.redirect(to.redirect + context.url.search, 302);
     return pflabsHeaders(await next(to.page + context.url.search));
   }
-  if (isStaffHost(context.url.hostname) && !path.startsWith('/_') && !(context.url.hostname === STAFF_BACKUP && path.startsWith('/api/'))) return staffSite(context, next);
+  if (isStaffHost(context.url.hostname) && !path.startsWith('/_')) return staffSite(context, next);
   const moved = movedToPflabs(path);
   // Local previews have no second address, so the pages stay reachable there.
   if (moved && ['GET', 'HEAD'].includes(context.request.method)) {
