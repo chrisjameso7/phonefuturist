@@ -38,7 +38,7 @@ body .confidence-rumor::before{content:"◌"}
 /* ---------- Publication header, glass surfaces and controls ---------- */
 :root{
  --nr-edge:max(16px, min(3vw,24px), env(safe-area-inset-left), env(safe-area-inset-right));
- --nr-row:max(48px,calc(var(--nr-track-height) + 4px));
+ --nr-row:max(57px,calc(var(--nr-track-height) + 12px));
  --nr-top:env(safe-area-inset-top,0px);
  --nr-head:calc(var(--nr-row) + var(--nr-top));
  --nr-frost:none;
@@ -87,7 +87,7 @@ body .nr-glass{
 
 /* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
- --pf-header-h:calc(var(--nr-head) + var(--nr-row) + 8px);
+ --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 1px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
 }
 html body:not(.product-mode){padding:0!important}
@@ -97,26 +97,36 @@ body:not(.product-mode)>main#main{padding-top:var(--nr-gap)!important}
  position:sticky;top:0;z-index:120;padding-top:var(--nr-top);
  background:var(--pf-bg);color:var(--pf-primary);
 }
-.nr-mbar{container:nr-bar / inline-size;display:flex;align-items:center;gap:clamp(10px,2vw,28px);height:var(--nr-row)}
+.nr-frame{
+ --nr-menu-inset:6px;
+ background:var(--nr-frost) var(--nr-glass-base);
+ box-shadow:inset 0 0 0 1px var(--nr-hairline);
+}
+:root[data-theme="light"] .nr-frame{box-shadow:var(--nr-shadow)}
+.nr-mbar{
+ container:nr-bar / inline-size;position:relative;z-index:1;
+ display:flex;align-items:center;height:var(--nr-row);
+ padding-inline:clamp(10px,3.4vw,20px) var(--nr-menu-inset);
+}
 body .nr-mbar .nr-mlogo{
  display:inline-flex!important;align-items:center;gap:clamp(8px,1vw,12px);
  min-height:44px;text-decoration:none;
 }
 body .nr-mbar .nr-mlogo .brand-mark{
- display:block!important;width:clamp(42px,4vw,54px)!important;height:auto!important;
+ display:block!important;width:clamp(38px,11.3vw,48px)!important;height:auto!important;
  object-fit:contain;background:transparent!important;
 }
 :root[data-theme="light"] .nr-mbar .nr-mlogo .brand-word{color:#000!important}
 body .nr-mbar .nr-mlogo .brand-word{
- font:700 min(7.9vw,clamp(19px,2.35vw,26px))/1 var(--font-ui)!important;
- letter-spacing:-.045em!important;color:var(--pf-primary)!important;
+ font:800 min(6vw,clamp(18px,5.5vw,24px))/1 var(--font-ui)!important;
+ letter-spacing:-.047em!important;color:var(--pf-primary)!important;
 }
 .nr-dateline{
- display:grid;gap:3px;padding-left:20px;border-left:1px solid var(--pf-border);
+ display:grid;gap:3px;margin-left:22px;padding-left:20px;border-left:1px solid var(--pf-border);
  color:var(--pf-muted);font:400 .875rem/1.25 var(--font-ui);
 }
 .nr-dateline time{font:500 .6875rem/1.4 var(--font-data);text-transform:uppercase;letter-spacing:.08em}
-.nr-utility{display:flex;align-items:center;gap:18px;margin-left:auto}
+.nr-utility{display:flex;align-items:center;gap:18px;margin-left:auto;margin-right:12px}
 .nr-utility a,.nr-section-track a{
  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:var(--nr-track-height);
  color:var(--pf-primary);text-decoration:none;white-space:nowrap;
@@ -126,8 +136,8 @@ body .nr-mbar .nr-mlogo .brand-word{
 .nr-utility a{font-size:.8125rem;padding:0 10px}
 .nr-utility .nr-glass{padding-inline:18px;box-shadow:0 2px 6px rgb(0 0 0 / 6%)}
 .nr-sections{
- position:sticky;top:var(--nr-head);z-index:119;
- display:flex;align-items:center;margin-top:8px;height:var(--nr-row);overflow:hidden;
+ display:flex;align-items:center;padding-inline:6px 1px;
+ border-top:1px solid var(--pf-border);overflow:hidden;
 }
 .nr-section-track{
  display:flex;flex:1;min-width:0;gap:0;overflow-x:auto;scrollbar-width:none;
@@ -135,18 +145,21 @@ body .nr-mbar .nr-mlogo .brand-word{
 }
 .nr-section-track::-webkit-scrollbar{display:none}
 .nr-section-track a{
- flex:1 0 auto;padding:0 clamp(4px,6vw - 17px,12px);scroll-snap-align:start;
+ flex:1 0 auto;padding:0 clamp(5px,3.5vw - 22px,12px);scroll-snap-align:start;
+ position:relative;font-weight:700;font-size:clamp(11px,2.93vw,13px);letter-spacing:.055em;
+ color:var(--pf-secondary);
 }
-.nr-utility a:hover,.nr-section-track a:hover{background:var(--pf-raised)}
+.nr-utility a:hover{background:var(--pf-raised)}
 .nr-utility a[aria-current]{
  background:var(--nr-active);color:#fff;font-weight:500;
 }
-.nr-section-track{isolation:isolate}
-.nr-section-track a{position:relative}
-.nr-section-track a[aria-current]{color:white;background:transparent}
+.nr-section-track a:is(:hover,[aria-current]){color:var(--pf-brand)}
 .nr-section-track a[aria-current]::before{
- content:"";position:absolute;inset:0;z-index:-1;background:var(--nr-active);
- transform-origin:left center;pointer-events:none;
+ content:"";position:absolute;inset:auto 7px 0;height:3px;
+ background:currentColor;pointer-events:none;
+}
+@media(forced-colors:active){
+ .nr-section-track a[aria-current]::before{border-bottom:3px solid Highlight}
 }
 .nr-sections .nr-section-arrow[hidden]{display:none!important}
 .nr-sections .nr-section-arrow:not([hidden]){
@@ -164,40 +177,43 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 @media(max-width:1100px){.nr-dateline{display:none}}
 @media(max-width:760px){
  .nr-utility{display:none}
- .nr-mbar{justify-content:space-between}
- .nr-mbar,.nr-sections{--nr-wrap:calc(100% - 2 * var(--nr-edge) + 6px)}
+ .nr-frame{--nr-wrap:calc(100% - 2 * var(--nr-edge) + 6px)}
 }
-
-/* The same links remain accessible in the menu when text is magnified. */
 @container nr-bar (width < 62rem) { .nr-dateline {display:none} }
-@container nr-bar (width < 40rem) {
- .nr-utility {display:none}
- .nr-mbar > .menu-toggle {margin-left:auto}
-}
-
-/* Keep the border inside both matching frames, including in dark mode. */
-body .nr-mbar,body .nr-sections.nr-glass{
- border:0;padding-block:2px;background:var(--nr-glass-base);
- box-shadow:inset 0 0 0 1px var(--nr-hairline);
-}
-body .nr-sections.nr-glass{padding-inline:4px}
-body .nr-mbar{--nr-menu-inset:2px;padding-inline:clamp(10px,2.5vw,20px) var(--nr-menu-inset)}
-:root[data-theme="light"] :is(.nr-mbar,.nr-sections.nr-glass){
- background-image:var(--nr-frost);
- box-shadow:var(--nr-shadow);
-}
+@container nr-bar (width < 40rem) { .nr-utility {display:none} }
 body .nr-mbar .menu-toggle.nr-glass{background:transparent;border:0;box-shadow:none}
-body .nr-mbar .menu-toggle svg{width:21px}
-.nr-sections .nr-section-track a{
- font-weight:500;font-size:clamp(11.5px,2.9vw,13px);
- min-height:40px;padding-inline:clamp(5px,3.5vw - 22px,12px);
+.nr-mlogo{margin-right:auto}
+.nr-find:not([hidden]){
+ position:relative;display:grid;place-items:center;
+ flex:0 0 44px;height:44px;padding:0;border:0;
+ color:var(--pf-primary);background:transparent;cursor:pointer;
 }
+.nr-find::after{content:"";position:absolute;right:0;height:16px;border-right:1px solid var(--pf-border)}
+.nr-find:is(:hover,[aria-expanded="true"]){color:var(--pf-brand)}
+#nr-finder{
+ position:absolute;right:0;top:calc(100% + var(--nr-track-height) + 1px);
+ width:min(100%,420px);padding:12px;box-sizing:border-box;
+ max-height:calc(100dvh - var(--pf-header-h) - 12px);overflow:auto;
+ background:var(--pf-surface);box-shadow:0 8px 20px #0002;border:1px solid var(--pf-border);
+}
+#nr-finder input{
+ width:100%;height:44px;padding:0 12px;font:500 16px var(--font-ui);
+ color:var(--pf-primary);background:var(--pf-raised);border:1px solid var(--pf-border);
+}
+.nr-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nr-results a:not([hidden]){
+ display:flex;align-items:center;padding:0 8px;min-height:44px;
+ font:600 .875rem var(--font-ui);color:var(--pf-primary);text-decoration:none;
+}
+.nr-results a:hover{background:var(--pf-raised);color:var(--pf-brand)}
+.nr-find[hidden],#nr-finder[hidden],#nr-finder [hidden]{display:none!important}
+.nr-find:focus-visible,#nr-finder :focus-visible{outline:2px solid var(--pf-brand);outline-offset:-2px}
 /* Give the first five sections a full page before the overflow arrow.
    Larger text can still expand a tab and scroll naturally. */
 @media(max-width:600px){
  body .nr-sections .nr-section-track a {
   padding-inline:1px;
-  letter-spacing:clamp(.025em, .9vw - 2.7px, .065em);
+  letter-spacing:clamp(.015em, 1vw - 3px, .055em);
   min-width:max-content;flex-basis:25%;
  }
  .nr-sections .nr-section-track a:nth-child(1){flex-basis:15%}
