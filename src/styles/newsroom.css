@@ -106,7 +106,6 @@ body .nr-mbar .nr-mlogo .brand-mark{
  display:block!important;width:clamp(42px,4vw,54px)!important;height:auto!important;
  object-fit:contain;background:transparent!important;
 }
-:root:not([data-theme="light"]) .nr-mbar .nr-mlogo .brand-mark{filter:invert(1)}
 :root[data-theme="light"] .nr-mbar .nr-mlogo .brand-word{color:#000!important}
 body .nr-mbar .nr-mlogo .brand-word{
  font:700 min(7.9vw,clamp(19px,2.35vw,26px))/1 var(--font-ui)!important;
