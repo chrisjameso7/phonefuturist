@@ -213,7 +213,7 @@ private fun HistoryRow(r: BenchResult, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private fun conditions(r: BenchResult): String = listOfNotNull(
+internal fun conditions(r: BenchResult): String = listOfNotNull(
     r.startTempC?.let { String.format(Locale.US, "%.0f °C start", it) },
     if (r.charging) "charging" else null,
     if (r.coverage < 1.0) "${Math.round(r.coverage * 100)}% coverage" else null,
@@ -221,7 +221,7 @@ private fun conditions(r: BenchResult): String = listOfNotNull(
 
 /** "27 Dec, 13:08", in the phone's own order and clock. */
 @Composable
-private fun runDate(at: Long): String {
+internal fun runDate(at: Long): String {
     val flags = android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or
         android.text.format.DateUtils.FORMAT_ABBREV_MONTH or android.text.format.DateUtils.FORMAT_NO_YEAR
     return android.text.format.DateUtils.formatDateTime(androidx.compose.ui.platform.LocalContext.current, at, flags)

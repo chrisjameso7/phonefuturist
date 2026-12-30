@@ -92,35 +92,16 @@ fun LiquidHero(
     }
 }
 
-/** The floating tab bar as Liquid Glass: drag the selection like a drop of water between tabs. */
-data class LiquidTab(val label: String, val icon: ImageVector)
-
+/** The floating menu's pill as Liquid Glass: it bends the page scrolling under it. */
 @Composable
-fun LiquidTabBar(
-    backdrop: Backdrop,
-    tabs: List<LiquidTab>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // The tab bar watches the selection through snapshot state, so hand it one stable lambda
-    // that reads state; a fresh lambda per recomposition would reset its drag animation.
-    val selectedState = androidx.compose.runtime.rememberUpdatedState(selected)
-    val readSelected = remember { { selectedState.value } }
-    LiquidBottomTabs(
-        selectedTabIndex = readSelected,
-        onTabSelected = onSelect,
+fun liquidBar(backdrop: Backdrop): Modifier {
+    val fill = glassFill()
+    return Modifier.drawBackdrop(
         backdrop = backdrop,
-        tabsCount = tabs.size,
-        modifier = modifier,
-    ) {
-        tabs.forEachIndexed { i, t ->
-            LiquidBottomTab(onClick = { onSelect(i) }) {
-                Icon(t.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
-                Text(com.phonefuturist.labs.i18n.I18n.t(t.label), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            }
-        }
-    }
+        shape = { androidx.compose.foundation.shape.CircleShape },
+        effects = { vibrancy(); blur(8.dp.toPx()); lens(20.dp.toPx(), 20.dp.toPx()) },
+        onDrawSurface = { drawRect(fill) },
+    )
 }
 
 /** Primary action as a liquid button when it sits on glass; a normal button otherwise. */

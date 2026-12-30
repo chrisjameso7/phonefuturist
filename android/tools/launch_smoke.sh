@@ -69,9 +69,9 @@ relaunch; open_screen Volume
 tap_text "Stress · 20 min"; sleep 1; shot 04-volume-stress
 tap_text "Start stress test"; sleep 14; shot 05-volume-running
 relaunch; open_screen Camera; shot 06-camera
-relaunch; tap_text "Tests"; sleep 2; shot 07-labs
-relaunch; tap_text "Bench"; sleep 2; shot 08-bench
-relaunch; tap_text "Compare"; sleep 3; shot 09-compare
+relaunch; open_screen Labs; shot 07-labs
+relaunch; tap_text "Run PF Bench"; sleep 2; shot 08-bench
+relaunch; tap_text "Ranks"; sleep 3; shot 09-compare
 for i in 1 2 3 4; do swipe_up; sleep 1; done; shot 09b-compare-two
 # Pro as people see it once it's on sale (debug builds pretend; there is no Play Store here).
 pro() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity -e pf.pro "$1" -e pf.screen "$2" >/dev/null; sleep 5; }
@@ -111,7 +111,8 @@ shot 17-camera-video
 swipe_up; sleep 1; shot 17b-camera-video-frames
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40
 relaunch; open_screen CameraSharpness; sleep 6; shot 18-camera-sharpness
-relaunch; open_screen Settings; sleep 3; shot 19-settings
+relaunch; open_screen Settings; sleep 3; shot 19-settings; swipe_up; sleep 1; shot 19b-settings
+relaunch; open_screen Settings; tap_text "Appearance"; sleep 2; shot 19c-settings-choice
 # Back returns to the page you came from, not Home.
 relaunch; open_screen Settings; open_screen Licences; adb shell input keyevent 4; sleep 2
 if screen_text | grep -q 'text="Glass effect"\|text="GLASS EFFECT"'; then echo "ok: back returns to Settings"; else echo "::error::Back from Licences didn't return to Settings"; screen_text | head -20; fail=1; fi
@@ -127,7 +128,7 @@ else echo "::error::Passport has no Run a check button"; fail=1; fi
 if [ -n "$(adb logcat -d -b crash)" ]; then echo "::error::Camera Lab crashed"; adb logcat -d -b crash; fail=1; fi
 
 # Run PF Bench once, real work included (debug build: no data pack, so the engine and document tests run).
-relaunch; tap_text "Bench"; sleep 2
+relaunch; open_screen Bench
 if tap_text "Run PF Bench"; then
   adb logcat -c; seen=0; finished=0
   for i in $(seq 1 60); do
@@ -148,6 +149,7 @@ if tap_text "Run PF Bench"; then
     if [ $found = 0 ]; then echo "::error::PF Bench result has no real work"; screen_text | head -40; fail=1; fi
   elif [ $fail = 0 ]; then echo "::error::PF Bench didn't finish in 15 minutes"; screen_text | head -40; fail=1; fi
 else echo "::error::Run PF Bench button not found"; fail=1; fi
+relaunch; tap_text "History"; sleep 2; shot 27-history
 relaunch; shot 25-home-with-results; swipe_up; sleep 1; shot 25b-home-with-results
 # Tapping a score opens that result.
 if tap_text "PF Bench"; then sleep 3; swipe_up; sleep 2; shot 26-result-from-home; screen_text | grep -q "Run details\|Among other phones" || { echo "::error::Home did not open the result"; fail=1; }; fi

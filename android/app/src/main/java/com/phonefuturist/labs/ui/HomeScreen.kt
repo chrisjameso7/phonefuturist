@@ -93,7 +93,7 @@ val tools = cameraTools + testTools + phoneTools
 
 /** The last number each test gave on this phone. Tests without one offer "Measure" instead. */
 @Composable
-private fun rememberLastResults(): Map<Screen, String> {
+internal fun rememberLastResults(): Map<Screen, String> {
     val context = LocalContext.current
     return remember {
         val camera = LabStore.camera(context)
