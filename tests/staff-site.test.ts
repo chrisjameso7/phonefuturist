@@ -60,7 +60,7 @@ describe('staff address', () => {
   });
   it('shows each role only what it can open', () => {
     const links = (r: string) => staffNav([r]).flatMap(g => g.items.map(i => i.href));
-    expect(links('writer')).toEqual(['/', '/stories']);
+    expect(links('writer')).toEqual(['/', '/stories', '/app', '/leaderboard']);
     expect(links('editor')).toContain('/leaderboard');
     expect(links('editor')).not.toContain('/access');
     expect(links('admin')).toContain('/access');

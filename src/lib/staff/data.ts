@@ -44,3 +44,13 @@ export function storyStatus(s: StoryStatus): { text: string; warn?: true } {
   return { text: s.state === 'approved' ? 'Approved' : 'Draft' };
 }
 export const sectionName = (s?: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+
+export type WriterStory = StoryStatus & { id: string; title: string | null; section: string; updated_at: string; canonical_path: string | null; reads: number; reads7: number; finished: number | null };
+export type Writer = {
+  published: number; readsAll: number; reads7: number; readsBefore: number; readers7: number; finished30: number | null;
+  days: { week: string; active: number }[]; stories: WriterStory[];
+};
+export const writer = (user: string) => call<Writer>('staff_writer', { p_user: user });
+export type StoryStats = { reads: number; readers: number; reads7: number; finished: number | null };
+export const storyStats = (id: string) => call<StoryStats>('staff_story_stats', { p_article: id });
+export const pct = (v: number | null | undefined) => v == null ? '–' : `${v}%`;

@@ -18,6 +18,7 @@ beforeAll(async () => {
   const reading = readFileSync(new URL('../supabase/migrations/20261028153211_article_reading_engagement.sql', import.meta.url), 'utf8');
   await db.exec(reading.slice(0, reading.indexOf('create function')));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261230110000_staff_site.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261230140000_writer_dashboard.sql', import.meta.url), 'utf8'));
   await db.exec(`create table public.concept_polls (id uuid primary key default gen_random_uuid(), prediction_topic text not null, forks text[] not null, closes_at timestamptz not null, created_at timestamptz not null default now(), resolved boolean not null default false, winning_fork text, resolution_source text);`);
   await db.exec(readFileSync(new URL('../supabase/migrations/20261230130000_open_polls.sql', import.meta.url), 'utf8'));
   for (const [id, role] of [[primary, 'admin'], [second, 'admin'], [editor, 'editor'], [reader, '']]) {
@@ -51,6 +52,17 @@ describe('staff database update', () => {
     const o = (await db.query<{ o: Record<string, unknown> }>('select public.staff_overview() o')).rows[0].o;
     expect(o).toMatchObject({ stories7: 1, storiesBefore: 0, readers7: 2, readersBefore: 1, reads7: 2, top: [{ title: 'A story', path: '/news/a', reads: 2, finished: 50 }] });
     expect((await db.query<{ reads: number }>('select * from public.staff_story_reads(array[$1]::uuid[])', [story])).rows).toEqual([{ id: story, reads: 3 }]);
+  });
+  it('shows a writer only their own stories, drafts included', async () => {
+    const draft = '10000000-0000-0000-0000-000000000002';
+    await db.query("insert into private.articles(id,creator_id,state,current_revision) values($1,$2,'draft',1)", [draft, reader]);
+    await db.query("insert into private.article_revisions values($1,1,$2,now(),'{\"title\":\"My draft\"}')", [draft, reader]);
+    const get = async (id: string) => (await db.query<{ w: Record<string, unknown> }>('select public.staff_writer($1) w', [id])).rows[0].w;
+    expect(await get(primary)).toMatchObject({ published: 1, readsAll: 3, reads7: 2, readsBefore: 1, readers7: 2, stories: [{ id: story, reads: 3, reads7: 2 }] });
+    expect(await get(reader)).toMatchObject({ published: 0, readsAll: 0, finished30: null, stories: [{ id: draft, title: 'My draft', reads: 0 }] });
+    expect(((await get(reader)).days as unknown[]).length).toBe(14);
+    expect((await db.query<{ s: unknown }>('select public.staff_story_stats($1) s', [story])).rows[0].s).toEqual({ reads: 3, readers: 2, reads7: 2, finished: 33 });
+    await as(reader); await expect(db.query('select public.staff_writer($1)', [primary])).rejects.toThrow('permission denied'); await db.exec('reset role');
   });
   it('takes a hidden run off the public board without deleting it', async () => {
     const hash = (c: string) => c.repeat(64);

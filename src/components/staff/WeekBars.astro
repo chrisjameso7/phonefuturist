@@ -5,6 +5,6 @@ const { weeks } = Astro.props;
 const peak = Math.max(1, ...weeks.map(w => w.active));
 const height = (v: number) => Math.max(1, Math.round(v / peak * 100));
 ---
-<ol class:list={['bars', { long: weeks.length > 6 }]}>
+<ol class:list={['bars', { long: weeks.length > 6, dense: weeks.length > 12 }]}>
   {weeks.map(w => <li>{w.active}<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y={100 - height(w.active)} height={height(w.active)} /></svg><small>{day(w.week)}</small></li>)}
 </ol>

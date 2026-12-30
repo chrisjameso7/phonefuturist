@@ -4,9 +4,9 @@ import { listPolls, readNewPoll, share } from '../../lib/polls';
 import { labAdmin } from '../../lib/labs/admin';
 import { validUuid } from '../../lib/editorial';
 import { boundedForm } from '../../lib/security';
-import { canSeeLabs } from '../../lib/staff/site';
+import { canManageLabs } from '../../lib/staff/site';
 import { UPDATE_DB, day, n } from '../../lib/staff/data';
-if (!canSeeLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+if (!canManageLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
 const client = Astro.locals.supabase!;
 let message = '', form = new URLSearchParams();
 if (Astro.request.method === 'POST') {
