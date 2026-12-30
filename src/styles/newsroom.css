@@ -38,7 +38,7 @@ body .confidence-rumor::before{content:"◌"}
 /* ---------- Publication header, glass surfaces and controls ---------- */
 :root{
  --nr-edge:max(16px, min(3vw,24px), env(safe-area-inset-left), env(safe-area-inset-right));
- --nr-row:max(56px,calc(var(--nr-track-height) + 12px));
+ --nr-row:max(48px,calc(var(--nr-track-height) + 4px));
  --nr-top:env(safe-area-inset-top,0px);
  --nr-head:calc(var(--nr-row) + var(--nr-top));
  --nr-frost:none;
@@ -51,7 +51,7 @@ body .confidence-rumor::before{content:"◌"}
  --nr-hairline:rgb(255 255 255 / 16%);
 }
 :root[data-theme="light"]{
- --nr-top:calc(env(safe-area-inset-top,0px) + clamp(12px, 3vw, 20px));
+ --nr-top:calc(env(safe-area-inset-top,0px) + 10px);
  --nr-glass-base:#fff;
  --nr-glass-raised:#f4f4f4;
  --nr-hairline:#d3dae4;
@@ -87,7 +87,7 @@ body .nr-glass{
 
 /* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
- --pf-header-h:calc(var(--nr-head) + var(--nr-row) + 12px);
+ --pf-header-h:calc(var(--nr-head) + var(--nr-row) + 8px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
 }
 html body:not(.product-mode){padding:0!important}
@@ -103,11 +103,13 @@ body .nr-mbar .nr-mlogo{
  min-height:44px;text-decoration:none;
 }
 body .nr-mbar .nr-mlogo .brand-mark{
- display:block!important;width:clamp(46px,5vw,64px)!important;height:auto!important;
+ display:block!important;width:clamp(42px,4vw,54px)!important;height:auto!important;
  object-fit:contain;background:transparent!important;
 }
+:root:not([data-theme="light"]) .nr-mbar .nr-mlogo .brand-mark{filter:invert(1)}
+:root[data-theme="light"] .nr-mbar .nr-mlogo .brand-word{color:#000!important}
 body .nr-mbar .nr-mlogo .brand-word{
- font:700 min(7.9vw,clamp(1.3rem,2.4vw,2.1rem))/1 var(--font-ui)!important;
+ font:700 min(7.9vw,clamp(19px,2.35vw,26px))/1 var(--font-ui)!important;
  letter-spacing:-.045em!important;color:var(--pf-primary)!important;
 }
 .nr-dateline{
@@ -126,7 +128,7 @@ body .nr-mbar .nr-mlogo .brand-word{
 .nr-utility .nr-glass{padding-inline:18px;box-shadow:0 2px 6px rgb(0 0 0 / 6%)}
 .nr-sections{
  position:sticky;top:var(--nr-head);z-index:119;
- display:flex;align-items:center;margin-top:12px;height:var(--nr-row);overflow:hidden;
+ display:flex;align-items:center;margin-top:8px;height:var(--nr-row);overflow:hidden;
 }
 .nr-section-track{
  display:flex;flex:1;min-width:0;gap:0;overflow-x:auto;scrollbar-width:none;
@@ -176,34 +178,25 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 
 /* Keep the border inside both matching frames, including in dark mode. */
 body .nr-mbar,body .nr-sections.nr-glass{
- border:0;padding-block:6px;background:var(--nr-glass-base);
+ border:0;padding-block:2px;background:var(--nr-glass-base);
  box-shadow:inset 0 0 0 1px var(--nr-hairline);
 }
-body .nr-sections.nr-glass{padding-inline:6px}
-body .nr-mbar{--nr-menu-inset:6px;padding-inline:clamp(10px,2.5vw,20px) var(--nr-menu-inset)}
-:root[data-theme="light"] :is(.nr-mbar, .nr-sections.nr-glass, .nr-mbar .nr-glass:not([aria-current])) {
- background-image:var(--nr-frost);
- box-shadow:var(--nr-shadow);
- border-color:transparent;
+body .nr-sections.nr-glass{padding-inline:4px}
+body .nr-mbar{--nr-menu-inset:2px;padding-inline:clamp(10px,2.5vw,20px) var(--nr-menu-inset)}
+:root[data-theme="light"] :is(.nr-mbar,.nr-sections.nr-glass){
+ box-shadow:inset 0 0 0 1px #dce0e5,0 2px 5px #12182609;
 }
-:root[data-theme="light"] .nr-mbar .menu-toggle.nr-glass {
- --nr-glass-surface:var(--pf-surface);
- border-color:var(--nr-hairline);
-}
-/* Fit the full category list on tablets at normal text size. The native
-   scroll track still accommodates larger text and additional categories. */
-:root[data-theme="light"] .nr-section-track a {font-weight:600}
-@media(min-width:601px){
-:root[data-theme="light"] .nr-section-track a {
- font-size:clamp(.75rem,1.56vw,.875rem);
- padding-inline:clamp(5px,3.5vw - 22px,12px);
-}
+body .nr-mbar .menu-toggle.nr-glass{background:transparent;border:0;box-shadow:none}
+body .nr-mbar .menu-toggle svg{width:21px}
+.nr-sections .nr-section-track a{
+ font-weight:500;font-size:clamp(11.5px,2.9vw,13px);
+ min-height:40px;padding-inline:clamp(5px,3.5vw - 22px,12px);
 }
 /* Give the first five sections a full page before the overflow arrow.
    Larger text can still expand a tab and scroll naturally. */
 @media(max-width:600px){
  body .nr-sections .nr-section-track a {
-  font-size:clamp(.75rem,3.15vw,.875rem);padding-inline:1px;
+  padding-inline:1px;
   letter-spacing:clamp(.025em, .9vw - 2.7px, .065em);
   min-width:max-content;flex-basis:25%;
  }
