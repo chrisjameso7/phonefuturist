@@ -184,7 +184,8 @@ body .nr-mbar,body .nr-sections.nr-glass{
 body .nr-sections.nr-glass{padding-inline:4px}
 body .nr-mbar{--nr-menu-inset:2px;padding-inline:clamp(10px,2.5vw,20px) var(--nr-menu-inset)}
 :root[data-theme="light"] :is(.nr-mbar,.nr-sections.nr-glass){
- box-shadow:inset 0 0 0 1px #dce0e5,0 2px 5px #12182609;
+ background-image:var(--nr-frost);
+ box-shadow:var(--nr-shadow);
 }
 body .nr-mbar .menu-toggle.nr-glass{background:transparent;border:0;box-shadow:none}
 body .nr-mbar .menu-toggle svg{width:21px}
