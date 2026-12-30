@@ -1,11 +1,12 @@
 ---
 import Page from '../layouts/Page.astro';
+import { STAFF_BACKUP } from '../lib/staff/site';
 ---
 <Page title="Studio has moved" privatePage>
   <section class="moved">
     <h1>Studio has moved.</h1>
-    <p>Everything is now at staff.phonefuturist.com. Your account, drafts and role are the same. You’ll need to sign in once more.</p>
-    <a class="moved-go" href="https://staff.phonefuturist.com">Go to Staff</a>
+    <p>It’s now called Staff. Your account, drafts and role are the same. You’ll need to sign in once more.</p>
+    <a class="moved-go" href={`https://${STAFF_BACKUP}`}>Go to Staff</a>
     <p>Not on the team? <a href="/">Go to the homepage</a>. PF Labs accounts live in the app.</p>
   </section>
 </Page>

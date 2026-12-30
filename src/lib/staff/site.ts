@@ -1,8 +1,10 @@
 /** The team's own site. Same project as phonefuturist.com, at its own address. */
 export const STAFF_HOST = 'staff.phonefuturist.com';
 export const STAFF_SITE = `https://${STAFF_HOST}`;
+/** The Worker's own address. Staff opens here too, so the team can get in if the custom domain has a problem. */
+export const STAFF_BACKUP = 'phonefuturist-dev.phonefuturist.workers.dev';
 /** Browsers send *.localhost to this machine, so the staff site can be opened while developing. */
-export const isStaffHost = (host: string) => host === STAFF_HOST || host === 'staff.localhost';
+export const isStaffHost = (host: string) => host === STAFF_HOST || host === STAFF_BACKUP || host === 'staff.localhost';
 
 const PAGES = new Set(['/', '/stories', '/stories/new', '/newsletter', '/app', '/leaderboard', '/people', '/access', '/account', '/account/password', '/sign-in', '/forgot-password']);
 /** Reachable without a session. */
