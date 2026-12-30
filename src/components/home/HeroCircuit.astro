@@ -1,16 +1,15 @@
 ---
 // The chip sits at roughly (750, 160). Route signals from all four edges to its pins.
-// Each phase is a percentage of the path, independent of the card's aspect ratio.
 const signals = [
-  { d: 'M0 32H154L184 62H396L460 126H746', phase: 12 },
-  { d: 'M0 180H242L270 152H450L466 168H746', phase: 57 },
-  { d: 'M0 298H256L304 250H480L534 196H746', phase: 32 },
-  { d: 'M458 0L544 86H624L674 136H746', phase: 68 },
-  { d: 'M504 320L556 268H632L686 214H746', phase: 9 },
-  { d: 'M836 0V50L780 106V160', phase: 41 },
-  { d: 'M1000 66H948L878 136H760', phase: 22 },
-  { d: 'M1000 244H944L884 184H760', phase: 64 },
-  { d: 'M834 320V266L784 216V160', phase: 19 },
+  { d: 'M0 32H154L184 62H396L460 126H746' },
+  { d: 'M0 180H242L270 152H450L466 168H746' },
+  { d: 'M0 298H256L304 250H480L534 196H746' },
+  { d: 'M458 0L544 86H624L674 136H746' },
+  { d: 'M504 320L556 268H632L686 214H746' },
+  { d: 'M836 0V50L780 106V160' },
+  { d: 'M1000 66H948L878 136H760' },
+  { d: 'M1000 244H944L884 184H760' },
+  { d: 'M834 320V266L784 216V160' },
 ];
 ---
 <svg class="circuit" viewBox="0 0 1000 320" preserveAspectRatio="none" fill="none"
@@ -59,11 +58,6 @@ const signals = [
   <g stroke="var(--hero-ink)" stroke-opacity=".14">
     {signals.map(({ d }) => <path d={d} />)}
   </g>
-  <g data-signals stroke="#075bcf" stroke-width="1.8">
-    {signals.map(({ d, phase }) => (
-      <path d={d} pathLength="100" stroke-dasharray={`0 ${phase} 5 ${95 - phase}`} />
-    ))}
-  </g>
 </svg>
 
 <style>
@@ -76,11 +70,4 @@ const signals = [
     z-index: 0;
   }
   .circuit path { vector-effect: non-scaling-stroke; }
-  [data-signals] { stroke-opacity: .66; stroke-linecap: round; }
-  :global([data-theme="light"]) [data-signals] { stroke-opacity: .32; }
-  :global(.signature-economy) [data-signals] path:nth-child(even) { display: none; }
-  [data-signals]:not([stroke-dashoffset]) { display: none; }
-  @media (prefers-reduced-motion: reduce) {
-    [data-signals] { display: none; }
-  }
 </style>
