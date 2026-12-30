@@ -1,0 +1,54 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import WeekBars from '../../components/staff/WeekBars.astro';
+import StoryTable from '../../components/staff/StoryTable.astro';
+import type { StudioItem } from '../../lib/editorial';
+import { canSeeLabs } from '../../lib/staff/site';
+import { UPDATE_DB, change, growth, n, overview, storyReads } from '../../lib/staff/data';
+
+const labs = canSeeLabs(Astro.locals.access!.roles);
+const [stories, o, g] = await Promise.all([
+  Astro.locals.supabase!.rpc('studio_read', { p_article: null, p_offset: 0 }),
+  overview(), labs ? growth() : null,
+]);
+const items = ((stories.data ?? []) as StudioItem[]).slice(0, 6);
+const reads = o ? await storyReads(items.map(i => i.id)) : null;
+const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const week = g?.weekly.at(-1);
+const plural = (c: number, one: string, many: string) => `${n(c)} ${c === 1 ? one : many}`;
+const todo = o ? [
+  ...(labs && o.waiting ? [{ text: plural(o.waiting, 'story is waiting for review', 'stories are waiting for review'), sub: 'Sent in by a writer', href: '/stories', act: 'Review' }] : []),
+  ...(labs && o.failed7 ? [{ text: plural(o.failed7, 'run failed Google’s check this week', 'runs failed Google’s check this week'), sub: 'Kept off the leaderboard', href: '/leaderboard?show=held', act: 'See them' }] : []),
+  ...(labs && o.drafts ? [{ text: plural(o.drafts, 'draft isn’t published yet', 'drafts aren’t published yet'), sub: 'Across the whole team', href: '/stories', act: 'Open' }] : []),
+] : [];
+---
+<Staff title="Overview" active="/" note={today}>
+  <Fragment slot="acts"><a class="btn" href="https://phonefuturist.com">View the site</a><a class="btn go" href="/stories/new">New story</a></Fragment>
+  {!o && <p class="notice bad">Reader numbers are off. {UPDATE_DB}</p>}
+  <section class="panel tiles" aria-label="The last 7 days" style={`--n:${labs ? 4 : 3}`}>
+    <div><span class="soft small">Stories, 7 days</span><b>{n(o?.stories7)}</b><span class="soft small">{o ? change(o.stories7, o.storiesBefore) : ' '}</span></div>
+    <div><span class="soft small">Readers, 7 days</span><b>{n(o?.readers7)}</b><span class="soft small">{o ? change(o.readers7, o.readersBefore) : ' '}</span></div>
+    <div><span class="soft small">Story reads, 7 days</span><b>{n(o?.reads7)}</b><span class="soft small">Once per reader, per day</span></div>
+    {labs && <div><span class="soft small">Phones using PF Labs</span><b>{n(g?.active7)}</b><span class="soft small">{week ? `${n(week.new)} new this week` : ' '}</span></div>}
+  </section>
+  {labs && <div class="split">
+    <section class="sec"><h2>Needs you</h2>
+      <div class="panel rows">
+        {todo.map(t => <div><span>{t.text}<br /><span class="soft small">{t.sub}</span></span><a href={t.href}>{t.act}</a></div>)}
+        {!todo.length && <div><span class="soft">{o ? 'Nothing right now.' : 'Not available yet.'}</span></div>}
+      </div>
+    </section>
+    <section class="sec"><header><h2>Phones using PF Labs, by week</h2><a href="/app">More</a></header>
+      <div class="panel pad">{g ? <WeekBars weeks={g.weekly.slice(-6)} /> : <p class="soft">PF Labs numbers couldn’t load.</p>}</div>
+    </section>
+  </div>}
+  {!!o?.top.length && <section class="sec"><h2>Most read, 7 days</h2>
+    <div class="panel"><table>
+      <thead><tr><th scope="col">Story</th><th scope="col" class="num">Reads</th><th scope="col" class="num">Read to the end</th></tr></thead>
+      <tbody>{o.top.map(t => <tr><th scope="row"><a href={'https://phonefuturist.com' + t.path}>{t.title}</a></th><td class="num" data-l="Reads">{n(t.reads)}</td><td class="num" data-l="Finished">{t.finished}%</td></tr>)}</tbody>
+    </table></div>
+  </section>}
+  <section class="sec"><header><h2>Latest stories</h2><a href="/stories">All stories</a></header>
+    {stories.error ? <p class="notice bad">Stories couldn’t load. Reload to try again.</p> : <StoryTable items={items} reads={reads} />}
+  </section>
+</Staff>

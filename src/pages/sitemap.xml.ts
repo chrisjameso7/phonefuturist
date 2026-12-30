@@ -5,7 +5,7 @@ import { isPublic, loadPhones } from '../lib/labs/phones';
 export const prerender = false;
 
 const SITE = 'https://phonefuturist.com';
-const PAGES = ['/', '/articles', '/interactive-leaks', '/about', '/partners', '/newsletter', '/privacy'];
+const PAGES = ['/', '/articles', '/interactive-leaks', '/about', '/partners', '/polls', '/newsletter', '/privacy'];
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Every public page, for search engines: fixed pages, stories and phone score pages. */

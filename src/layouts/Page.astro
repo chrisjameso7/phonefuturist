@@ -18,7 +18,7 @@ import '../styles/editorial-polish.css';
 import '../styles/editorial-elevate.css';
 import '../styles/newsroom.css';
 import '../styles/button-motion.css';
-import { navigationFor, activePublicationNavigation } from '../lib/navigation';
+import { activePublicationNavigation } from '../lib/navigation';
 
 interface Props {
   title: string;
@@ -69,10 +69,6 @@ const structuredData = privatePage ? null : ogType === 'article'
     : null;
 
 
-const { signedIn, showStudio } = navigationFor(
-  Astro.locals.user,
-  Astro.locals.access,
-);
 
 const active = activePublicationNavigation(Astro.url);
 const sectionLinks = [['News', 'news'], ['Leaks', 'leaks'], ['Analysis', 'analysis'], ['Reports', 'reports']];
@@ -82,7 +78,6 @@ const categories = [
   ['PF Labs', 'https://pflabs.phonefuturist.com', 'lab'],
   ['Interactive Leaks', '/interactive-leaks', 'interactive'],
   ['Latest', '/articles', 'newsroom'],
-  ['Community', '/interactive-leaks/explore', 'community'],
 ];
 const now = new Date();
 const todayIso = now.toISOString().slice(0, 10);
@@ -109,7 +104,7 @@ const prefetch = publicPrefetch(Astro.request);
 ---
 
 <!doctype html>
-<html lang="en" data-signed-in={signedIn ? "true" : undefined}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <!-- Opt in to the incoming transition and resolve appearance without network requests. -->
@@ -174,13 +169,10 @@ const prefetch = publicPrefetch(Astro.request);
                 <time datetime={todayIso}>{todayLong}</time>
                 <span>{festiveGreeting(now) ?? 'Technology, examined critically.'}</span>
               </div>
-              <nav class="nr-utility" aria-label="Account and newsletter">
-                {showStudio && <a href="/studio" aria-current={active === 'studio' ? 'page' : undefined}>Studio</a>}
-                {signedIn ? <a href="/account" aria-current={active === 'account' ? 'page' : undefined}>My account</a>
-                  : <a href="/login" aria-current={active === 'login' ? 'page' : undefined}>Sign in</a>}
+              <nav class="nr-utility" aria-label="Newsletter">
                 <a class="nr-glass" href="/newsletter" aria-current={active === 'newsletter' ? 'page' : undefined}>Subscribe</a>
               </nav>
-              <MobileMenu {active} {sectionLinks} {showStudio} {signedIn} />
+              <MobileMenu {active} {sectionLinks} />
             </div>
           </header>
           <nav class="nr-sections nr-glass nr-wrap" aria-label="Sections">
@@ -191,7 +183,7 @@ const prefetch = publicPrefetch(Astro.request);
             </button>
             <div class="nr-section-track">
               {categories.map(([label, href, key]) => (
-                <a href={href} data-astro-prefetch={key !== 'community' && key !== 'lab' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
+                <a href={href} data-astro-prefetch={key !== 'lab' && prefetch} aria-current={active === key ? 'page' : undefined}>{label}</a>
               ))}
             </div>
             <button type="button" class="nr-section-arrow nr-section-next" aria-label="Show more sections" hidden>

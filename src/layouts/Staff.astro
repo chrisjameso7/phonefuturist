@@ -1,0 +1,52 @@
+---
+import '../styles/staff.css';
+import Brand from '../components/staff/Brand.astro';
+import { staffNav } from '../lib/staff/site';
+interface Props { title: string; active?: string; note?: string; bare?: boolean; heading?: boolean }
+const { title, active, note, bare = false, heading = true } = Astro.props;
+const { user, access } = Astro.locals;
+const roles = access?.roles ?? [];
+const top = ['admin', 'publisher', 'editor', 'writer'].find(r => roles.includes(r)) ?? '';
+let name = user?.email?.split('@')[0] ?? '';
+if (!bare && user && Astro.locals.supabase) {
+  const { data } = await Astro.locals.supabase.from('creator_profiles').select('display_name').eq('user_id', user.id).maybeSingle();
+  if (data?.display_name) name = data.display_name;
+}
+Astro.csp?.insertDirective("connect-src 'self'");
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <title>{title} · PhoneFuturist Staff</title>
+    <link rel="icon" href="/icon-48.png" type="image/png" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossorigin="anonymous" />
+  </head>
+  <body>
+    {bare ? <div class="gate"><main><Brand /><slot /></main></div> : (
+      <div class="shell">
+        <div class="bar"><Brand /><button type="button" popovertarget="staff-nav">Menu</button></div>
+        <aside class="side" id="staff-nav" popover>
+          <Brand />
+          <nav aria-label="Staff">
+            {staffNav(roles).map(g => <>
+              {g.title && <p>{g.title}</p>}
+              {g.items.map(i => <a href={i.href} aria-current={i.href === active ? 'page' : undefined}>{i.label}</a>)}
+            </>)}
+          </nav>
+          <div class="who">
+            <a href="/account" title="Your account" aria-current={active === '/account' ? 'page' : undefined}>{name}<br /><span class="soft small">{top.charAt(0).toUpperCase() + top.slice(1)}</span></a>
+            <form action="/auth/signout" method="post"><button>Sign out</button></form>
+          </div>
+        </aside>
+        <main class="main">
+          {heading && <header class="head"><div><h1>{title}</h1>{note && <span class="soft">{note}</span>}</div><div class="acts"><slot name="acts" /></div></header>}
+          <slot />
+        </main>
+      </div>
+    )}
+  </body>
+</html>

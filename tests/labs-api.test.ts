@@ -2,7 +2,6 @@ import {beforeEach,describe,it,expect,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({settings:vi.fn(),serverClient:vi.fn()}));
 vi.mock('../src/lib/supabase',()=>mocks);
 import {labClient,smallJson} from '../src/lib/labs/http';
-import {GET,POST} from '../src/pages/api/labs/vault';
 import {POST as uploadAvatar} from '../src/pages/account/api/avatar';
 const user={id:'10000000-0000-4000-8000-000000000001'};
 const storage={upload:vi.fn(),remove:vi.fn(),getPublicUrl:vi.fn()};
@@ -12,10 +11,6 @@ beforeEach(()=>{vi.clearAllMocks();mocks.settings.mockReturnValue({url:'https://
 describe('Labs API boundaries',()=>{
  it('refuses to connect writes to another project',()=>{mocks.settings.mockReturnValue({url:'https://different.supabase.co'});expect(labClient(context(new Request('https://example.com')))).toBeNull();});
  it('bounds incoming JSON bodies',async()=>{await expect(smallJson(new Request('https://example.com',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'x'.repeat(9000)})}))).rejects.toThrow('Request too large');});
- it('returns database-sanitized polls without shared caching',async()=>{client.rpc.mockResolvedValue({data:[{id:'poll',percentages:null}],error:null});const response=await GET(context(new Request('https://example.com/api/labs/vault')));expect(response.headers.get('cache-control')).toBe('private, no-store');expect(await response.json()).toMatchObject({signedIn:true,polls:[{percentages:null}]});expect(client.rpc).toHaveBeenCalledWith('lab_vault');});
- it('rejects anonymous votes before writing',async()=>{client.auth.getUser.mockResolvedValue({data:{user:null}});const response=await POST(context(new Request('https://example.com/api/labs/vault',{method:'POST'})));expect(response.status).toBe(401);expect(client.rpc).not.toHaveBeenCalled();});
- it('never accepts client user IDs or awarded scores',async()=>{client.rpc.mockResolvedValue({data:'vote-id',error:null});const response=await POST(context(new Request('https://example.com/api/labs/vault',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:'20000000-0000-4000-8000-000000000001',fork:'Teardrop',user_id:'attacker',score_awarded:1000,resolved:true})})));expect(response.status).toBe(201);expect(client.rpc).toHaveBeenCalledWith('lab_lock_prediction',{p_topic:'20000000-0000-4000-8000-000000000001',p_fork:'Teardrop'});});
- it('handles a repeated lock without losing its error',async()=>{client.rpc.mockResolvedValue({data:null,error:{code:'23505'}});const response=await POST(context(new Request('https://example.com/api/labs/vault',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic:'20000000-0000-4000-8000-000000000001',fork:'Teardrop'})})));expect(response.status).toBe(409);expect((await response.json()).error).toContain('already locked');});
 });
 
 describe('Avatar upload integration',()=>{

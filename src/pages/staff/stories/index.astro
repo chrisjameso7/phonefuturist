@@ -1,0 +1,19 @@
+---
+import Staff from '../../../layouts/Staff.astro';
+import StoryTable from '../../../components/staff/StoryTable.astro';
+import type { StudioItem } from '../../../lib/editorial';
+import { storyReads } from '../../../lib/staff/data';
+const offset = Math.max(0, Math.min(100000, Math.trunc(Number(Astro.url.searchParams.get('offset'))) || 0));
+const { data, error } = await Astro.locals.supabase!.rpc('studio_read', { p_article: null, p_offset: offset });
+if (error) { Astro.response.status = 503; console.error('studio_list_failed', { code: error.code }); }
+const items = (data ?? []) as StudioItem[];
+const reads = await storyReads(items.map(i => i.id));
+---
+<Staff title="Stories" active="/stories" note="Newest changes first.">
+  <a slot="acts" class="btn go" href="/stories/new">New story</a>
+  {error ? <p class="notice bad" role="alert">Stories couldn’t load. Reload to try again. Your drafts are safe.</p> : <StoryTable items={items} reads={reads} />}
+  <nav class="acts" aria-label="Story pages">
+    {offset > 0 && <a class="btn" href={'/stories?offset=' + Math.max(0, offset - 30)}>Newer</a>}
+    {items.length === 30 && <a class="btn" href={'/stories?offset=' + (offset + 30)}>Older</a>}
+  </nav>
+</Staff>

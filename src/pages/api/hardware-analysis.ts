@@ -45,7 +45,5 @@ export const POST: APIRoute = async (context) => {
         return json(await analyzeBattery(body.parameters, generate));
     }
     const result = await valueDevice(body.parameters, generate);
-    if (body.analyze === true && !context.locals.user)
-        result.notice = 'Sign in with a verified account for AI analysis. Baseline analysis shown.';
     return json(result);
 };

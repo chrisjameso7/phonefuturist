@@ -4,10 +4,8 @@ import ThemeSwitcher from './ThemeSwitcher.astro';
 interface Props {
   active: string | undefined;
   sectionLinks: string[][];
-  showStudio: boolean;
-  signedIn: boolean;
 }
-const { active, sectionLinks, showStudio, signedIn } = Astro.props;
+const { active, sectionLinks } = Astro.props;
 const current = (key: string) => active === key ? 'page' : undefined;
 const sections = [
   { label: 'Home', href: '/', key: 'home' },
@@ -16,27 +14,17 @@ const sections = [
 ];
 const groups = [
   {
-    id: 'labs', label: 'Labs & community',
+    id: 'labs', label: 'Labs',
     links: [
       { label: 'PF Labs app', href: 'https://pflabs.phonefuturist.com', key: 'lab' },
       { label: 'Interactive Leaks', href: '/interactive-leaks', key: 'interactive' },
-      { label: 'Community', href: '/interactive-leaks/explore', key: 'community' },
     ],
   },
   {
-    id: 'publication', label: showStudio ? 'Studio & newsletter' : 'Stay connected',
+    id: 'publication', label: 'Stay connected',
     links: [
-      ...(showStudio ? [{ label: 'The Studio', href: '/studio', key: 'studio' }] : []),
+      { label: 'Polls', href: '/polls', key: 'polls' },
       { label: 'Newsletter', href: '/newsletter', key: 'newsletter' },
-    ],
-  },
-  {
-    id: 'account', label: 'Account',
-    links: signedIn ? [
-      { label: 'My account', href: '/account', key: 'account' },
-      { label: 'Account security', href: '/account/security', key: 'security' },
-    ] : [
-      { label: 'Sign in', href: '/login', key: 'login' },
     ],
   },
 ];
@@ -63,11 +51,6 @@ const groups = [
           {group.links.map(({ label, href, key }) => (
             <a href={href} aria-current={current(key)}>{label}</a>
           ))}
-          {signedIn && group.id === 'account' && (
-            <form action="/auth/signout" method="post">
-              <button type="submit">Sign out</button>
-            </form>
-          )}
         </div>
       ))}
     </nav>
@@ -170,8 +153,7 @@ const groups = [
     text-transform: uppercase;
   }
   .menu-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
-  .menu-group form { margin: 0; }
-  .menu-group a, .menu-group button {
+  .menu-group a {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -186,10 +168,9 @@ const groups = [
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  .menu-group form button { background: transparent !important; color: var(--pf-primary) !important; }
-  .menu-group a:hover, .menu-group form button:hover { background: var(--pf-raised) !important; }
+  .menu-group a:hover { background: var(--pf-raised) !important; }
   .menu-group a[aria-current] { background: var(--nr-active) !important; color: #fff; font-weight: 500; }
-  .menu-group :is(a,button):focus-visible {
+  .menu-group a:focus-visible {
     outline: 2px solid currentColor !important;
     outline-offset: -3px !important;
   }

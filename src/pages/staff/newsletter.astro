@@ -1,0 +1,73 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import { newsletterSettings } from '../../lib/newsletter-settings';
+import { newsletterIssue } from '../../lib/newsletter-issue';
+import { newsletterSubject, createNewsletterDraft, sendNewsletterTest } from '../../lib/newsletter-delivery';
+import { NEWSLETTER_TEST_ADDRESS, renderNewsletter } from '../../lib/newsletter-template';
+import { boundedForm } from '../../lib/security';
+import { env } from 'cloudflare:workers';
+import type { NewsletterLimiter } from '../../lib/newsletter-signup';
+if (!Astro.locals.access?.roles.includes('admin')) return Astro.redirect('/', 303);
+let form = new URLSearchParams();
+let error = '', message = '', draftUrl = '';
+if (Astro.request.method === 'POST') { try { form = await boundedForm(Astro.request); } catch { error = 'Invalid newsletter form.'; Astro.response.status = 400; } }
+const config = newsletterSettings();
+let loaded: Awaited<ReturnType<typeof newsletterIssue>> | null = null;
+try {
+ loaded = await newsletterIssue(form, Astro.request.method !== 'POST');
+ const action = form.get('action');
+ if (Astro.request.method === 'POST' && !error && action && action !== 'preview') {
+  if (!['test','draft'].includes(action)) throw new Error('Unknown newsletter action.');
+  if (!config?.topicId) throw new Error('Missing Worker settings: RESEND_API_KEY, RESEND_SEGMENT_ID or RESEND_TOPIC_ID.');
+  if (form.get('confirm') !== 'yes') throw new Error('Confirm the selected action first.');
+  if (!loaded.issue.stories.length) throw new Error('Select at least one published story.');
+  if (!loaded.issue.previewText.trim()) throw new Error('Supply preview text for this issue.');
+  const subject = newsletterSubject(form.get('subject') ?? '');
+  const limiter = env.NEWSLETTER_LIMITER as NewsletterLimiter | undefined;
+  if (!limiter || !(await limiter.limit({key:'newsletter-admin:'+Astro.locals.user!.id})).success) throw new Error('Please wait a minute before trying again.');
+  if (action === 'test') {
+   await sendNewsletterTest(config,subject,loaded.issue,NEWSLETTER_TEST_ADDRESS);
+   message = 'One test email sent to ' + NEWSLETTER_TEST_ADDRESS + '. No broadcast was sent.';
+  } else {
+   const result = await createNewsletterDraft(config,subject,loaded.issue); draftUrl = result.url;
+   message = 'Draft created for the configured Newsletter segment and topic. Nothing was sent. Review it in Resend; sending is manual.';
+  }
+ }
+} catch (failure) { error = failure instanceof Error ? failure.message : 'Newsletter could not be prepared.'; Astro.response.status = 503; }
+const previewQuery = new URLSearchParams(form);
+previewQuery.delete('action'); previewQuery.delete('confirm');
+if (Astro.request.method !== 'POST' && loaded) for (const id of loaded.selected) previewQuery.append('article',id);
+const ready = loaded && loaded.issue.stories.length > 0 && !error;
+const rendered = loaded ? renderNewsletter(loaded.issue) : null;
+---
+<Staff title="Newsletter" active="/newsletter" note="Pick stories, check the email, then send yourself a test or make a draft in Resend.">
+ {!config && <p class="notice bad" role="alert">Newsletter actions are off. The Worker needs RESEND_API_KEY, RESEND_SEGMENT_ID and RESEND_TOPIC_ID.</p>}
+ {error && <p class="notice bad" role="alert">{error}</p>}
+ {message && <p class="notice" role="status">{message} {draftUrl && <a href={draftUrl} target="_blank" rel="noopener noreferrer">Open the draft in Resend</a>}</p>}
+ {loaded && <>
+  <form method="post" class="fields">
+   <label>Subject<input name="subject" maxlength="200" value={form.get('subject') ?? ''} /></label>
+   <label>Preview text<input name="preview_text" maxlength="200" value={form.get('preview_text') ?? ''} /></label>
+   <fieldset><legend>Stories, up to eight</legend>
+    {loaded.articles.map(article=><label><input type="checkbox" name="article" value={article.id} checked={loaded!.selected.includes(article.id)} /><span>{article.title}</span></label>)}
+    {!loaded.articles.length && <p class="soft">No published stories yet.</p>}
+   </fieldset>
+   <label><input type="checkbox" name="lab" value="yes" checked={form.get('lab') === 'yes'} /><span>Include “Try a lab”</span></label>
+   <label>A note from us (optional)<textarea name="note" maxlength="3000" rows="4">{form.get('note') ?? ''}</textarea></label>
+   <div><button name="action" value="preview">Update preview</button></div>
+  </form>
+  {ready && <>
+   <section class="sec"><header><h2>Preview</h2><a href={'/studio/newsletter/preview?'+previewQuery.toString()} target="_blank" rel="noopener">Open full size</a></header>
+    <iframe class="mail" title="Newsletter email preview" src={'/studio/newsletter/preview?'+previewQuery.toString()} sandbox="allow-same-origin" loading="lazy"></iframe>
+    <details><summary>Plain-text version</summary><pre>{rendered?.text}</pre></details>
+   </section>
+   <div class="split">{(['test','draft'] as const).map(action=><form method="post" class="panel pad stack">
+    {Array.from(previewQuery.entries()).map(([name,value])=><input type="hidden" name={name} value={value} />)}
+    <input type="hidden" name="action" value={action} />
+    <h2>{action === 'test' ? 'Send a test' : 'Make a draft'}</h2>
+    <label><input name="confirm" type="checkbox" value="yes" required /><span>{action === 'test' ? 'Send one email, only to '+NEWSLETTER_TEST_ADDRESS : 'Create a draft in Resend. Nothing is sent to readers.'}</span></label>
+    <button type="submit" class:list={{ go: action === 'draft' }} disabled={!config}>{action === 'test' ? 'Send test email' : 'Create draft in Resend'}</button>
+   </form>)}</div>
+  </>}
+ </>}
+</Staff>

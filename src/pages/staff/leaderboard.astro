@@ -1,0 +1,62 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import { boundedForm } from '../../lib/security';
+import { labAdmin } from '../../lib/labs/admin';
+import { APP_BENCHMARK_VERSION } from '../../lib/labs/app-results';
+import { APP_TESTS } from '../../lib/labs/app-tests';
+import { canSeeLabs } from '../../lib/staff/site';
+import { UPDATE_DB, day, n } from '../../lib/staff/data';
+import { heldBack, isRunTab, toRun, unusual, type Run, type RunTab } from '../../lib/staff/runs';
+if (!canSeeLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+
+const q = Astro.url.searchParams;
+const tab: RunTab = isRunTab(q.get('test')) ? q.get('test') as RunTab : 'bench';
+const held = q.get('show') === 'held';
+const link = (t: string, h: boolean) => '/leaderboard' + (t === 'bench' ? h ? '?show=held' : '' : `?test=${t}${h ? '&show=held' : ''}`);
+const table = tab === 'bench' ? 'app_benchmark_results' : 'app_test_results';
+const db = labAdmin();
+let problem = db ? '' : 'The leaderboard couldn’t load.';
+
+if (db && Astro.request.method === 'POST') {
+  let id = 0, hide = false;
+  try { const form = await boundedForm(Astro.request); id = Number(form.get('id')); hide = form.get('action') === 'hide'; } catch { /* handled below */ }
+  if (Number.isSafeInteger(id) && id > 0) {
+    const { error } = await db.from(table).update({ hidden_at: hide ? new Date().toISOString() : null, hidden_by: hide ? Astro.locals.user!.id : null }).eq('id', id);
+    if (!error) return Astro.redirect(link(tab, held), 303);
+    problem = `Nothing was changed. ${UPDATE_DB}`;
+  }
+}
+
+let runs: Run[] = [], canHide = false;
+if (db) {
+  const base = db.from(table).select('*');
+  const { data, error } = await (tab === 'bench' ? base.eq('benchmark_version', APP_BENCHMARK_VERSION) : base.eq('test', tab).eq('test_version', APP_TESTS[tab].version)).order('submitted_at', { ascending: false }).limit(300);
+  if (error) problem = 'The leaderboard couldn’t load. Reload to try again.';
+  else { runs = data.map(r => toRun(tab, r)); canHide = !data.length || 'hidden_at' in data[0]; }
+}
+const odd = unusual(runs);
+const list = (held ? runs.filter(r => heldBack(r)) : runs.filter(r => !heldBack(r)).sort((x, y) => Number(odd.has(y.id)) - Number(odd.has(x.id)) || (tab === 'bench' ? y.b - x.b : y.a - x.a))).slice(0, 100);
+const why = Object.entries(runs.reduce<Record<string, number>>((all, r) => { const w = heldBack(r); if (w) all[w] = (all[w] ?? 0) + 1; return all; }, {})).sort((x, y) => y[1] - x[1]);
+const cols = tab === 'bench' ? ['Single-core', 'Multi-core'] : tab === 'volume' ? ['Score', 'Stability'] : ['Score', ''];
+---
+<Staff title="Leaderboard" active="/leaderboard" note="Every run people posted, and which ones are held back.">
+  <a slot="acts" class="btn" href="https://pflabs.phonefuturist.com/leaderboard">Open the public page</a>
+  <nav class="tabs" aria-label="Test">{([['bench', 'PF Bench'], ['volume', 'PF Volume'], ['camera', 'Camera']] as const).map(([t, label]) => <a href={link(t, held)} aria-current={t === tab ? 'page' : undefined}>{label}</a>)}</nav>
+  {problem && <p class="notice bad" role="alert">{problem}</p>}
+  {!problem && !canHide && <p class="notice">Hiding runs is off. {UPDATE_DB}</p>}
+  <div class="acts"><a class="btn" href={link(tab, false)} aria-current={!held ? 'true' : undefined}>On the board</a><a class="btn" href={link(tab, true)} aria-current={held ? 'true' : undefined}>Held back ({n(why.reduce((s, w) => s + w[1], 0))})</a></div>
+  <div class="panel"><table>
+    <thead><tr><th scope="col">Phone</th><th scope="col">Chip</th><th scope="col" class="num">{cols[0]}</th>{cols[1] && <th scope="col" class="num">{cols[1]}</th>}<th scope="col">Posted</th><th scope="col">Status</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
+    <tbody>
+      {list.map(r => { const h = heldBack(r), o = odd.get(r.id); return <tr>
+        <th scope="row">{r.label}</th><td class="soft">{r.chip}</td>
+        <td class="num" data-l={cols[0]}>{n(r.a)}</td>{cols[1] && <td class="num" data-l={cols[1]}>{n(r.b)}{tab === 'volume' && '%'}</td>}
+        <td class="soft">{day(r.at)}</td><td class:list={{ warn: h || o }}>{h ?? o ?? 'Counts'}</td>
+        <td>{canHide && (!h || r.hidden) && <form method="post"><input type="hidden" name="id" value={r.id} /><button class="text" name="action" value={r.hidden ? 'show' : 'hide'} aria-label={`${r.hidden ? 'Show' : 'Hide'} ${r.label}`}>{r.hidden ? 'Show' : 'Hide'}</button></form>}</td>
+      </tr>; })}
+      {!list.length && <tr><td colspan="7" class="soft">{held ? 'Nothing is held back.' : 'No runs yet.'}</td></tr>}
+    </tbody>
+  </table></div>
+  {held && !!why.length && <section class="sec"><h2>Why they’re held back</h2><div class="panel rows">{why.map(([w, c]) => <div><span>{w}</span><b class="mono">{n(c)}</b></div>)}</div></section>}
+  <p class="soft small">Shows the latest 300 runs. The public page uses the middle score for each phone, so one odd run moves it little once a phone has several.</p>
+</Staff>

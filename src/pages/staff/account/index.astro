@@ -1,0 +1,81 @@
+---
+import Staff from '../../../layouts/Staff.astro';
+import CreatorProfileEditor from '../../../components/labs/CreatorProfileEditor';
+import { boundedForm } from '../../../lib/security';
+import { cancelUnfinishedTotp, mfaError } from '../../../lib/mfa';
+const client = Astro.locals.supabase!;
+const access = Astro.locals.access!;
+let message = ''; let qr = ''; let enrollmentId = '';
+if (Astro.request.method === 'POST') {
+  try {
+    const form = await boundedForm(Astro.request);
+    if (form.get('action') === 'enroll') {
+      const { data: existing, error: listError } = await client.auth.mfa.listFactors();
+      if (listError) message = mfaError('list', listError);
+      else if (existing.all.some(f => f.factor_type === 'totp' && f.status === 'unverified')) {
+        message = 'An unfinished setup already exists. Cancel it below before starting again.';
+      } else {
+        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'PhoneFuturist authenticator' });
+        if (error) message = mfaError('enroll', error);
+        else { qr = data.totp.qr_code; enrollmentId = data.id; }
+      }
+    } else if (form.get('action') === 'cancel') {
+      if (form.get('confirm') !== 'yes') message = 'Confirm that you want to cancel this unfinished setup.';
+      else {
+        const { error } = await cancelUnfinishedTotp(client, form.get('factorId') ?? '');
+        if (error) message = mfaError('cancel_unverified', error);
+        else return Astro.redirect('/account', 303);
+      }
+    } else if (form.get('action') === 'verify') {
+      const factorId = form.get('factorId') ?? ''; const code = form.get('code') ?? '';
+      if (!/^[0-9]{6}$/.test(code) || factorId.length > 100) message = 'Enter the six-digit authenticator code.';
+      else {
+        const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
+        if (error) message = mfaError('verify', error);
+        else return Astro.redirect('/account', 303);
+      }
+    } else if (form.get('action') === 'revoke_exception') {
+      const target = form.get('target') ?? '';
+      if (!/^[0-9a-f-]{36}$/i.test(target) || form.get('confirm') !== 'yes') message = 'Confirm the exception revocation.';
+      else {
+        const { error } = await client.rpc('manage_mfa_exceptions', { target, reason: form.get('reason') ?? '' });
+        if (error) message = 'Exception could not be revoked. Primary Admin authorization and a reason are required.';
+        else return Astro.redirect('/account', 303);
+      }
+    }
+  } catch { message = 'The security request could not be processed.'; }
+}
+const { data: factors, error: factorError } = await client.auth.mfa.listFactors();
+if (factorError) message ||= mfaError('list', factorError);
+const verified = factors?.totp ?? [];
+const unfinished = factors?.all.filter(f => f.factor_type === 'totp' && f.status === 'unverified' && f.id !== enrollmentId) ?? [];
+type Exception = { user_id: string; email: string; revoked_at: string | null; expires_at: string | null; reason: string };
+let exceptions: Exception[] = [];
+if (access.can_manage_mfa_exceptions && access.roles.includes('admin') && access.verified && (!access.mfa_required || access.aal === 'aal2')) {
+  const { data, error } = await client.rpc('manage_mfa_exceptions');
+  if (!error) exceptions = data ?? [];
+  else message ||= 'Exception management could not be loaded.';
+}
+const locked = access.mfa_required && access.aal !== 'aal2';
+let profile = null;
+if (!locked) ({ data: profile } = await client.from('creator_profiles').select('handle,display_name,bio,avatar_url').eq('user_id', Astro.locals.user!.id).maybeSingle());
+const q = Astro.url.searchParams;
+---
+<Staff title="Your account" active="/account" note={Astro.locals.user!.email}>
+  {message && <p class="notice bad" role="alert">{message}</p>}
+  {(q.get('profile') === 'saved' || q.get('avatar') === 'saved') && <p class="notice" role="status">Profile saved.</p>}
+  {locked && <p class="notice bad">Finish two-step sign-in below to open the rest of Staff.</p>}
+  {!locked && <section class="sec"><h2>Your byline</h2><div class="panel pad"><p class="soft small">The name and photo readers see on your stories.</p><CreatorProfileEditor profile={profile} client:load /></div></section>}
+  <section class="sec"><h2>Two-step sign-in</h2><div class="panel pad stack">
+    <p class="soft">{access.aal === 'aal2' ? 'On. This browser is already verified.' : access.mfa_required ? 'Your role needs a code from an authenticator app.' : verified.length ? 'Set up. You can verify this browser with a code.' : 'Optional for you. A code from an authenticator app makes your account harder to break into.'}</p>
+    {qr && <><p>Scan this with your authenticator app, then enter the six-digit code. Don’t share it.</p><img src={qr} width="200" height="200" alt="Authenticator QR code" style="background:#fff;border-radius:8px" />
+      <form class="fields" method="post"><input type="hidden" name="action" value="verify" /><input type="hidden" name="factorId" value={enrollmentId} /><label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label><div><button class="go">Turn on</button></div></form></>}
+    {access.aal !== 'aal2' && verified.map(f => <form class="fields" method="post"><input type="hidden" name="action" value="verify" /><input type="hidden" name="factorId" value={f.id} /><label>Code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label><div><button class="go">Verify</button></div></form>)}
+    {unfinished.map(f => <form method="post" class="stack"><input type="hidden" name="action" value="cancel" /><input type="hidden" name="factorId" value={f.id} /><label><input type="checkbox" name="confirm" value="yes" required /><span>A setup was started but not finished. Cancel it so I can start again.</span></label><div><button>Cancel that setup</button></div></form>)}
+    {!qr && !verified.length && !unfinished.length && !factorError && <form method="post"><input type="hidden" name="action" value="enroll" /><button>Set up</button></form>}
+  </div></section>
+  {!locked && <section class="sec"><h2>Password</h2><div class="panel rows"><div><span class="soft">Used when you sign in with your email.</span><a href="/account/password">Change</a></div></div></section>}
+  {exceptions.some(e => !e.revoked_at) && <section class="sec"><h2>Admins who don’t need a code</h2><div class="panel rows">
+    {exceptions.filter(e => !e.revoked_at).map(e => <details><summary>{e.email}</summary><form class="fields pad" method="post"><input type="hidden" name="action" value="revoke_exception" /><input type="hidden" name="target" value={e.user_id} /><label>Reason<textarea name="reason" minlength="10" maxlength="2000" required></textarea></label><label><input type="checkbox" name="confirm" value="yes" required /><span>Require a code for this admin from now on</span></label><div><button>Require a code</button></div></form></details>)}
+  </div></section>}
+</Staff>

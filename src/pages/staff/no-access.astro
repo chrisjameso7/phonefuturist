@@ -1,0 +1,10 @@
+---
+import Staff from '../../layouts/Staff.astro';
+Astro.response.status = 403;
+const { user, access } = Astro.locals;
+---
+<Staff title="No access" bare>
+  <h1>This account isn’t on the team.</h1>
+  <p class="soft">You’re signed in as {user?.email}. {access?.verified === false ? 'Confirm that email address first, then try again.' : 'Ask an admin to add you, or sign in with your staff account.'}</p>
+  <form action="/auth/signout" method="post"><button class="go">Use another account</button></form>
+</Staff>

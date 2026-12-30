@@ -1,0 +1,17 @@
+---
+import type { StudioItem } from '../../lib/editorial';
+import { day, n, sectionName, storyStatus } from '../../lib/staff/data';
+interface Props { items: StudioItem[]; reads: Map<string, number> | null }
+const { items, reads } = Astro.props;
+---
+<div class="panel"><table>
+  <thead><tr><th scope="col">Story</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col">Changed</th>{reads && <th scope="col" class="num">Reads</th>}</tr></thead>
+  <tbody>
+    {items.map(i => { const s = storyStatus(i); return <tr>
+      <th scope="row"><a href={'/stories/' + i.id}>{i.title || 'Untitled'}</a></th>
+      <td class="soft">{sectionName(i.section)}</td><td class:list={{ warn: s.warn }}>{s.text}</td><td class="soft">{day(i.updated_at)}</td>
+      {reads && <td class="num" data-l="Reads">{i.public_revision ? n(reads.get(i.id) ?? 0) : ''}</td>}
+    </tr>; })}
+    {!items.length && <tr><td colspan="5" class="soft">No stories here yet.</td></tr>}
+  </tbody>
+</table></div>
