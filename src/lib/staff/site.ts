@@ -4,7 +4,7 @@ export const STAFF_SITE = `https://${STAFF_HOST}`;
 /** Browsers send *.localhost to this machine, so the staff site can be opened while developing. */
 export const isStaffHost = (host: string) => host === STAFF_HOST || host === 'staff.localhost';
 
-const PAGES = new Set(['/', '/stories', '/stories/new', '/newsletter', '/app', '/leaderboard', '/people', '/access', '/account', '/account/password', '/sign-in', '/forgot-password']);
+const PAGES = new Set(['/', '/stories', '/stories/new', '/newsletter', '/polls', '/app', '/leaderboard', '/people', '/access', '/account', '/account/password', '/sign-in', '/forgot-password']);
 /** Reachable without a session. */
 export const OPEN_PAGES = new Set(['/sign-in', '/forgot-password']);
 const ENDPOINTS = ['/studio/api', '/studio/api/team', '/studio/api/team-image', '/studio/media', '/studio/newsletter/preview', '/account/api/creator-profile', '/account/api/avatar'];
@@ -16,7 +16,7 @@ export function fromStudio(path: string): string {
   if (clean === '/studio/new') return '/stories/new';
   const story = clean.match(/^\/studio\/articles\/([^/]+)$/);
   if (story && UUID.test(story[1])) return '/stories/' + story[1];
-  const same: Record<string, string> = { '/studio': '/stories', '/studio/newsletter': '/newsletter', '/studio/team': '/people', '/studio/access': '/access', '/studio/growth': '/app' };
+  const same: Record<string, string> = { '/studio': '/stories', '/studio/newsletter': '/newsletter', '/studio/team': '/people', '/studio/access': '/access', '/studio/labs': '/polls', '/studio/growth': '/app' };
   return same[clean] ?? '/';
 }
 
@@ -52,7 +52,7 @@ export function staffNav(roles: string[]): { title: string | null; items: NavIte
   const labs = canSeeLabs(roles), admin = isAdmin(roles);
   return [
     { title: null, items: [{ href: '/', label: 'Overview' }] },
-    { title: 'Newsroom', items: [{ href: '/stories', label: 'Stories' }, ...(admin ? [{ href: '/newsletter', label: 'Newsletter' }] : [])] },
+    { title: 'Newsroom', items: [{ href: '/stories', label: 'Stories' }, ...(labs ? [{ href: '/polls', label: 'Polls' }] : []), ...(admin ? [{ href: '/newsletter', label: 'Newsletter' }] : [])] },
     ...(labs ? [{ title: 'PF Labs', items: [{ href: '/app', label: 'App users' }, { href: '/leaderboard', label: 'Leaderboard' }] }] : []),
     ...(admin ? [{ title: 'Team', items: [{ href: '/people', label: 'People' }, { href: '/access', label: 'Access' }] }] : []),
   ];

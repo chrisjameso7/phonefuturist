@@ -6,10 +6,12 @@ import ConfidenceTag from './ConfidenceTag.astro';
 import AdSlot from './AdSlot.astro';
 import NewsletterSignup from './NewsletterSignup.astro';
 import { storyImage } from '../lib/story-image';
+import PollCard from './PollCard.astro';
+import type { Poll } from '../lib/polls';
 import type { PublishedArticle } from '../lib/editorial';
 
-interface Props { articles: PublishedArticle[]; unavailable?: boolean }
-const { articles, unavailable = false } = Astro.props;
+interface Props { articles: PublishedArticle[]; unavailable?: boolean; poll?: Poll | null }
+const { articles, unavailable = false, poll = null } = Astro.props;
 
 const live = articles.filter(a => !a.withdrawn);
 const [lead, ...rest] = live;
@@ -86,6 +88,11 @@ const prefetch = publicPrefetch(Astro.request);
         <p class="nr-byline">{day(story.published_at)}</p>
       </article>)}
     </div>
+  </section>}
+
+  {poll && <section class="nr-block" aria-labelledby="nr-poll">
+    <div class="nr-block-head"><h2 id="nr-poll">What do you think?</h2><a href="/polls">All polls →</a></div>
+    <PollCard poll={poll} back="/" level={3} />
   </section>}
 
   <AdSlot placement="feed"/>

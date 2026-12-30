@@ -12,6 +12,7 @@ export function activePublicationNavigation(url: URL): string | undefined {
   const path = url.pathname.replace(/\/+$/, '');
   const section = activeNavigation(url);
   if (section === 'lab' && path.startsWith('/interactive-leaks')) return 'interactive';
+  if (path === '/polls') return 'polls';
   if (path === '/newsletter' || path.startsWith('/newsletter/')) return 'newsletter';
   return section;
 }

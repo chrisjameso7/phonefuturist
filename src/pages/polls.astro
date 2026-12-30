@@ -1,0 +1,28 @@
+---
+import Page from '../layouts/Page.astro';
+import PollCard from '../components/PollCard.astro';
+import { listPolls, readerKey } from '../lib/polls';
+const polls = await listPolls(await readerKey(Astro.cookies, false));
+if (!polls) Astro.response.status = 503;
+const open = polls?.filter(p => p.open) ?? [], closed = polls?.filter(p => !p.open) ?? [];
+const notes: Record<string, string> = {
+  already: 'You’ve already voted in that poll.', closed: 'That poll has closed.', wait: 'Too many votes from your connection. Wait a minute, then try again.',
+  failed: 'Your vote didn’t go through. Try again.', invalid: 'That answer isn’t in the poll.',
+};
+const note = notes[Astro.url.searchParams.get('vote') ?? ''];
+---
+<Page title="Polls" description="Vote on what phone makers will do next, and see what other readers think.">
+  <section class="polls">
+    <header><h1>Polls</h1><p>Pick an answer to see what other readers think. No account needed.</p></header>
+    {note && <p class="notice error" role="alert">{note}</p>}
+    {!polls && <p>Polls couldn’t load. Try again in a minute.</p>}
+    {polls && !open.length && <p>No open polls right now. New ones show up here and on the homepage.</p>}
+    {open.map(p => <PollCard poll={p} />)}
+    {!!closed.length && <><h2>Closed</h2>{closed.map(p => <PollCard poll={p} level={3} />)}</>}
+  </section>
+</Page>
+<style>
+.polls{display:grid;gap:20px;max-width:760px;margin:0 auto;padding:clamp(24px,5vw,48px) 0 64px;width:min(100% - 32px,760px)}
+.polls header{display:grid;gap:8px}.polls h1{margin:0;font-size:clamp(2rem,6vw,3rem);line-height:1.05;letter-spacing:-.03em}
+.polls p{margin:0;color:var(--pf-secondary);line-height:1.55}.polls>h2{margin:16px 0 0;font-size:1.25rem}
+</style>

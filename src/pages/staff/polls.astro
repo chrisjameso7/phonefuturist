@@ -1,0 +1,67 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import { listPolls, readNewPoll, share } from '../../lib/polls';
+import { labAdmin } from '../../lib/labs/admin';
+import { validUuid } from '../../lib/editorial';
+import { boundedForm } from '../../lib/security';
+import { canSeeLabs } from '../../lib/staff/site';
+import { UPDATE_DB, day, n } from '../../lib/staff/data';
+if (!canSeeLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+const client = Astro.locals.supabase!;
+let message = '', form = new URLSearchParams();
+if (Astro.request.method === 'POST') {
+  try { form = await boundedForm(Astro.request); } catch { message = 'That request couldn’t be read.'; }
+  const action = form.get('action'), id = form.get('id');
+  if (action === 'create') {
+    const poll = readNewPoll(form);
+    if (typeof poll === 'string') message = poll;
+    else {
+      const { error } = await client.rpc('lab_create_poll', { p_topic: poll.topic, p_forks: poll.forks, p_closes: poll.closes });
+      if (!error) return Astro.redirect('/polls?done=created', 303);
+      message = 'The poll wasn’t published. Try again.';
+    }
+  } else if (validUuid(id) && action === 'settle') {
+    const { error } = await client.rpc('lab_resolve_poll', { p_topic: id, p_winner: form.get('winner') ?? '', p_source: form.get('source') ?? '' });
+    if (!error) return Astro.redirect('/polls?done=settled', 303);
+    message = 'That wasn’t saved. Pick the answer and add a link that starts with https://.';
+  } else if (validUuid(id) && (action === 'hide' || action === 'show')) {
+    const { error } = await labAdmin()?.from('concept_polls').update({ hidden_at: action === 'hide' ? new Date().toISOString() : null }).eq('id', id) ?? { error: true };
+    if (!error) return Astro.redirect('/polls', 303);
+    message = `Nothing was changed. ${UPDATE_DB}`;
+  }
+  if (message) Astro.response.status = 400;
+}
+const polls = await listPolls(null, true);
+const kept = form.get('action') === 'create' ? form : new URLSearchParams(), options = kept.getAll('option');
+const done = Astro.url.searchParams.get('done');
+---
+<Staff title="Polls" active="/polls" note="Shown on the homepage and at phonefuturist.com/polls.">
+  <a slot="acts" class="btn" href="https://phonefuturist.com/polls">Open the public page</a>
+  {message && <p class="notice bad" role="alert">{message}</p>}
+  {done && !message && <p class="notice" role="status">{done === 'created' ? 'Your poll is live.' : 'Saved. Readers can see what happened.'}</p>}
+  <div class="split">
+    <section class="sec"><h2>Your polls</h2><div class="panel rows polls">
+      {!polls && <div><span class="warn">{UPDATE_DB}</span></div>}
+      {polls && !polls.length && <div><span class="soft">No polls yet.</span></div>}
+      {polls?.map(p => <div>
+        <span>{p.question}<br /><span class="soft small">{p.hidden ? 'Hidden' : p.winner ? `Settled: ${p.winner}` : p.open ? `Open until ${day(p.closesAt)}` : `Closed ${day(p.closesAt)}`}, {n(p.total)} {p.total === 1 ? 'vote' : 'votes'}</span>
+          <span class="results small">{p.options.map(o => <span>{o.text} <b class="mono">{share(o.votes, p.total)}%</b></span>)}</span>
+          {!p.open && !p.winner && !p.hidden && <details><summary>Say what happened</summary><form method="post" class="stack">
+            <input type="hidden" name="id" value={p.id} />
+            <label>Right answer<select name="winner" required>{p.options.map(o => <option>{o.text}</option>)}</select></label>
+            <label>Link that proves it<input name="source" type="url" required pattern="https://.*" placeholder="https://" /></label>
+            <p class="soft small">This can’t be changed later.</p><button name="action" value="settle">Save</button>
+          </form></details>}
+        </span>
+        <form method="post"><input type="hidden" name="id" value={p.id} /><button class="text" name="action" value={p.hidden ? 'show' : 'hide'} aria-label={`${p.hidden ? 'Show' : 'Hide'} poll: ${p.question}`}>{p.hidden ? 'Show' : 'Hide'}</button></form>
+      </div>)}
+    </div></section>
+    <section class="sec"><h2>New poll</h2><form method="post" class="panel pad stack">
+      <label>Question<textarea name="question" rows="2" required minlength="5" maxlength="300">{kept.get('question') ?? ''}</textarea></label>
+      {[0, 1, 2, 3].map(i => <label>Answer {i + 1}{i > 1 && ' (optional)'}<input name="option" maxlength="120" required={i < 2} value={options[i] ?? ''} /></label>)}
+      <label>Runs for<select name="days">{([[1, '1 day'], [3, '3 days'], [7, '1 week'], [14, '2 weeks'], [30, '30 days']] as const).map(([d, l]) => <option value={d} selected={d === Number(kept.get('days') ?? 7)}>{l}</option>)}</select></label>
+      <button class="go" name="action" value="create">Publish poll</button>
+    </form></section>
+  </div>
+</Staff>
+<style>.polls>div{align-items:flex-start;padding-block:14px}.results{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;color:var(--soft)}details{margin-top:10px}summary{color:var(--link);cursor:pointer;padding:8px 0}</style>

@@ -18,6 +18,8 @@ beforeAll(async () => {
   const reading = readFileSync(new URL('../supabase/migrations/20261028153211_article_reading_engagement.sql', import.meta.url), 'utf8');
   await db.exec(reading.slice(0, reading.indexOf('create function')));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261230110000_staff_site.sql', import.meta.url), 'utf8'));
+  await db.exec(`create table public.concept_polls (id uuid primary key default gen_random_uuid(), prediction_topic text not null, forks text[] not null, closes_at timestamptz not null, created_at timestamptz not null default now(), resolved boolean not null default false, winning_fork text, resolution_source text);`);
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261230130000_open_polls.sql', import.meta.url), 'utf8'));
   for (const [id, role] of [[primary, 'admin'], [second, 'admin'], [editor, 'editor'], [reader, '']]) {
     await db.query('insert into auth.users values($1,$2,now(),null)', [id, id.slice(-1) + '@example.test']);
     await db.query('insert into auth.sessions values($1,$1)', [id]);
@@ -60,5 +62,19 @@ describe('staff database update', () => {
     expect(await board()).toEqual(['Phone a']);
     await db.exec('update public.app_benchmark_results set hidden_at=null');
     expect(await board()).toHaveLength(2);
+  });
+  it('takes one vote per browser, only while a poll is open', async () => {
+    await db.exec('reset role');
+    const add = async (closes: string) => (await db.query<{ id: string }>(`insert into public.concept_polls(prediction_topic,forks,closes_at) values('Which phone wins?',array['A','B'],now()+interval '${closes}') returning id`)).rows[0].id;
+    const open = await add('1 day'), done = await add('-1 day');
+    const cast = async (id: string, choice: string, c: string) => (await db.query<{ r: string }>('select public.poll_vote($1,$2,$3) r', [id, choice, c.repeat(64)])).rows[0].r;
+    expect([await cast(open, 'A', 'a'), await cast(open, 'B', 'a'), await cast(open, 'B', 'b'), await cast(open, 'C', 'c'), await cast(done, 'A', 'a')]).toEqual(['ok', 'already', 'ok', 'invalid', 'closed']);
+    const list = async (staff = false) => (await db.query<{ l: Record<string, unknown>[] }>('select public.polls_list($1,$2) l', ['a'.repeat(64), staff])).rows[0].l;
+    expect(await list()).toMatchObject([{ id: open, total: 2, mine: 'A', open: true, options: [{ text: 'A', votes: 1 }, { text: 'B', votes: 1 }] }]);
+    expect(await list(true)).toHaveLength(2);
+    await db.query('update public.concept_polls set hidden_at=now() where id=$1', [open]);
+    expect([await list(), await cast(open, 'A', 'd')]).toEqual([[], 'closed']);
+    for (const id of [primary, reader]) { await as(id); await expect(db.query("select public.poll_vote($1,'A',$2)", [open, 'e'.repeat(64)])).rejects.toThrow('permission denied'); }
+    await db.exec('reset role');
   });
 });

@@ -1,0 +1,34 @@
+---
+import { share, showResults, type Poll } from '../lib/polls';
+interface Props { poll: Poll; back?: '/' | '/polls'; level?: 2 | 3 }
+const { poll, back = '/polls', level = 2 } = Astro.props;
+const H = `h${level}` as 'h2' | 'h3';
+const results = showResults(poll);
+const date = new Date(poll.closesAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const votes = `${poll.total.toLocaleString('en-US')} ${poll.total === 1 ? 'vote' : 'votes'}`;
+---
+<article class="poll" id={'poll-' + poll.id}>
+  <H>{poll.question}</H>
+  {results ? <ul>
+    {poll.options.map(o => { const s = share(o.votes, poll.total); return <li>
+      <span>{o.text}{poll.mine === o.text && <em> Your vote</em>}{poll.winner === o.text && <em> What happened</em>}</span><b>{s}%</b>
+      <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="1" class="track" /><rect width={s} height="1" class:list={{ mine: poll.mine === o.text }} /></svg>
+    </li>; })}
+  </ul> : <form method="post" action="/api/polls">
+    <input type="hidden" name="poll" value={poll.id} /><input type="hidden" name="back" value={back} />
+    {poll.options.map(o => <button name="choice" value={o.text}>{o.text}</button>)}
+  </form>}
+  <p>{poll.open ? `${votes}. Closes ${date}.` : `${votes}. Closed ${date}.`}{!results && ' Results show after you vote.'}{poll.source && <> <a href={poll.source} rel="noopener noreferrer">Source</a></>}</p>
+</article>
+<style>
+.poll{display:grid;gap:16px;padding:clamp(18px,3vw,28px);border:1px solid var(--pf-border);background:var(--pf-surface);scroll-margin-top:140px}
+.poll :is(h2,h3){margin:0;font-size:clamp(1.2rem,2.6vw,1.5rem);line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+.poll form{display:grid;gap:10px}
+.poll button{width:100%;justify-content:flex-start;min-height:48px;padding:12px 16px;border:1px solid var(--pf-border)!important;background:transparent!important;color:var(--pf-primary)!important;font:500 1rem/1.35 var(--font-ui);text-align:left;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;cursor:pointer}
+.poll button:is(:hover,:focus-visible){border-color:#075bcf!important}
+.poll ul{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.poll li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
+.poll li span{overflow-wrap:anywhere}.poll li em{color:var(--pf-muted);font-style:normal;font-size:.875rem}.poll li b{font-weight:600;font-variant-numeric:tabular-nums}
+.poll svg{grid-column:1/-1;width:100%;height:6px;fill:var(--pf-muted)}.poll .track{fill:var(--pf-border)}.poll .mine{fill:#128fff}
+.poll p{margin:0;color:var(--pf-secondary);font-size:.875rem;line-height:1.5}
+</style>

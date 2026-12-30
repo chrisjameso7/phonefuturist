@@ -2,8 +2,10 @@
 import Page from '../layouts/Page.astro';
 import NewsroomHome from '../components/NewsroomHome.astro';
 import { publishedArticles } from '../lib/publication';
-const { articles, unavailable } = await publishedArticles();
+import { listPolls, readerKey } from '../lib/polls';
+const [{ articles, unavailable }, polls] = await Promise.all([publishedArticles(), readerKey(Astro.cookies, false).then(key => listPolls(key))]);
+const poll = polls?.find(p => p.open) ?? null;
 ---
 <Page title="Technology, examined" home newsletterInContent>
-  <NewsroomHome articles={articles} unavailable={unavailable} />
+  <NewsroomHome articles={articles} unavailable={unavailable} poll={poll} />
 </Page>
