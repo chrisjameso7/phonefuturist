@@ -1,6 +1,5 @@
 ---
 import { publicPrefetch } from '../lib/page-cache';
-import SignatureFrame from './home/SignatureFrame.astro';
 import HomeHero from './home/HomeHero.astro';
 import ConfidenceTag from './ConfidenceTag.astro';
 import AdSlot from './AdSlot.astro';
@@ -61,8 +60,6 @@ const prefetch = publicPrefetch(Astro.request);
       <a class="nr-more" href="/articles">All stories →</a>
     </aside>}
   </section> : <p class="nr-empty">{unavailable ? 'Stories are temporarily unavailable. Please try again shortly.' : 'No stories yet.'} <a href="/articles">Open the newsroom</a></p>}
-
-  <SignatureFrame />
 
   <section class="nr-labs" aria-labelledby="nr-labs-title">
     <div class="nr-labs-intro">
@@ -193,40 +190,15 @@ const prefetch = publicPrefetch(Astro.request);
     text-transform: uppercase;
   }
 
-  /* The canvas sits above the circuit artwork and below every story surface. */
-  .nr-home .signature-stage {
-    position: fixed;
-    inset: 0;
-    height: 100lvh;
-    z-index: 1;
-    pointer-events: none;
-  }
-  /* Don't sample the moving WebGL layer through the sticky bar on mobile. */
-  body:has(.nr-home.signature-mobile) .nr-sections.nr-glass {
-    background-color: var(--nr-glass-base);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .signature-mobile .signature-stage { contain: paint; }
-  .signature-stage canvas { display: block; width: 100%; height: 100%; }
   /* Keep the feed slot measurable while a pending ad reserves its own height.
      Only a filled unit should push Analysis & reports down the page. */
   .nr-home > .pf-ad--feed:not(:has(ins.adsbygoogle[data-ad-status="filled"])) {
     max-height: 0;
     overflow: clip;
   }
-  /* Only the stories before PF Labs overlap the moving phone. */
-  @media not (prefers-reduced-transparency: reduce) {
-    .nr-home.signature-live :is(.nr-rail, .nr-empty),
-    :root[data-theme="dark"] .nr-home.signature-live .nr-front-main,
-    :root[data-theme="light"] .nr-home.signature-live :is(.nr-lead, .nr-next article) {
-      background-color: color-mix(in srgb, var(--nr-panel) 83%, transparent);
-    }
-  }
   .nr-home > :is(.nr-front, .nr-empty, .nr-labs, .nr-block, .pf-ad, .nr-split, .nr-newsletter),
   body:has(.nr-home) .publication-footer {
     position: relative;
     z-index: 2;
   }
-  .signature-live .chip-art img { visibility: hidden; }
 </style>

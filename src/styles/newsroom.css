@@ -249,7 +249,7 @@ body>main#main:has(> .newsroom-index, > .studio-dashboard, > .account-network){
 
 /* ---------- Homepage ---------- */
 .nr-home>section.home-hero{margin-bottom:var(--nr-panel-gap)}
-.nr-home>div.signature-window,.nr-labs,.nr-block,.nr-split,.nr-newsletter{margin-top:var(--nr-panel-gap)}
+.nr-labs,.nr-block,.nr-split,.nr-newsletter{margin-top:var(--nr-panel-gap)}
 .nr-front-main,.nr-rail,.nr-block,.nr-split-main,.nr-legend,.nr-empty{padding:var(--nr-panel-inset);background:var(--nr-panel)}
 .nr-front,.nr-split{display:grid;gap:var(--nr-panel-gap);align-items:start}
 .nr-front{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
