@@ -4,10 +4,10 @@ import { boundedForm } from '../../lib/security';
 import { labAdmin } from '../../lib/labs/admin';
 import { APP_BENCHMARK_VERSION } from '../../lib/labs/app-results';
 import { APP_TESTS } from '../../lib/labs/app-tests';
-import { canSeeLabs } from '../../lib/staff/site';
+import { canManageLabs } from '../../lib/staff/site';
 import { UPDATE_DB, day, n } from '../../lib/staff/data';
 import { heldBack, isRunTab, toRun, unusual, type Run, type RunTab } from '../../lib/staff/runs';
-if (!canSeeLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+const manage = canManageLabs(Astro.locals.access!.roles);
 
 const q = Astro.url.searchParams;
 const tab: RunTab = isRunTab(q.get('test')) ? q.get('test') as RunTab : 'bench';
@@ -17,7 +17,8 @@ const table = tab === 'bench' ? 'app_benchmark_results' : 'app_test_results';
 const db = labAdmin();
 let problem = db ? '' : 'The leaderboard couldn’t load.';
 
-if (db && Astro.request.method === 'POST') {
+if (Astro.request.method === 'POST' && !manage) { Astro.response.status = 403; problem = 'Only editors and admins can hide runs.'; }
+else if (db && Astro.request.method === 'POST') {
   let id = 0, hide = false;
   try { const form = await boundedForm(Astro.request); id = Number(form.get('id')); hide = form.get('action') === 'hide'; } catch { /* handled below */ }
   if (Number.isSafeInteger(id) && id > 0) {
@@ -43,7 +44,7 @@ const cols = tab === 'bench' ? ['Single-core', 'Multi-core'] : tab === 'volume' 
   <a slot="acts" class="btn" href="https://pflabs.phonefuturist.com/leaderboard">Open the public page</a>
   <nav class="tabs" aria-label="Test">{([['bench', 'PF Bench'], ['volume', 'PF Volume'], ['camera', 'Camera']] as const).map(([t, label]) => <a href={link(t, held)} aria-current={t === tab ? 'page' : undefined}>{label}</a>)}</nav>
   {problem && <p class="notice bad" role="alert">{problem}</p>}
-  {!problem && !canHide && <p class="notice">Hiding runs is off. {UPDATE_DB}</p>}
+  {!problem && manage && !canHide && <p class="notice">Hiding runs is off. {UPDATE_DB}</p>}
   <div class="acts"><a class="btn" href={link(tab, false)} aria-current={!held ? 'true' : undefined}>On the board</a><a class="btn" href={link(tab, true)} aria-current={held ? 'true' : undefined}>Held back ({n(why.reduce((s, w) => s + w[1], 0))})</a></div>
   <div class="panel"><table>
     <thead><tr><th scope="col">Phone</th><th scope="col">Chip</th><th scope="col" class="num">{cols[0]}</th>{cols[1] && <th scope="col" class="num">{cols[1]}</th>}<th scope="col">Posted</th><th scope="col">Status</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
@@ -52,7 +53,7 @@ const cols = tab === 'bench' ? ['Single-core', 'Multi-core'] : tab === 'volume' 
         <th scope="row">{r.label}</th><td class="soft">{r.chip}</td>
         <td class="num" data-l={cols[0]}>{n(r.a)}</td>{cols[1] && <td class="num" data-l={cols[1]}>{n(r.b)}{tab === 'volume' && '%'}</td>}
         <td class="soft">{day(r.at)}</td><td class:list={{ warn: h || o }}>{h ?? o ?? 'Counts'}</td>
-        <td>{canHide && (!h || r.hidden) && <form method="post"><input type="hidden" name="id" value={r.id} /><button class="text" name="action" value={r.hidden ? 'show' : 'hide'} aria-label={`${r.hidden ? 'Show' : 'Hide'} ${r.label}`}>{r.hidden ? 'Show' : 'Hide'}</button></form>}</td>
+        <td>{manage && canHide && (!h || r.hidden) && <form method="post"><input type="hidden" name="id" value={r.id} /><button class="text" name="action" value={r.hidden ? 'show' : 'hide'} aria-label={`${r.hidden ? 'Show' : 'Hide'} ${r.label}`}>{r.hidden ? 'Show' : 'Hide'}</button></form>}</td>
       </tr>; })}
       {!list.length && <tr><td colspan="7" class="soft">{held ? 'Nothing is held back.' : 'No runs yet.'}</td></tr>}
     </tbody>

@@ -43,17 +43,17 @@ export function safeReturn(value: string | null | undefined): string {
 
 export type Access = { active: boolean; verified: boolean; roles: string[]; mfa_required: boolean; aal: string; mfa_exception?: boolean; can_manage_mfa_exceptions?: boolean };
 export const isStaff = (roles: string[]) => roles.some(r => ['writer', 'editor', 'publisher', 'admin'].includes(r));
-/** Editors, publishers and admins see PF Labs numbers; writers only their stories. */
-export const canSeeLabs = (roles: string[]) => roles.some(r => ['editor', 'publisher', 'admin'].includes(r));
+/** Everyone on the team sees PF Labs numbers. Editors, publishers and admins also run polls and hide runs. */
+export const canManageLabs = (roles: string[]) => roles.some(r => ['editor', 'publisher', 'admin'].includes(r));
 export const isAdmin = (roles: string[]) => roles.includes('admin');
 
 export type NavItem = { href: string; label: string };
 export function staffNav(roles: string[]): { title: string | null; items: NavItem[] }[] {
-  const labs = canSeeLabs(roles), admin = isAdmin(roles);
+  const manage = canManageLabs(roles), admin = isAdmin(roles);
   return [
     { title: null, items: [{ href: '/', label: 'Overview' }] },
-    { title: 'Newsroom', items: [{ href: '/stories', label: 'Stories' }, ...(labs ? [{ href: '/polls', label: 'Polls' }] : []), ...(admin ? [{ href: '/newsletter', label: 'Newsletter' }] : [])] },
-    ...(labs ? [{ title: 'PF Labs', items: [{ href: '/app', label: 'App users' }, { href: '/leaderboard', label: 'Leaderboard' }] }] : []),
+    { title: 'Newsroom', items: [{ href: '/stories', label: 'Stories' }, ...(manage ? [{ href: '/polls', label: 'Polls' }] : []), ...(admin ? [{ href: '/newsletter', label: 'Newsletter' }] : [])] },
+    { title: 'PF Labs', items: [{ href: '/app', label: 'App users' }, { href: '/leaderboard', label: 'Leaderboard' }] },
     ...(admin ? [{ title: 'Team', items: [{ href: '/people', label: 'People' }, { href: '/access', label: 'Access' }] }] : []),
   ];
 }

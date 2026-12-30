@@ -1,15 +1,16 @@
 ---
 import Staff from '../../layouts/Staff.astro';
 import WeekBars from '../../components/staff/WeekBars.astro';
+import WriterOverview from '../../components/staff/WriterOverview.astro';
 import StoryTable from '../../components/staff/StoryTable.astro';
 import type { StudioItem } from '../../lib/editorial';
-import { canSeeLabs } from '../../lib/staff/site';
-import { UPDATE_DB, change, growth, n, overview, storyReads } from '../../lib/staff/data';
+import { canManageLabs } from '../../lib/staff/site';
+import { UPDATE_DB, change, growth, n, overview, storyReads, writer } from '../../lib/staff/data';
 
-const labs = canSeeLabs(Astro.locals.access!.roles);
-const [stories, o, g] = await Promise.all([
+const labs = canManageLabs(Astro.locals.access!.roles);
+const [stories, o, g, mine] = await Promise.all([
   Astro.locals.supabase!.rpc('studio_read', { p_article: null, p_offset: 0 }),
-  overview(), labs ? growth() : null,
+  overview(), growth(), labs ? null : writer(Astro.locals.user!.id),
 ]);
 const items = ((stories.data ?? []) as StudioItem[]).slice(0, 6);
 const reads = o ? await storyReads(items.map(i => i.id)) : null;
@@ -24,12 +25,14 @@ const todo = o ? [
 ---
 <Staff title="Overview" active="/" note={today}>
   <Fragment slot="acts"><a class="btn" href="https://phonefuturist.com">View the site</a><a class="btn go" href="/stories/new">New story</a></Fragment>
+  {mine && <WriterOverview data={mine} />}
+  {mine && <h2>The whole site</h2>}
   {!o && <p class="notice bad">Reader numbers are off. {UPDATE_DB}</p>}
-  <section class="panel tiles" aria-label="The last 7 days" style={`--n:${labs ? 4 : 3}`}>
+  <section class="panel tiles" aria-label="The last 7 days" style={"--n:4"}>
     <div><span class="soft small">Stories, 7 days</span><b>{n(o?.stories7)}</b><span class="soft small">{o ? change(o.stories7, o.storiesBefore) : ' '}</span></div>
     <div><span class="soft small">Readers, 7 days</span><b>{n(o?.readers7)}</b><span class="soft small">{o ? change(o.readers7, o.readersBefore) : ' '}</span></div>
     <div><span class="soft small">Story reads, 7 days</span><b>{n(o?.reads7)}</b><span class="soft small">Once per reader, per day</span></div>
-    {labs && <div><span class="soft small">Phones using PF Labs</span><b>{n(g?.active7)}</b><span class="soft small">{week ? `${n(week.new)} new this week` : ' '}</span></div>}
+    <div><span class="soft small">Phones using PF Labs</span><b>{n(g?.active7)}</b><span class="soft small">{week ? `${n(week.new)} new this week` : ' '}</span></div>
   </section>
   {labs && <div class="split">
     <section class="sec"><h2>Needs you</h2>
@@ -42,13 +45,18 @@ const todo = o ? [
       <div class="panel pad">{g ? <WeekBars weeks={g.weekly.slice(-6)} /> : <p class="soft">PF Labs numbers couldn’t load.</p>}</div>
     </section>
   </div>}
+  {!labs && g && <div class="split">
+    <section class="sec"><header><h2>Most common phones in PF Labs</h2><a href="/leaderboard">Leaderboard</a></header>
+      <div class="panel rows">{g.topModels.slice(0, 5).map(m => <div><span>{m.label}</span><b class="mono">{n(m.installs)}</b></div>)}</div></section>
+    <section class="sec"><header><h2>Phones using PF Labs, by week</h2><a href="/app">More</a></header><div class="panel pad"><WeekBars weeks={g.weekly.slice(-6)} /></div></section>
+  </div>}
   {!!o?.top.length && <section class="sec"><h2>Most read, 7 days</h2>
     <div class="panel"><table>
       <thead><tr><th scope="col">Story</th><th scope="col" class="num">Reads</th><th scope="col" class="num">Read to the end</th></tr></thead>
       <tbody>{o.top.map(t => <tr><th scope="row"><a href={'https://phonefuturist.com' + t.path}>{t.title}</a></th><td class="num" data-l="Reads">{n(t.reads)}</td><td class="num" data-l="Finished">{t.finished}%</td></tr>)}</tbody>
     </table></div>
   </section>}
-  <section class="sec"><header><h2>Latest stories</h2><a href="/stories">All stories</a></header>
+  {!mine && <section class="sec"><header><h2>Latest stories</h2><a href="/stories">All stories</a></header>
     {stories.error ? <p class="notice bad">Stories couldn’t load. Reload to try again.</p> : <StoryTable items={items} reads={reads} />}
-  </section>
+  </section>}
 </Staff>

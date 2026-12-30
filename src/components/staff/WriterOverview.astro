@@ -1,0 +1,29 @@
+---
+import WeekBars from './WeekBars.astro';
+import { change, day, n, pct, sectionName, storyStatus, type Writer } from '../../lib/staff/data';
+interface Props { data: Writer }
+const { data: w } = Astro.props;
+const live = w.stories.filter(s => s.public_revision && !s.withdrawn);
+const drafts = w.stories.filter(s => !s.public_revision || s.withdrawn);
+---
+<section class="panel tiles" aria-label="Your numbers" style="--n:4">
+  <div><span class="soft small">Your reads, 7 days</span><b>{n(w.reads7)}</b><span class="soft small">{change(w.reads7, w.readsBefore)}</span></div>
+  <div><span class="soft small">Your readers, 7 days</span><b>{n(w.readers7)}</b><span class="soft small">Different people</span></div>
+  <div><span class="soft small">Read to the end</span><b>{pct(w.finished30)}</b><span class="soft small">30 days</span></div>
+  <div><span class="soft small">Published stories</span><b>{n(w.published)}</b><span class="soft small">{n(w.readsAll)} reads in total</span></div>
+</section>
+<div class="split">
+  <section class="sec"><h2>Your drafts</h2><div class="panel rows">
+    {drafts.map(s => { const st = storyStatus(s); return <div><span>{s.title || 'Untitled'}<br /><span class:list={['small', st.warn ? 'warn' : 'soft']}>{st.text}</span><span class="soft small">, changed {day(s.updated_at)}</span></span><a href={'/stories/' + s.id} aria-label={'Open ' + (s.title || 'Untitled')}>Open</a></div>; })}
+    {!drafts.length && <div><span class="soft">No drafts. Everything you’ve started is published.</span></div>}
+  </div></section>
+  <section class="sec"><h2>Your reads, last 14 days</h2><div class="panel pad"><WeekBars weeks={w.days} /></div></section>
+</div>
+<section class="sec"><h2>Your published stories</h2><div class="panel"><table>
+  <thead><tr><th scope="col">Story</th><th scope="col">Section</th><th scope="col">Changed</th><th scope="col" class="num">7 days</th><th scope="col" class="num">All reads</th><th scope="col" class="num">Read to the end</th></tr></thead>
+  <tbody>
+    {live.map(s => <tr><th scope="row"><a href={'/stories/' + s.id}>{s.title || 'Untitled'}</a></th><td class="soft">{sectionName(s.section)}</td><td class="soft">{day(s.updated_at)}</td>
+      <td class="num" data-l="7 days">{n(s.reads7)}</td><td class="num" data-l="All">{n(s.reads)}</td><td class="num" data-l="Finished">{pct(s.finished)}</td></tr>)}
+    {!live.length && <tr><td colspan="6" class="soft">Nothing published yet.</td></tr>}
+  </tbody>
+</table></div></section>
