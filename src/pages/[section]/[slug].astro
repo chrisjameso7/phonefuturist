@@ -202,8 +202,6 @@ const prefetch = publicPrefetch(Astro.request);
   .story-related-grid article{min-width:0}
   .story-related-grid :global(.story-picture){margin:0 0 14px}
   .story-related-grid :global(.story-picture a){display:block;overflow:hidden;border-radius:18px;background:var(--pf-raised)}
-  .story-related-grid :global(.story-picture img){transition:transform 240ms var(--pf-ease-out)}
-  .story-related-grid article:hover :global(.story-picture img){transform:scale(1.015)}
   .story-related-grid :global(figcaption){display:none}
   .story-related-section{font:500 12px/1.4 var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--pf-brand)}
   .story-related-grid h3{margin:8px 0 8px;font-size:1.15rem!important;line-height:1.25!important}
@@ -232,5 +230,5 @@ const prefetch = publicPrefetch(Astro.request);
     .story-related-grid article:nth-child(3){display:block}
     .story :global(.article-engagement),.story-note{border-radius:18px}
   }
-  @media(prefers-reduced-motion:reduce){.reading-progress{display:none}.story-related-grid :global(.story-picture img){transition:none}.story-related-grid article:hover :global(.story-picture img){transform:none}}
+  @media(prefers-reduced-motion:reduce){.reading-progress{display:none}}
 </style>
