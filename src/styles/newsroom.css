@@ -38,10 +38,9 @@ body .confidence-rumor::before{content:"◌"}
 /* ---------- Publication header, glass surfaces and controls ---------- */
 :root{
  --nr-edge:max(16px, min(3vw,24px), env(safe-area-inset-left), env(safe-area-inset-right));
- --nr-row:clamp(56px,6vw,76px);
+ --nr-row:max(56px,calc(var(--nr-track-height) + 12px));
  --nr-top:env(safe-area-inset-top,0px);
  --nr-head:calc(var(--nr-row) + var(--nr-top));
- --nr-track-pad:6px;
  --nr-frost:none;
  --nr-shadow:none;
  --nr-track-height:max(44px,1.25rem);
@@ -56,8 +55,7 @@ body .confidence-rumor::before{content:"◌"}
  --nr-glass-base:#fff;
  --nr-glass-raised:#f4f4f4;
  --nr-hairline:#d3dae4;
- --nr-active:#0757d9;
- --nr-track-pad:3px;
+ --nr-active:#075BCF;
  /* A silver wash over white, with a fine highlight just inside each edge. */
  --nr-frost:linear-gradient(117deg, #fff6, transparent 22%, #fff8 48%, transparent 68%, #fff6),
    linear-gradient(158deg, #dce2ed80, #f2f5f94d 52%, #dfe6ef8a);
@@ -89,7 +87,7 @@ body .nr-glass{
 
 /* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
- --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 2 * var(--nr-track-pad) + 2px);
+ --pf-header-h:calc(var(--nr-head) + var(--nr-row) + 12px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
 }
 html body:not(.product-mode){padding:0!important}
@@ -128,10 +126,10 @@ body .nr-mbar .nr-mlogo .brand-word{
 .nr-utility .nr-glass{padding-inline:18px;box-shadow:0 2px 6px rgb(0 0 0 / 6%)}
 .nr-sections{
  position:sticky;top:var(--nr-head);z-index:119;
- display:flex;align-items:center;margin-top:12px;padding:var(--nr-track-pad) 6px;overflow:hidden;
+ display:flex;align-items:center;margin-top:12px;height:var(--nr-row);overflow:hidden;
 }
 .nr-section-track{
- display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;
+ display:flex;flex:1;min-width:0;gap:0;overflow-x:auto;scrollbar-width:none;
  scroll-snap-type:x mandatory;overscroll-behavior-x:contain;white-space:nowrap;
 }
 .nr-section-track::-webkit-scrollbar{display:none}
@@ -139,8 +137,15 @@ body .nr-mbar .nr-mlogo .brand-word{
  flex:1 0 auto;padding:0 clamp(4px,6vw - 17px,12px);scroll-snap-align:start;
 }
 .nr-utility a:hover,.nr-section-track a:hover{background:var(--pf-raised)}
-.nr-utility a[aria-current],.nr-section-track a[aria-current]{
+.nr-utility a[aria-current]{
  background:var(--nr-active);color:#fff;font-weight:500;
+}
+.nr-section-track{isolation:isolate}
+.nr-section-track a{position:relative}
+.nr-section-track a[aria-current]{color:white;background:transparent}
+.nr-section-track a[aria-current]::before{
+ content:"";position:absolute;inset:0;z-index:-1;background:var(--nr-active);
+ transform-origin:left center;pointer-events:none;
 }
 .nr-sections .nr-section-arrow[hidden]{display:none!important}
 .nr-sections .nr-section-arrow:not([hidden]){
@@ -159,7 +164,7 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 @media(max-width:760px){
  .nr-utility{display:none}
  .nr-mbar{justify-content:space-between}
- .nr-sections{width:calc(100% - 2 * var(--nr-edge) + 6px)}
+ .nr-mbar,.nr-sections{--nr-wrap:calc(100% - 2 * var(--nr-edge) + 6px)}
 }
 
 /* The same links remain accessible in the menu when text is magnified. */
@@ -169,12 +174,13 @@ html:has(.nr-mmenu[open]){overflow:hidden}
  .nr-mbar > .menu-toggle {margin-left:auto}
 }
 
-/* Match the masthead and navigation to the feed. */
-:root[data-theme="light"] .nr-mbar {
- --nr-menu-inset:6px;
- padding-inline:clamp(10px, 2.5vw, 20px) var(--nr-menu-inset);
- background:var(--pf-surface);
+/* Keep the border inside both matching frames, including in dark mode. */
+body .nr-mbar,body .nr-sections.nr-glass{
+ border:0;padding-block:6px;background:var(--nr-glass-base);
+ box-shadow:inset 0 0 0 1px var(--nr-hairline);
 }
+body .nr-sections.nr-glass{padding-inline:6px}
+body .nr-mbar{--nr-menu-inset:6px;padding-inline:clamp(10px,2.5vw,20px) var(--nr-menu-inset)}
 :root[data-theme="light"] :is(.nr-mbar, .nr-sections.nr-glass, .nr-mbar .nr-glass:not([aria-current])) {
  background-image:var(--nr-frost);
  box-shadow:var(--nr-shadow);
@@ -186,24 +192,29 @@ html:has(.nr-mmenu[open]){overflow:hidden}
 }
 /* Fit the full category list on tablets at normal text size. The native
    scroll track still accommodates larger text and additional categories. */
+:root[data-theme="light"] .nr-section-track a {font-weight:600}
+@media(min-width:601px){
 :root[data-theme="light"] .nr-section-track a {
- font-weight:600;
  font-size:clamp(.75rem,1.56vw,.875rem);
  padding-inline:clamp(5px,3.5vw - 22px,12px);
 }
-:root[data-theme="light"] .nr-section-track a[aria-current] {font-weight:700}
-@media(max-width:760px){
- :root[data-theme="light"] .nr-mbar {--nr-wrap:calc(100% - 2 * var(--nr-edge) + 6px)}
- :root[data-theme="light"] .nr-section-track a {font-size:clamp(.75rem,3.15vw,.875rem);padding-inline:clamp(4px,5.5vw - 16px,12px)}
 }
-@media(max-width:380px){
- :root[data-theme="light"] .nr-section-track {gap:0}
- :root[data-theme="light"] .nr-section-track a {padding-inline:3px;letter-spacing:.05em}
+/* Give the first five sections a full page before the overflow arrow.
+   Larger text can still expand a tab and scroll naturally. */
+@media(max-width:600px){
+ body .nr-sections .nr-section-track a {
+  font-size:clamp(.75rem,3.15vw,.875rem);padding-inline:1px;
+  letter-spacing:clamp(.025em, .9vw - 2.7px, .065em);
+  min-width:max-content;flex-basis:25%;
+ }
+ .nr-sections .nr-section-track a:nth-child(1){flex-basis:15%}
+ .nr-sections .nr-section-track a:nth-child(2){flex-basis:17%}
+ .nr-sections .nr-section-track a:nth-child(3){flex-basis:18%}
+ .nr-sections .nr-section-track a:nth-child(n+6){padding-inline:10px;flex-basis:auto}
 }
-/* Fit four complete tabs before the scroll arrow on the narrowest phones. */
-@media(max-width:343px){
- :root[data-theme="light"] .nr-section-track a {min-width:23%}
- :root[data-theme="light"] .nr-section-track a:nth-child(4) {min-width:31%}
+@media(max-width:349px){
+ :root body .nr-sections .nr-section-track a:nth-child(-n+3){flex-basis:22%}
+ :root body .nr-sections .nr-section-track a:nth-child(4){flex-basis:34%}
 }
 
 /* ---------- Shared bits ---------- */
