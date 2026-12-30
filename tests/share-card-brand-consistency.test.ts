@@ -6,9 +6,15 @@ const simulator = readFileSync(new URL('../src/components/interactive-leaks/Inte
 const logo = readFileSync(new URL('../public/assets/phonefuturist-mark.svg', import.meta.url), 'utf8');
 
 describe('share card branding', () => {
-  it('uses the exact same SVG asset as the site navigation', () => {
+  it('uses the monochrome mark in the masthead', () => {
+    const headerLogo = readFileSync(new URL('../public/assets/phonefuturist-mark-mono.svg', import.meta.url), 'utf8');
+    expect(page).toContain('src="/assets/phonefuturist-mark-mono.svg"');
+    expect(headerLogo).toContain('<svg');
+    expect(headerLogo).toContain('stroke="#000"');
+  });
+
+  it('uses the same full-color SVG for simulator preview and share card export', () => {
     const asset = '/assets/phonefuturist-mark.svg';
-    expect(page).toContain(`src="${asset}"`);
     expect(simulator).toContain(`brandLogo.src = '${asset}'`);
     expect(simulator).toContain(`src="${asset}"`);
     expect(logo).toContain('<svg');
