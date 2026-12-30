@@ -41,11 +41,8 @@ html body:not(.product-mode) #main .newsroom-index .article-grid .article-card{d
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card::before{display:none!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:hover{transform:none!important;border-color:transparent!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture{margin:0 0 16px!important}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture a{display:block;overflow:hidden;background:var(--pf-raised);transform:translateZ(0)}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture img{display:block;width:100%!important;height:auto!important;aspect-ratio:16/10;object-fit:cover;border-radius:0!important;transition:transform 240ms var(--pf-ease-out)}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:hover .story-picture img{transform:scale(1.015)}
 html body:not(.product-mode) #main .newsroom-index .article-grid .article-card figcaption{padding:8px 0 0!important;font-size:11px!important;color:var(--pf-muted)!important}
-html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:not(.lead-card):not(:has(.story-picture img))::after{content:"";order:-1;display:block;aspect-ratio:16/10;margin-bottom:16px;background:url(/assets/phonefuturist-mark.svg) center/72px auto no-repeat,radial-gradient(120% 90% at 20% 0%,color-mix(in srgb,var(--pf-brand) 16%,transparent),transparent 60%),var(--pf-raised)}
+html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:not(.lead-card):not(:has(.story-picture img))::after{content:"";order:-1;display:block;aspect-ratio:16/9;margin-bottom:16px;background:url(/assets/phonefuturist-mark.svg) center/72px auto no-repeat,radial-gradient(120% 90% at 20% 0%,color-mix(in srgb,var(--pf-brand) 16%,transparent),transparent 60%),var(--pf-raised)}
 html body:not(.product-mode) #main .newsroom-index .article-grid .card-content{display:flex!important;flex-direction:column;align-items:flex-start;flex:1;gap:0;width:100%!important;min-height:0!important;padding:0!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .card-content .confidence-tag{order:1;margin:0 0 10px!important}
 html body:not(.product-mode) #main .newsroom-index .article-grid .card-section{order:0;margin:0 0 8px;font:500 12px/1.4 var(--font-ui)!important;letter-spacing:.07em!important;text-transform:uppercase;color:var(--pf-brand)!important}
@@ -75,5 +72,4 @@ html body:not(.product-mode) #main .newsroom-index .newsroom-pagination a:hover{
  html body:not(.product-mode) #main .newsroom-index .article-grid .article-card.lead-card h3{font-size:1.9rem!important}
  html body:not(.product-mode) #main .newsroom-index .article-grid .article-card.lead-card .card-content>p{font-size:1.05rem!important}
 }
-@media(prefers-reduced-motion:reduce){html body:not(.product-mode) #main .newsroom-index .article-grid .article-card .story-picture img{transition:none}html body:not(.product-mode) #main .newsroom-index .article-grid .article-card:hover .story-picture img{transform:none}}
 </style>
