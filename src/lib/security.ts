@@ -1,4 +1,4 @@
-export const PUBLIC_ORIGINS = ['https://phonefuturist.com','https://www.phonefuturist.com','https://phonefuturist-dev.phonefuturist.workers.dev'] as const;
+export const PUBLIC_ORIGINS = ['https://phonefuturist.com','https://www.phonefuturist.com','https://phonefuturist-dev.phonefuturist.workers.dev','https://staff.phonefuturist.com'] as const;
 export function allowedOrigins(expected:string,additional:readonly string[]=[]){
  const origins=new Set<string>(PUBLIC_ORIGINS);
  for(const value of [expected,...additional]){try{const u=new URL(value);if(u.origin===value&&(u.protocol==='https:'||u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))origins.add(value);}catch{/* Ignore malformed configuration. */}}
@@ -20,9 +20,6 @@ export const HANDLE_PATTERN=/^[a-z0-9_]{3,20}$/;
 export const HANDLE_HELP='Use 3–20 characters: only lowercase letters, numbers, and underscores are permitted.';
 export function validPassword(password: string): boolean {
   return password.length >= 8 && password.length <= 128;
-}
-export function safeNext(value: string | null): string {
-  return value === '/account/password' ? value : '/account';
 }
 export async function boundedForm(request: Request): Promise<URLSearchParams> {
   if (!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) throw new Error('Unsupported form');

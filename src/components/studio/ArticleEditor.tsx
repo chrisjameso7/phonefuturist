@@ -153,7 +153,7 @@ export default function ArticleEditor({
         setDirty(false);
 
         window.location.assign(
-          '/studio/articles/' + result.data.id,
+          '/stories/' + result.data.id,
         );
 
         return;
@@ -210,12 +210,12 @@ export default function ArticleEditor({
 
           <h1>
             {article
-              ? 'Edit article'
-              : 'Write an article'}
+              ? 'Edit story'
+              : 'New story'}
           </h1>
         </div>
 
-        <a href="/studio">All articles</a>
+        <a href="/stories">All stories</a>
       </div>
 
       {message && (
@@ -301,7 +301,7 @@ export default function ArticleEditor({
                     change('byline',value==='manual'?manualByline:(authors.find(author=>author.user_id===value)?.display_name || authors.find(author=>author.user_id===value)?.handle || ''));
                   }}>
                     {authors.map(author=><option key={author.user_id} value={author.user_id}>{author.display_name || author.handle}{author.user_id===userId?' (you)':''}</option>)}
-                    <option value="manual">Other — enter a byline</option>
+                    <option value="manual">Type a byline</option>
                   </select>
                 </label>
                 {bylineMode==='manual' && <label>Public byline<input maxLength={160} value={draft.byline} onChange={event=>{setManualByline(event.target.value);change('byline',event.target.value);}} /></label>}

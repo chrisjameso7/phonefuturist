@@ -1,6 +1,6 @@
 import fonts from '../../styles/editorial-fonts.css?raw';
 import type { APIRoute } from 'astro';
-import { safeNext } from '../../lib/security';
+import { safeReturn } from '../../lib/staff/site';
 import { APP_AUTH_SCHEME } from '../../lib/app-auth';
 export const GET: APIRoute = async ({ url, locals, redirect }) => {
   const code = url.searchParams.get('code');
@@ -12,10 +12,10 @@ export const GET: APIRoute = async ({ url, locals, redirect }) => {
     const target = ok ? `${APP_AUTH_SCHEME}?code=${encodeURIComponent(code!)}` : APP_AUTH_SCHEME;
     return new Response(appPage(target, ok), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   }
-  if (!code || code.length > 4096) return redirect('/login?error=callback', 303);
-  if (!locals.supabase) return redirect('/login?error=callback', 303);
+  if (!locals.supabase) return redirect('/login', 303);
+  if (!code || code.length > 4096) return redirect('/sign-in?error=callback', 303);
   const { error } = await locals.supabase.auth.exchangeCodeForSession(code);
-  return redirect(error ? '/login?error=callback' : safeNext(url.searchParams.get('next')), 303);
+  return redirect(error ? '/sign-in?error=callback' : safeReturn(url.searchParams.get('next')), 303);
 };
 
 function appPage(target: string, ok: boolean) {

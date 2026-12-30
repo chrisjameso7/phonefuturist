@@ -1,31 +1,51 @@
 ---
 import Page from '../../layouts/Page.astro';
-import { boundedForm } from '../../lib/security';
-let message = '';
-if (Astro.request.method === 'POST') {
-  try {
-    const form = await boundedForm(Astro.request);
-    if ((form.get('confirm') ?? '').trim() !== 'DELETE') message = 'Type DELETE to confirm.';
-    else {
-      const { data, error } = await Astro.locals.supabase!.rpc('delete_my_account');
-      if (!error && data === 'deleted') {
-        await Astro.locals.supabase!.auth.signOut();
-        return Astro.redirect('/?account=deleted', 303);
-      }
-      message = data === 'staff' || data === 'has_content'
-        ? 'This account has PhoneFuturist staff access or published work. Email contact@phonefuturist.com to close it.'
-        : 'The account could not be deleted. Try again later.';
-    }
-  } catch { message = 'Unable to process this request.'; }
-}
 ---
-<Page title="Delete account" privatePage>
-  <h1>Delete your account.</h1>
-  <p>This permanently deletes your PhoneFuturist account on the website and in the PF Labs app, with your profile and the benchmark results linked to it. It can't be undone. If you pay for Pro, cancel the subscription first.</p>
-  {message && <p class="notice error" role="alert">{message}</p>}
-  <form class="panel stack" method="post">
-    <label>Type DELETE to confirm<input name="confirm" autocomplete="off" required maxlength="10"/></label>
+<Page title="Delete your PF Labs account" privatePage>
+<section class="del">
+  <h1>Delete your PF Labs account.</h1>
+  <p>In the app, go to Account, then Delete account. If you no longer have the app, use the form below.</p>
+  <p>This removes your account, your profile and the results linked to it. It can’t be undone. If you pay for Pro, cancel the subscription in Google Play first.</p>
+  <form class="panel stack" data-delete method="post">
+    <label>Email<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" /></label>
+    <label>Type DELETE to confirm<input name="confirm" autocomplete="off" required maxlength="10" /></label>
     <button class="danger">Delete my account</button>
+    <p class="notice" data-status role="status" hidden></p>
   </form>
-  <a href="/account">Back to account</a>
+  <p>Signed up with Google? Delete it in the app, or email <a href="mailto:contact@phonefuturist.com">contact@phonefuturist.com</a> from that address.</p>
+</section>
 </Page>
+<style>
+.del{max-width:640px;margin:0 auto;padding:32px 20px 64px}
+.del .danger{color:#fff}
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-delete]')!;
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const show = (text: string, error = true) => { status.textContent = text; status.hidden = false; status.classList.toggle('error', error); };
+  const post = async (action: string, body: unknown, token?: string) => {
+    const res = await fetch('/api/app/auth/' + action, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error ?? 'That didn’t work. Try again.');
+    return out;
+  };
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(form), button = form.querySelector('button')!;
+    if (String(data.get('confirm')).trim() !== 'DELETE') return show('Type DELETE to confirm.');
+    button.disabled = true;
+    try {
+      const { session } = await post('signin', { email: data.get('email'), password: data.get('password') });
+      await post('delete', {}, session.accessToken);
+      form.reset();
+      show('Your account is deleted.', false);
+    } catch (error) {
+      button.disabled = false;
+      show(error instanceof Error ? error.message : 'That didn’t work. Try again.');
+    }
+  });
+</script>

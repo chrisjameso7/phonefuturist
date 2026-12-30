@@ -1,0 +1,19 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import TeamEditor from '../../components/studio/TeamEditor';
+import type { TeamMember } from '../../lib/team';
+import '../../styles/team.css';
+import { isAdmin } from '../../lib/staff/site';
+if (!isAdmin(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+const client = Astro.locals.supabase!;
+const [team, creators] = await Promise.all([
+  client.from('team_members').select('*').order('sort_order').order('name'),
+  client.from('creator_profiles').select('user_id,handle,display_name').order('display_name').limit(1000),
+]);
+const failed = !!team.error || !!creators.error;
+if (failed) Astro.response.status = 503;
+---
+<Staff title="People" active="/people" note="The team shown on the About page.">
+  {failed ? <p class="notice bad" role="alert">The team couldn’t load. Reload to try again.</p>
+    : <TeamEditor initial={(team.data ?? []) as TeamMember[]} creators={creators.data ?? []} client:load />}
+</Staff>

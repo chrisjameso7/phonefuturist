@@ -3,8 +3,6 @@ import { HANDOFF_KEY, HANDOFF_PARAM, readHandoff, type SimulatorHandoff } from '
 import FormSection from '../labs/FormSection';
 import ResultPanel from '../labs/ResultPanel';
 import type { SimpleBatteryResult } from '../../lib/valuation/simple-battery';
-import PublishBuild from '../community/PublishBuild';
-import {communitySimulation,type CommunitySimulation,type SharedSimulationConfiguration} from '../../lib/community/simulation';
 import DownloadSectionReceipt from './DownloadSectionReceipt';
 import ThermalPerformanceCharts from './ThermalPerformanceCharts';
 import './simulation-results-layout.css';
@@ -17,7 +15,7 @@ import { SIMPLE_USAGE_SCENARIOS } from '../../lib/simulation/simple-usage-scenar
 import { CAMERA_SENSOR_FORMATS, CAMERA_APERTURES, cameraApertureRangeValid } from '../../lib/simulation/camera-option-catalog';
 import { suggestLiveDeviceComparisons, suggestLiveCompetingDevices } from '../../lib/simulation/modules/live-device-comparison-suggestions';
 import { shortChipName, shortDeviceName } from '../../lib/simulation/modules/device-comparison-suggestions';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import BetaFeedbackPanel from './BetaFeedbackPanel';
 import SimpleModePanel, { type SimplePresetRequest } from './SimpleModePanel';
@@ -1196,7 +1194,6 @@ function DeterministicShareCard({
 
 export default function InteractiveLeaksSimulator() {
  useInstrumentReady('InteractiveLeaksSimulator');
-  const [communityRun,setCommunityRun]=useState<CommunitySimulation|null>(null);
   const [simulationPending, setSimulationPending] = useState(false);
   const [simulationError, setSimulationError] = useState('');
   const [simulationResult, setSimulationResult] = useState<ReturnType<typeof simulateDevice> | null>(null);
@@ -1233,20 +1230,16 @@ export default function InteractiveLeaksSimulator() {
     >({ status: 'idle' });
 
   const result = simulationResult;
-  const publishRun = useMemo(() => communityRun && workspaceMode === 'simple' && simpleBattery ? {...communityRun, endurance:simpleBattery} : communityRun, [communityRun, workspaceMode, simpleBattery]);
-
   useEffect(() => () => {
     jobNumber.current++;
     simpleBatteryAbort.current?.abort();
     activeWorker.current?.terminate();
   }, []);
 
-  function calculateInWorker(input: SimulationInput, shared?:SharedSimulationConfiguration) {
-    const configuration:SharedSimulationConfiguration=shared??{mode:'advanced',socName:form.socName,socVendor:form.socVendor,coolingClass:form.coolingClass,wiredWatts:form.wiredChargeW,wirelessWatts:form.wirelessChargeW,parameters:Object.fromEntries(Object.entries(form).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))};
+  function calculateInWorker(input: SimulationInput) {
     simpleBatteryAbort.current?.abort();
     setSimpleBattery(null);
     setSimpleBatteryPending(false);
-    setCommunityRun(null);
     const job = ++jobNumber.current;
     activeWorker.current?.terminate();
     activeWorker.current = null;
@@ -1258,7 +1251,6 @@ export default function InteractiveLeaksSimulator() {
     const finish = (nextResult: ReturnType<typeof simulateDevice>) => {
       if (job !== jobNumber.current) return;
       setSimulationInput(input);
-      setCommunityRun(communitySimulation(input,nextResult,configuration));
       setSimulationResult(nextResult);
       setHasSimulated(true);
       setSimulationPending(false);
@@ -1598,7 +1590,7 @@ export default function InteractiveLeaksSimulator() {
         : [],
     );
 
-    calculateInWorker(expansion.simulationInput,{mode:'simple',socName:input.socName??'',socVendor:input.socVendor??'',coolingClass:expansion.advanced.coolingClass,wiredWatts:String(input.wiredChargingWatts??''),wirelessWatts:String(input.wirelessChargingWatts??''),parameters:{softwareTuning:input.softwareTuning??'standard',batteryVoltageV:String(input.batteryVoltageV??3.85),usagePreset:usage,brightnessNits:String(input.brightnessNits??''),socPowerScenario:powerScenario}});
+    calculateInWorker(expansion.simulationInput);
     const batteryJob = jobNumber.current;
     const controller = new AbortController();
     simpleBatteryAbort.current = controller;
@@ -5768,7 +5760,6 @@ export default function InteractiveLeaksSimulator() {
             </div>
           ) : (
             <>
-              {communityRun&&!(workspaceMode === 'simple' && simpleBatteryPending)&&<PublishBuild run={publishRun!}/>}
               <div className="il-result-identity">
                 <span>
                   {simulationInput?.formFactor

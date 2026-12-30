@@ -1,0 +1,27 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import WeekBars from '../../components/staff/WeekBars.astro';
+import { canSeeLabs } from '../../lib/staff/site';
+import { growth, n } from '../../lib/staff/data';
+if (!canSeeLabs(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+const m = await growth();
+if (!m) Astro.response.status = 503;
+const back = m?.active30 ? Math.round(m.returning30 / m.active30 * 100) : 0;
+---
+<Staff title="App users" active="/app" note="Counted from results the app posts. Phones that only look around aren’t included.">
+  {!m ? <p class="notice bad">PF Labs numbers couldn’t load. Reload to try again.</p> : <>
+    <section class="panel tiles" style="--n:3">
+      <div><span class="soft small">Phones, 7 days</span><b>{n(m.active7)}</b><span class="soft small">{n(m.active30)} in 30 days</span></div>
+      <div><span class="soft small">Phones ever</span><b>{n(m.installs)}</b><span class="soft small">That posted at least once</span></div>
+      <div><span class="soft small">Came back</span><b>{back}%</b><span class="soft small">{n(m.returning30)} of {n(m.active30)}, 30 days</span></div>
+      <div><span class="soft small">Passed Google’s check</span><b>{m.verifiedShare30 == null ? '–' : m.verifiedShare30 + '%'}</b><span class="soft small">Of results, 30 days</span></div>
+      <div><span class="soft small">Models with enough data</span><b>{n(m.models5)}</b><span class="soft small">5 or more phones, of {n(m.models)}</span></div>
+      <div><span class="soft small">Passports shared</span><b>{n(m.passports30)}</b><span class="soft small">30 days</span></div>
+    </section>
+    <section class="sec"><h2>Phones by week</h2><div class="panel pad"><WeekBars weeks={m.weekly} /></div></section>
+    <section class="sec"><h2>Most common phones</h2><div class="panel"><table>
+      <thead><tr><th scope="col">Phone</th><th scope="col" class="num">People</th><th scope="col" class="num">Checked by Google</th></tr></thead>
+      <tbody>{m.topModels.map(t => <tr><th scope="row">{t.label}</th><td class="num" data-l="People">{n(t.installs)}</td><td class="num" data-l="Checked">{n(t.verified)}</td></tr>)}</tbody>
+    </table></div></section>
+  </>}
+</Staff>

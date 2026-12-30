@@ -1,0 +1,45 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import { studioError } from '../../lib/editorial';
+import { boundedForm } from '../../lib/security';
+import { isAdmin } from '../../lib/staff/site';
+import { day } from '../../lib/staff/data';
+if (!isAdmin(Astro.locals.access!.roles)) return Astro.redirect('/', 303);
+const client = Astro.locals.supabase!;
+let message = '';
+if (Astro.request.method === 'POST') {
+  let form: URLSearchParams | null = null;
+  try { form = await boundedForm(Astro.request); } catch { message = 'That request couldn’t be read.'; Astro.response.status = 400; }
+  if (form) {
+    const { error } = await client.rpc('studio_access', { p_email: form.get('email') ?? '', p_role: form.get('role') ?? '', p_revoke: form.get('action') === 'revoke' });
+    if (!error) return Astro.redirect('/access?updated=1', 303);
+    const e = studioError(error); message = e.message; Astro.response.status = e.status;
+  }
+}
+const { data, error } = await client.rpc('studio_access');
+if (error && !message) { Astro.response.status = 503; message = 'Access couldn’t load. Reload to try again.'; }
+type Member = { user_id: string; email: string; role: string; verified: boolean };
+type Event = { email: string; action: string; role: string; recorded_at: string };
+const members = (data?.members ?? []) as Member[], activity = ((data?.activity ?? []) as Event[]).slice(0, 12);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+---
+<Staff title="Access" active="/access" note="Who can sign in here, and what they can do.">
+  {message && <p class="notice bad" role="alert">{message}</p>}
+  {Astro.url.searchParams.has('updated') && !message && <p class="notice" role="status">Access updated.</p>}
+  <div class="split">
+    <section class="sec"><h2>On the team</h2><div class="panel rows">
+      {members.map(m => <div><span>{m.email}<br /><span class="soft small">{cap(m.role)}{!m.verified && <span class="warn"> · Email not confirmed</span>}</span></span>
+        {m.role !== 'admin' && <form method="post"><input type="hidden" name="email" value={m.email} /><input type="hidden" name="role" value={m.role} /><button class="text" name="action" value="revoke" aria-label={`Remove ${m.role} access for ${m.email}`}>Remove</button></form>}</div>)}
+      {!members.length && <div><span class="soft">No one listed.</span></div>}
+    </div></section>
+    <section class="sec"><h2>Add someone</h2>
+      <form method="post" class="panel pad stack">
+        <label>Their account email<input name="email" type="email" required maxlength="320" autocomplete="off" /></label>
+        <label>Role<select name="role"><option value="writer">Writer: their own stories</option><option value="editor">Editor: every story and PF Labs</option><option value="publisher">Publisher: every story and PF Labs</option></select></label>
+        <p class="soft small">They need an account first. They can make one in the PF Labs app.</p>
+        <button class="go" name="action" value="grant">Add to the team</button>
+      </form>
+    </section>
+  </div>
+  {!!activity.length && <section class="sec"><h2>Recent changes</h2><div class="panel rows">{activity.map(e => <div><span>{e.email}</span><span class="soft small">{cap(e.role)} {e.action === 'studio_role_granted' ? 'added' : 'removed'}, {day(e.recorded_at)}</span></div>)}</div></section>}
+</Staff>

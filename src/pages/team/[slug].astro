@@ -17,15 +17,10 @@ if (client && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
 }
 let articles: { id: string; title: string; canonical_path: string; published_at: string; summary: string }[] = [];
 let articlesUnavailable = false;
-let creatorHandle: string | null = null;
 if (client && member) {
   const { data, error } = await client.rpc('team_articles', { p_slug: slug, p_offset: offset });
   articles = data ?? [];
   articlesUnavailable = !!error;
-  if (member.user_id) {
-    const { data: creator } = await client.from('creator_profiles').select('handle').eq('user_id', member.user_id).maybeSingle();
-    creatorHandle = creator?.handle ?? null;
-  }
 }
 if (!member) Astro.response.status = unavailable ? 503 : 404;
 ---
@@ -37,7 +32,6 @@ if (!member) Astro.response.status = unavailable ? 503 : 404;
       <p>{member.title}</p>
       {member.image_url && <img src={member.image_url} alt={member.name} />}
       {member.bio && <p>{member.bio}</p>}
-      {creatorHandle && <a href={'/creator/' + creatorHandle}>Community profile ↗</a>}
       <SocialLinks links={member.social_links} label={member.name+' social and professional links'} />
       {member.responsibilities && <section><h2>Responsibilities</h2><p>{member.responsibilities}</p></section>}
       {member.interests && <section><h2>Professional interests</h2><p>{member.interests}</p></section>}

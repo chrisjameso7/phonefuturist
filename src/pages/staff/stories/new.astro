@@ -1,0 +1,7 @@
+---
+import Staff from '../../../layouts/Staff.astro';
+import ArticleEditor from '../../../components/studio/ArticleEditor';
+import { studioAuthors } from '../../../lib/studio-authors';
+const authorOptions = await studioAuthors(Astro.locals.supabase!, Astro.locals.user!.id);
+---
+<Staff title="New story" active="/stories" heading={false}><ArticleEditor client:load article={null} roles={Astro.locals.access!.roles} userId={Astro.locals.user!.id} {...authorOptions} /></Staff>

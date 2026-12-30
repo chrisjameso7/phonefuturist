@@ -22,7 +22,7 @@ export default function CreatorProfileEditor({ profile }: { profile: Profile | n
     }catch(e){setError(e instanceof Error?e.message:'Could not save profile. Please retry.');setBusy(false);}
   }
   if(!editing)return <div className="creator-profile-view">
-    {profile?<><h3>{profile.display_name}</h3><p className="muted">@{profile.handle}</p><p>{profile.bio||'Add a short bio to introduce yourself.'}</p></>:<p>Create your public identity to share your builds.</p>}
+    {profile?<><h3>{profile.display_name}</h3><p className="muted">@{profile.handle}</p><p>{profile.bio||'Add a short bio to introduce yourself.'}</p></>:<p>You don’t have one yet. Without it, stories use the byline you type.</p>}
     <button type="button" className="button" onClick={()=>{setDraft(profile??empty);setError('');setEditing(true);}}>{profile?'Edit Profile':'Create profile'}</button>
   </div>;
   return <div className="creator-profile-edit">

@@ -1,0 +1,17 @@
+---
+import Staff from '../../../layouts/Staff.astro';
+import ArticleEditor from '../../../components/studio/ArticleEditor';
+import { validUuid, type StudioArticle } from '../../../lib/editorial';
+import { studioAuthors } from '../../../lib/studio-authors';
+const id = Astro.params.id;
+if (!validUuid(id)) return Astro.redirect('/stories', 303);
+const [authorOptions, { data, error }] = await Promise.all([
+  studioAuthors(Astro.locals.supabase!, Astro.locals.user!.id),
+  Astro.locals.supabase!.rpc('studio_read', { p_article: id, p_offset: 0 }),
+]);
+if (error || !data) Astro.response.status = error?.code === '42501' ? 403 : 503;
+---
+<Staff title="Edit story" active="/stories" heading={!data}>
+  {data ? <ArticleEditor client:load article={data as StudioArticle} roles={Astro.locals.access!.roles} userId={Astro.locals.user!.id} {...authorOptions} />
+    : <p class="notice bad">{error?.code === '42501' ? 'You can’t open this story. Only its writer and editors can.' : 'This story couldn’t load. Reload to try again.'}</p>}
+</Staff>

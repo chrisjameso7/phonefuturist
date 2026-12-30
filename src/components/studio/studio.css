@@ -934,11 +934,6 @@
 .studio-workspace:has(.studio-columns) {
   width: min(100%, 1480px);
   margin: 0 auto;
-  padding: clamp(22px, 3vw, 42px);
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-md);
-  background:
-    var(--pf-surface);
 }
 
 .studio-workspace:has(.studio-columns) .studio-top {
@@ -947,9 +942,11 @@
 }
 
 .studio-workspace:has(.studio-columns) .studio-top h1 {
-  font-size: clamp(2.5rem, 4vw, 4.5rem);
-  letter-spacing: -.06em;
-  font-weight: 620;
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -.5px;
+  font-weight: 600;
 }
 
 .studio-workspace:has(.studio-columns) .studio-top > a {
@@ -974,10 +971,7 @@
 
 .studio-workspace:has(.studio-columns) .studio-fields > legend {
   color: var(--pf-muted);
-  font-size: .63rem;
-  font-weight: 760;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font-size: 13px;
 }
 
 .studio-workspace:has(.studio-columns) .studio-fields > label > input:first-of-type {
@@ -987,9 +981,9 @@
 .studio-workspace:has(.studio-columns) .studio-fields > label:first-of-type input {
   min-height: 64px;
   padding-inline: 16px;
-  font-size: clamp(1.35rem, 2vw, 1.8rem);
-  font-weight: 650;
-  letter-spacing: -.03em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.02em;
 }
 
 .studio-workspace:has(.studio-columns) .rich-editor {
@@ -1001,7 +995,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: color-mix(in srgb,var(--pf-surface) 94%,transparent);
+  background: var(--pf-surface);
 }
 
 .studio-workspace:has(.studio-columns) .rich-editor .ProseMirror {
@@ -1047,14 +1041,19 @@
   padding: 8px;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-md);
-  background: color-mix(in srgb,var(--pf-bg) 90%,transparent);
+  background: var(--pf-raised);
   box-shadow: none;
 }
 
 @media (max-width: 900px) {
-  .studio-workspace:has(.studio-columns) {
+  .studio-workspace:has(.studio-columns) .studio-save-row {
+    bottom: 0;
+    width: auto;
+    margin-inline: -16px;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
     border-radius: 0;
-    border-inline: 0;
+    background: var(--pf-bg);
   }
 
   .studio-workspace:has(.studio-columns) .studio-columns {

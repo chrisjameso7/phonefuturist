@@ -1,0 +1,19 @@
+---
+import Staff from '../../layouts/Staff.astro';
+import PasswordField from '../../components/PasswordField';
+import { safeReturn } from '../../lib/staff/site';
+const q = Astro.url.searchParams;
+---
+<Staff title="Sign in" bare>
+  <h1>Sign in</h1>
+  {q.has('error') && <p class="notice bad" role="alert">That didn’t work. Check your email and password, then try again.</p>}
+  {q.has('sent') && <p class="notice" role="status">If that address has an account, a reset link is on its way. Open it in this browser.</p>}
+  <form class="stack" action="/auth/login" method="post">
+    <input type="hidden" name="next" value={safeReturn(q.get('next'))} />
+    <label>Email<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>
+    <PasswordField client:load />
+    <button class="go">Sign in</button>
+  </form>
+  <a class="btn" href="/auth/google">Continue with Google</a>
+  <a href="/forgot-password">Forgot your password?</a>
+</Staff>

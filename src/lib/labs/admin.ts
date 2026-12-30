@@ -12,6 +12,6 @@ export function labAdmin() {
     if (typeof v === 'string' && (v.startsWith('sb_secret_') || v.split('.').length === 3)) { key = v; break; }
   }
   const url = getSecret('SUPABASE_URL');
-  if (!key || !url || new URL(url).hostname !== LAB_PROJECT + '.supabase.co') return null;
+  if (!key || !url || ![LAB_PROJECT + '.supabase.co', 'localhost', '127.0.0.1'].includes(new URL(url).hostname)) return null;
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
