@@ -32,7 +32,12 @@ const groups = [
 <button type="button" class="menu-toggle nr-glass" aria-label="Open menu" aria-haspopup="dialog"
   aria-expanded="false" aria-controls="mobile-menu" commandfor="mobile-menu" command="show-modal">
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M2 12h20" /><path d="M2 12h20" />
+    <g class="layers">
+      <path d="M12 2 22 7 12 12 2 7Z" />
+      <path d="M2 12 12 17 22 12" stroke="var(--pf-brand)" />
+      <path d="M2 17 12 22 22 17" />
+    </g>
+    <path class="cross" d="M5 5 19 19M19 5 5 19" />
   </svg>
 </button>
 <dialog id="mobile-menu" class="nr-mmenu" aria-label="Site menu">
@@ -93,18 +98,18 @@ const groups = [
   }
   .menu-toggle:hover { border-color: var(--pf-muted); filter: none; }
   .menu-toggle svg {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.1;
-    stroke-linecap: round;
+    stroke-width: 1.8;
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
   }
-  .menu-toggle path { transform-origin: center; }
-  .menu-toggle path:first-child { transform: translateY(-4.5px); }
-  .menu-toggle path:last-child { transform: translateY(4.5px); }
-  .menu-toggle:has(+ dialog[open]) path:first-child { transform: rotate(45deg); }
-  .menu-toggle:has(+ dialog[open]) path:last-child { transform: rotate(-45deg); }
+  .menu-toggle :is(.layers, .cross) { transform-origin: center; }
+  .menu-toggle .cross { opacity: 0; transform: scale(.6) rotate(-45deg); }
+  .menu-toggle:has(+ dialog[open]) .layers { opacity: 0; transform: scale(.6); }
+  .menu-toggle:has(+ dialog[open]) .cross { opacity: 1; transform: none; }
 
   /* The modal owns the hit target and focus. The single icon underneath it
      can reverse mid-transition, even on Escape or a backdrop click. */
@@ -177,7 +182,7 @@ const groups = [
     .nr-mmenu::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .menu-toggle path { transition: transform var(--nr-release), opacity 110ms ease; }
+    .menu-toggle :is(.layers, .cross) { transition: transform var(--nr-release), opacity 110ms ease; }
     .nr-mmenu, .nr-mmenu::backdrop {
       opacity: 0;
       transition: opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
