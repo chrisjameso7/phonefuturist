@@ -10,7 +10,7 @@ body :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
     button, summary, input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
     [role="button"], [role="switch"], [role="tab"],
     nav a, .get, .btn, .nr-utility a, .button, .button-outline, .lab-cta, .pf-ui__button, .auth-google, .partner-cta,
-    .chip-copy a, .nr-block-head a, .nr-btn, .nr-more, .nr-evidence a,
+    .chip-copy a, .nr-rail li a, .nr-block-head a, .nr-btn, .nr-more, .nr-evidence a,
     .story-section, .story-back, .article-engagement-actions > a,
     .pf-app-link, .il-primary, .il-secondary, .il-back, .interactive-community-link a,
     .community-open, .community-post-actions > a
@@ -23,10 +23,14 @@ body :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
       &:hover { scale: 1.012; }
     }
 
-    &:active {
+    &:active, &[data-latest-pressed] {
       scale: .97;
       --press-motion: scale var(--motion-press) var(--motion-ease);
     }
+  }
+
+  .nr-rail li a {
+    --button-effects: opacity var(--motion-hover) ease, color var(--motion-hover) ease;
   }
 
   :is(.nr-section-track, .nr-utility, .menu-group) a {

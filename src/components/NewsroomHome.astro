@@ -202,3 +202,18 @@ const prefetch = publicPrefetch(Astro.request);
     z-index: 2;
   }
 </style>
+
+<script>
+  // Touch browsers can defer :active until after the finger lifts.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.nr-rail li a')) {
+    const release = () => link.removeAttribute('data-latest-pressed');
+    link.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' && event.isPrimary) {
+        link.setAttribute('data-latest-pressed', '');
+      }
+    });
+    link.addEventListener('pointerup', release);
+    link.addEventListener('pointercancel', release);
+    link.addEventListener('lostpointercapture', release);
+  }
+</script>
