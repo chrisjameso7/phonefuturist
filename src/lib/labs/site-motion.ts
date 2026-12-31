@@ -31,11 +31,18 @@ export function start() {
   liveCounter();
   // The same condition the styles use. A phone loaded sideways starts moving once it is turned upright.
   const able = matchMedia('(prefers-reduced-motion:no-preference) and (scripting:enabled) and (min-height:480px)');
-  if (!able.matches) { able.addEventListener('change', move, { once: true }); return; }
-  move();
+  let session: AbortController | undefined;
+  const update = () => {
+    session?.abort();
+    if (!able.matches) return;
+    session = new AbortController();
+    move(session.signal);
+  };
+  able.addEventListener('change', update);
+  update();
 }
 
-function move() {
+function move(signal: AbortSignal) {
   const root = document.documentElement;
   root.classList.add('motion');
 
@@ -46,13 +53,13 @@ function move() {
   const seen = new IntersectionObserver(entries => {
     for (const e of entries) if (e.isIntersecting) {
       seen.unobserve(e.target); e.target.classList.add('in');
-      for (const n of all('[data-to]', e.target)) countUp(n, Number(n.dataset.to));
+      for (const n of all('[data-to]', e.target)) countUp(n, Number(n.dataset.to), signal);
     }
   }, { rootMargin: '0px 0px -12% 0px' });
   all('[data-rise]').forEach(e => seen.observe(e));
 
   const light = document.querySelector<HTMLElement>('[data-light]');
-  const words = light ? split(light) : [];
+  const words = light ? (light.children.length ? all('b', light) : split(light)) : [];
 
   type Scene = { el: HTMLElement; now: number; draw: (p: number) => void };
   const scenes: Scene[] = [];
@@ -88,34 +95,64 @@ function move() {
     });
   });
 
+  // Read geometry on resize only. One scroll offset drives all pinned scenes.
+  const bounds = (el: HTMLElement) => {
+    const box = el.getBoundingClientRect();
+    return { start: box.top + scrollY, height: box.height };
+  };
+  let h = 0, boxes: ReturnType<typeof bounds>[] = [], textBox: ReturnType<typeof bounds> | undefined;
+  let visibleWords = -1;
+
   // Each frame eases towards where the page is, so a mouse wheel moves as smoothly as a finger.
-  let running = false, last = 0, slow = 0, counted = 0;
+  let pending = 0, last = 0, slow = 0, counted = 0;
   const frame = (t: number) => {
     const gap = t - last; last = t;
     // A phone that can't keep up gets the lighter version for the rest of the visit.
     if (gap < 200 && counted < 90) { counted++; if (gap > 30) slow++; if (counted === 90 && slow > 30) root.classList.add('lite'); }
     let moving = false;
-    const h = innerHeight;
-    for (const s of scenes) {
-      const r = s.el.getBoundingClientRect();
-      if (r.bottom < -h || r.top > h * 2) continue;
-      const goal = clamp(-r.top / Math.max(1, r.height - h));
+    const y = scrollY;
+    for (const [i, s] of scenes.entries()) {
+      const { start, height } = boxes[i];
+      const top = start - y;
+      if (top + height < -h || top > h * 2) continue;
+      const goal = clamp(-top / Math.max(1, height - h));
       const next = s.now < 0 || Math.abs(goal - s.now) < 0.0006 ? goal : s.now + (goal - s.now) * 0.2;
       if (next !== s.now) { s.now = next; s.draw(next); }
       if (next !== goal) moving = true;
     }
-    if (light && words.length) {
-      const r = light.getBoundingClientRect();
-      const on = Math.round(clamp((h * 0.82 - r.top) / (r.height + h * 0.3)) * words.length);
-      words.forEach((w, i) => w.classList.toggle('on', i < on));
+    if (textBox && words.length) {
+      const on = Math.round(clamp((h * .82 - textBox.start + y) / (textBox.height + h * .3)) * words.length);
+      if (on !== visibleWords) {
+        words.forEach((w, i) => w.classList.toggle('on', i < on));
+        visibleWords = on;
+      }
     }
-    running = moving;
-    if (moving) requestAnimationFrame(frame);
+    pending = moving ? requestAnimationFrame(frame) : 0;
   };
-  const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
-  addEventListener('scroll', kick, { passive: true });
-  addEventListener('resize', kick);
-  kick();
+  const kick = () => {
+    if (pending) return;
+    last = performance.now();
+    pending = requestAnimationFrame(frame);
+  };
+  const measure = () => {
+    h = innerHeight;
+    boxes = scenes.map(s => bounds(s.el));
+    textBox = light ? bounds(light) : undefined;
+    kick();
+  };
+  const layout = new ResizeObserver(measure);
+  layout.observe(document.body);
+  scenes.forEach(s => layout.observe(s.el));
+  addEventListener('scroll', kick, { passive: true, signal });
+  addEventListener('resize', measure, { signal });
+  addEventListener('pageshow', measure, { signal });
+  signal.addEventListener('abort', () => {
+    cancelAnimationFrame(pending);
+    seen.disconnect();
+    layout.disconnect();
+    root.classList.remove('motion');
+  }, { once: true });
+  measure();
 }
 
 function split(el: HTMLElement) {
@@ -128,10 +165,10 @@ function split(el: HTMLElement) {
   });
 }
 
-function countUp(el: HTMLElement, to: number) {
+function countUp(el: HTMLElement, to: number, signal: AbortSignal) {
   const began = performance.now();
   const step = (t: number) => {
-    const k = clamp((t - began) / 1100);
+    const k = signal.aborted ? 1 : clamp((t - began) / 1100);
     el.textContent = String(Math.round(ease(k) * to));
     if (k < 1) requestAnimationFrame(step);
   };
