@@ -87,6 +87,7 @@ body .nr-glass{
 
 /* The sticky masthead and category bar stay in flow. */
 html:has(.nr-masthead){
+ scrollbar-gutter:stable;
  --pf-header-h:calc(var(--nr-head) + var(--nr-track-height) + 1px);
  scroll-padding-top:calc(var(--pf-header-h) + var(--nr-gap));
 }
@@ -187,6 +188,10 @@ body .nr-mbar .menu-toggle.nr-glass{background:transparent;border:0;box-shadow:n
  position:relative;display:grid;place-items:center;
  flex:0 0 44px;height:44px;padding:0;border:0;
  color:var(--pf-primary);background:transparent;cursor:pointer;
+}
+/* Reserve the finder slot before the deferred module enables it. */
+@media (scripting: enabled) {
+  .nr-mbar .nr-find[hidden] { display: block !important; visibility: hidden; flex: 0 0 44px; padding: 0; border: 0; }
 }
 .nr-find::after{content:"";position:absolute;right:0;height:16px;border-right:1px solid var(--pf-border)}
 .nr-find:is(:hover,[aria-expanded="true"]){color:var(--pf-brand)}
@@ -411,3 +416,24 @@ html body :is([class*="filter"],[class*="tabs"],[class*="segment"]) :is(a,button
 
 /* Filled link buttons keep readable text wherever a page colours its links. */
 body #main a.button:not(.button-outline):not(.secondary){color:var(--on-accent)!important}
+
+/* Keep moving layers inexpensive on touch hardware. */
+@media (any-pointer: coarse), (hover: none) {
+  .nr-masthead .nr-glass, .nr-mmenu .nr-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .nr-mmenu .nr-glass { background: var(--nr-glass-surface,var(--nr-glass-base)); }
+}
+:root[data-motion-lite] .nr-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--nr-glass-surface,var(--nr-glass-base));
+}
+@media (prefers-reduced-motion: no-preference) {
+  #nr-finder:not([hidden]) { animation: finder-in var(--motion-hover) var(--nr-spring); }
+  @keyframes finder-in { from { opacity: 0; transform: translateY(-5px); } }
+  :root[data-theme-switch] :is(body, .nr-masthead, .story, .nr-home article, .publication-footer) {
+    transition: background-color var(--motion-out) ease, color var(--motion-out) ease;
+  }
+}

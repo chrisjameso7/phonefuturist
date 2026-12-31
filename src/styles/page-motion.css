@@ -1,24 +1,77 @@
-/* Cross-document View Transitions keep each route's CSP, forms, islands and native
-   scroll restoration intact. Name the stationary chrome without runtime inline styles. */
+/* CSP-hashed and available before the external stylesheets. */
+:root {
+  --motion-press: 115ms;
+  --motion-hover: 200ms;
+  --motion-menu: 255ms;
+  --motion-close: 180ms;
+  --motion-out: 160ms;
+  --motion-in: 210ms;
+  --motion-step: 24ms;
+  --motion-ease: cubic-bezier(.2,.76,.26,1);
+  --nr-spring: cubic-bezier(.22,1.15,.36,1);
+  --nr-release: var(--motion-hover) var(--nr-spring);
+  background-color: var(--bg, #fff);
+}
+:root[data-theme="dark"] { color-scheme: dark; background-color: #0e0f11; }
+:root[data-theme="light"] { color-scheme: light; background-color: #fff; }
+:root[data-motion-lite] {
+  --motion-menu: 185ms;
+  --motion-step: 0ms;
+  --motion-in: 165ms;
+  --nr-spring: var(--motion-ease);
+}
+
+/* Cross-document navigation preserves each page's CSP, islands, aria-current
+   and scroll restoration. Only the viewport-sized root snapshot moves. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-
-  .nr-masthead { view-transition-name: masthead; }
+  .nr-masthead, body > header.top { view-transition-name: masthead; }
   .nr-sections { view-transition-name: categories; }
-  .publication-footer { view-transition-name: publication-footer; }
+  .nr-mmenu[open] { view-transition-name: drawer; }
+  .publication-footer, body > footer.foot { view-transition-name: publication-footer; }
+  .shell > .side { view-transition-name: staff-nav; }
 
-  /* Use the destination's chrome immediately, including the new active tab. */
+  ::view-transition { background: var(--pf-bg, var(--bg, #fff)); pointer-events: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
     animation: none;
     mix-blend-mode: normal;
   }
   ::view-transition-old(*) { opacity: 0; }
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation: page-in 210ms cubic-bezier(.25, .8, .3, 1) both;
-    mix-blend-mode: plus-lighter;
-  }
-  ::view-transition-old(root) { opacity: 1; animation-name: page-out; }
-}
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: plus-lighter; }
+  ::view-transition-old(root) { animation: page-out var(--motion-out) ease-out both; }
+  ::view-transition-new(root) { animation: page-in var(--motion-in) var(--motion-ease) both; }
 
-@keyframes page-out { to { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+  /* Unit mass, stiffness 420, damping 30, sampled at 10% intervals. */
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root:not([data-motion-lite]) {
+      --nr-release: var(--motion-hover) linear(0, .155, .44, .698, .878, .979, 1.023, 1.034, 1.029, 1.019, 1);
+    }
+  }
+  :root[data-boot] :is(.nr-lead h1, .story-header, main > h1, .newsroom-head) {
+    animation: headline-in var(--motion-hover) var(--motion-ease) backwards;
+  }
+  :root:not([data-motion-lite]) :is(.article-grid, .nr-next, .nr-list2) > article:nth-of-type(-n+3) {
+    animation: story-in var(--motion-in) var(--motion-ease) backwards;
+    &:nth-of-type(2) { animation-delay: var(--motion-step); }
+    &:nth-of-type(3) { animation-delay: calc(2 * var(--motion-step)); }
+  }
+}
+@keyframes page-out {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(-5px) scale(.995); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  82% { transform: translateY(-.25px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes story-in { from { opacity: .88; transform: translateY(3px); } }
+@keyframes headline-in { from { opacity: .78; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root, :root *, :root *::before, :root *::after, :root *::backdrop {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

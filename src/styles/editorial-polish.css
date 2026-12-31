@@ -48,7 +48,7 @@ body :is(.lab-fields,.il-grid,.studio-pair) {gap:16px;}
 .instrument-result-content {max-height:calc(100dvh - 176px);overflow:auto;overscroll-behavior:contain;}
 .instrument-result-content>.lab-panel {border:0!important;border-radius:0!important;}
 .instrument-result .il-results {padding:16px!important;border:0!important;}
-.instrument-chevron {display:inline-block;transition:transform 220ms ease-out;}
+.instrument-chevron {display:inline-block;transition:transform var(--nr-release);}
 :is(.instrument-result,.instrument-form-section)[open]>summary .instrument-chevron {transform:rotate(180deg);}
 .instrument-form-section {border-block-start:1px solid var(--pf-border);margin:0;padding:0;}
 .instrument-form-section>summary {display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:56px;padding:16px 0;cursor:pointer;list-style:none;font-weight:600;color:var(--pf-primary);}
@@ -73,11 +73,11 @@ label:has(input[type=range]:focus-visible)>.instrument-range-value,label:has(inp
 .instrument-unit {display:inline-flex;align-items:center;position:relative;min-width:0;}
 .instrument-unit>input {width:100%;padding-right:48px!important;}
 .instrument-unit>span {position:absolute;right:12px;color:var(--pf-muted);font:12px var(--font-data);pointer-events:none;}
-.instrument-toast {position:fixed;right:24px;bottom:24px;max-width:min(400px,calc(100vw - 32px));padding:16px 24px;border:1px solid var(--pf-border-hover);border-radius:8px;background:var(--pf-raised);color:var(--pf-primary);font-size:.875rem;z-index:300;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity 220ms ease-out,transform 220ms ease-out;}
+.instrument-toast {position:fixed;right:24px;bottom:24px;max-width:min(400px,calc(100vw - 32px));padding:16px 24px;border:1px solid var(--pf-border-hover);border-radius:8px;background:var(--pf-raised);color:var(--pf-primary);font-size:.875rem;z-index:300;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--motion-out) ease-out,transform var(--nr-release);}
 .instrument-toast[data-visible] {opacity:1;transform:none;}
 .instrument-number-change {animation:instrument-number 200ms ease-out;}
 .instrument-tabs {position:relative;isolation:isolate;}
-.instrument-tab-indicator {position:absolute;pointer-events:none;z-index:-1;inset:0 auto auto 0;border-bottom:2px solid var(--pf-brand);background:var(--pf-raised);border-radius:8px;transition:transform 220ms ease-out;}
+.instrument-tab-indicator {position:absolute;pointer-events:none;z-index:-1;inset:0 auto auto 0;border-bottom:2px solid var(--pf-brand);background:var(--pf-raised);border-radius:8px;transition:transform var(--nr-release);}
 .instrument-loading::after {content:'';display:inline-block;width:12px;height:12px;margin-inline-start:8px;border:1px solid currentColor;border-top-color:transparent;border-radius:50%;animation:instrument-spin .8s linear infinite;}
 body :is(.il-fields,.lab-fields) input[type=number] {font-variant-numeric:tabular-nums;}
 @keyframes instrument-spin {to{transform:rotate(1turn)}}

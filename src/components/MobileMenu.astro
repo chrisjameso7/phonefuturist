@@ -1,4 +1,5 @@
 ---
+import { publicPrefetch } from '../lib/page-cache';
 import ThemeSwitcher from './ThemeSwitcher.astro';
 
 interface Props {
@@ -6,6 +7,7 @@ interface Props {
   sectionLinks: string[][];
 }
 const { active, sectionLinks } = Astro.props;
+const prefetch = publicPrefetch(Astro.request);
 const current = (key: string) => active === key ? 'page' : undefined;
 const sections = [
   { label: 'Home', href: '/', key: 'home' },
@@ -47,14 +49,14 @@ const groups = [
       <div class="menu-group" role="group" aria-labelledby="menu-main">
         <p id="menu-main">Main</p>
         <div class="menu-main">
-          {sections.map(({ label, href, key }) => <a href={href} aria-current={current(key)}>{label}</a>)}
+          {sections.map(({ label, href, key }) => <a href={href} data-astro-prefetch={prefetch} aria-current={current(key)}>{label}</a>)}
         </div>
       </div>
       {groups.map(group => (
         <div class="menu-group" role="group" aria-labelledby={'menu-' + group.id}>
           <p id={'menu-' + group.id}>{group.label}</p>
           {group.links.map(({ label, href, key }) => (
-            <a href={href} aria-current={current(key)}>{label}</a>
+            <a href={href} data-astro-prefetch={key === 'interactive' && prefetch} aria-current={current(key)}>{label}</a>
           ))}
         </div>
       ))}
@@ -62,27 +64,6 @@ const groups = [
     <ThemeSwitcher placement="menu" />
   </div>
 </dialog>
-
-<script>
-  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
-  const opener = document.querySelector<HTMLButtonElement>('[command="show-modal"][commandfor="mobile-menu"]');
-  if (menu && opener) {
-    const syncExpanded = () => opener.setAttribute('aria-expanded', String(menu.open));
-    menu.addEventListener('toggle', syncExpanded);
-    // Keep native dialog focus management and Escape on browsers without commandfor.
-    if (!('commandForElement' in HTMLButtonElement.prototype)) {
-      opener.addEventListener('click', () => {
-        menu.showModal();
-        syncExpanded();
-      });
-      menu.addEventListener('close', syncExpanded);
-      menu.querySelector('[command="close"]')?.addEventListener('click', () => menu.close());
-    }
-    menu.addEventListener('click', ({ target }) => {
-      if (target === menu || (target instanceof Element && target.closest('a'))) menu.close();
-    });
-  }
-</script>
 
 <style>
   .menu-toggle {
@@ -107,7 +88,7 @@ const groups = [
     stroke-linejoin: miter;
   }
   .menu-toggle :is(.layers, .cross) { transform-origin: center; }
-  .menu-toggle .cross { opacity: 0; transform: scale(.6) rotate(-45deg); }
+  .menu-toggle .cross { opacity: 0; transform: scale(.8) rotate(-45deg); }
   .menu-toggle:has(+ dialog[open]) .layers { opacity: 0; transform: scale(.6); }
   .menu-toggle:has(+ dialog[open]) .cross { opacity: 1; transform: none; }
 
@@ -178,25 +159,46 @@ const groups = [
     outline: 2px solid currentColor !important;
     outline-offset: -3px !important;
   }
-  @media (prefers-reduced-transparency: no-preference) {
-    .nr-mmenu::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  @media (prefers-reduced-transparency: no-preference) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+    :global(html:not([data-motion-lite])) .nr-mmenu::backdrop {
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .menu-toggle :is(.layers, .cross) { transition: transform var(--nr-release), opacity 110ms ease; }
+    /* Fold the outer layers of the sharp silicon glyph into the cross. */
+    .menu-toggle :is(.layers, .cross), .layers path {
+      transform-origin: center;
+      transition: transform var(--motion-menu) var(--nr-spring), opacity var(--motion-press) ease;
+    }
+    .menu-toggle:has(+ dialog[open]) .layers path:first-child { transform: translateY(4px) rotate(18deg); }
+    .menu-toggle:has(+ dialog[open]) .layers path:last-child { transform: translateY(-4px) rotate(-18deg); }
+    .menu-toggle:has(+ dialog[open]) .cross { transition-delay: var(--motion-step); }
     .nr-mmenu, .nr-mmenu::backdrop {
       opacity: 0;
-      transition: opacity 160ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+      transition: opacity var(--motion-close) ease, display var(--motion-close) allow-discrete,
+        overlay var(--motion-close) allow-discrete;
     }
+    .nr-mmenu:not([open]), .nr-mmenu:not([open])::backdrop { pointer-events: none; }
     .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 1; }
     .nr-mmenu-panel {
       transform-origin: top right;
-      transition: transform 180ms ease-out;
+      transition: transform var(--motion-close) ease-out;
     }
-    .nr-mmenu[open] .nr-mmenu-panel { transition: transform 250ms var(--nr-spring); }
-    .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateY(-8px) scale(.985); }
+    .nr-mmenu[open] .nr-mmenu-panel { transition: transform var(--motion-menu) var(--nr-spring); }
+    .nr-mmenu:not([open]) .nr-mmenu-panel { transform: translateX(14px) scale(.985); }
+    .nr-mmenu[open] .menu-group a {
+      animation: menu-link var(--motion-hover) var(--nr-spring) var(--link-delay, 0ms) backwards;
+    }
+    .menu-main a:nth-child(n+3) { --link-delay: var(--motion-step); }
+    .menu-main a:nth-child(n+5) { --link-delay: calc(2 * var(--motion-step)); }
+    .menu-group:nth-child(2) a { --link-delay: calc(3 * var(--motion-step)); }
+    .menu-group:nth-child(3) a { --link-delay: calc(4 * var(--motion-step)); }
+    :global(html[data-motion-lite]) .nr-mmenu[open] .menu-group a { animation: none; }
+    @keyframes menu-link { from { opacity: .35; translate: 6px 0; } }
     @starting-style {
       .nr-mmenu[open], .nr-mmenu[open]::backdrop { opacity: 0; }
-      .nr-mmenu[open] .nr-mmenu-panel { transform: translateY(-8px) scale(.985); }
+      .nr-mmenu[open] .nr-mmenu-panel { transform: translateX(18px) scale(.985); }
     }
   }
 </style>

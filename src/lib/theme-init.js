@@ -22,6 +22,11 @@
   window.dispatchEvent(new Event('pf:theme-change'));
  }
  apply();
+ // Limit the boot entrance to direct loads and reloads.
+ const navigation=window.performance?.getEntriesByType('navigation')[0];
+ if(navigation?.type==='reload'||(navigation?.type==='navigate'&&!document.referrer))root.dataset.boot='';
+ window.addEventListener('pagereveal',event=>{if(event.viewTransition)delete root.dataset.boot;});
+ document.addEventListener('astro:after-swap',apply);
  document.addEventListener('DOMContentLoaded',apply,{once:true});
  // A history restore can bring back an older document and its old radio values.
  window.addEventListener('pageshow',event=>{

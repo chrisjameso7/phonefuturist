@@ -232,13 +232,32 @@ const prefetch = publicPrefetch(Astro.request);
 <script>
   import { enhanceNavigation } from '../lib/navigation-client';
 
-  enhanceNavigation();
   import { enhanceInstruments } from '../lib/instrument-client';
-  enhanceInstruments();
-  // Story images come from many hosts; a blocked or missing one falls back to a labelled tile.
-  const markFailed=(img:HTMLImageElement)=>{const box=img.closest('.nr-pic,.story-picture');box?.classList.add('nr-img-failed');img.remove();};
-  document.querySelectorAll<HTMLImageElement>('img[data-nr-img],.story-picture img').forEach(img=>{
-    if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))markFailed(img);
-    else img.addEventListener('error',()=>markFailed(img),{once:true});
+  import { enhanceMotion } from '../lib/motion-client';
+
+  let mounted: AbortController | undefined;
+  function init() {
+    if (mounted) return;
+    mounted = new AbortController();
+    const { signal } = mounted;
+    enhanceMotion(signal);
+    enhanceNavigation(signal);
+    enhanceInstruments(signal);
+    document.querySelectorAll<HTMLImageElement>('img[data-nr-img],.story-picture img').forEach(img => {
+      const failed = () => {
+        img.closest('.nr-pic,.story-picture')?.classList.add('nr-img-failed');
+        img.remove();
+      };
+      if (img.complete && !img.naturalWidth && img.getAttribute('src')) failed();
+      else img.addEventListener('error', failed, { once: true, signal });
+    });
+  }
+  // Native history restores the live DOM and its handlers. Only a real
+  // Astro DOM replacement needs to tear down and rebind enhancements.
+  document.addEventListener('astro:before-swap', () => {
+    mounted?.abort();
+    mounted = undefined;
   });
+  document.addEventListener('astro:page-load', init);
+  init();
 </script>

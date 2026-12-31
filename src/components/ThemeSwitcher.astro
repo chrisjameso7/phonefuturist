@@ -74,7 +74,7 @@ const name = Astro.props.placement + '-theme';
   @media (prefers-reduced-motion: no-preference) {
     .theme-options::before { transition: transform var(--nr-release); }
     .theme-options:active { --thumb-scale: .97; }
-    span { transition: transform var(--nr-release), background-color 140ms ease; }
-    input:active + span { transform: scale(.97); transition-duration: 80ms; }
+    span { transition: transform var(--nr-release), background-color var(--motion-hover) ease; }
+    input:active + span { transform: scale(.97); transition-duration: var(--motion-press); }
   }
 </style>
