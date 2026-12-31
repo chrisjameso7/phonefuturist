@@ -1,3 +1,5 @@
+import { matchingStories, type SearchPage } from './article-search';
+
 /** One native scroll track for the shared category bar. */
 export function enhanceNavigation(signal: AbortSignal) {
   const track = document.querySelector<HTMLElement>('.nr-section-track');
@@ -5,7 +7,7 @@ export function enhanceNavigation(signal: AbortSignal) {
   const next = document.querySelector<HTMLButtonElement>('.nr-section-next');
   if (!track || !prev || !next) return;
 
-  enhanceSectionFinder(signal);
+  enhanceFinder(signal);
   enhanceMenu(signal);
 
   // Read dimensions on resize, including when an arrow appears.
@@ -99,19 +101,104 @@ export function enhanceNavigation(signal: AbortSignal) {
   }, { signal }));
 }
 
-function enhanceSectionFinder(signal: AbortSignal) {
+function enhanceFinder(signal: AbortSignal) {
   const toggle = document.querySelector<HTMLButtonElement>('.nr-find');
   const panel = document.querySelector<HTMLElement>('#nr-finder');
   const input = panel?.querySelector('input');
-  const empty = panel?.querySelector('[role="status"]');
-  if (!toggle || !panel || !input || !(empty instanceof HTMLElement)) return;
+  const status = panel?.querySelector<HTMLElement>('[role="status"]');
+  const results = panel?.querySelector<HTMLElement>('.nr-matches');
+  const more = panel?.querySelector<HTMLButtonElement>('.nr-more-stories');
+  if (!toggle || !panel || !input || !status || !results || !more) return;
 
-  const links = Array.from(panel.querySelectorAll('a'));
-  const filter = () => {
-    const query = input.value.trim().toLowerCase();
-    for (const link of links) link.hidden = !link.text.toLowerCase().includes(query);
-    empty.hidden = links.some(link => !link.hidden);
+  const sections = Array.from(panel.querySelectorAll<HTMLAnchorElement>('.nr-results a'));
+  const stories = new Map<string, SearchPage['stories'][number]>();
+  const batch = 6;
+  let next: number | null = 0, limit = batch, revision = 0, timer = 0;
+  let pending: Promise<void> | undefined;
+  let request: AbortController | undefined;
+  let submitted = false;
+
+  // A single in-flight public page can serve successive keystrokes. Only
+  // the latest query may update the panel or follow a submitted result.
+  const load = (offset: number) => {
+    if (pending) return pending;
+    const controller = request = new AbortController();
+    pending = fetch('/api/article-index.json?offset=' + offset, {
+      signal: controller.signal, credentials: 'omit',
+    }).then(async response => {
+      if (!response.ok) throw new Error('Article index unavailable');
+      const page: SearchPage = await response.json();
+      if (controller.signal.aborted) return;
+      for (const story of page.stories) stories.set(story.path, story);
+      next = page.next;
+    }).finally(() => {
+      if (request === controller) pending = undefined;
+    });
+    return pending;
   };
+
+  const follow = () => {
+    const section = sections.find(link => !link.hidden);
+    const target = section ?? results.querySelector('a');
+    if (target) target.click();
+    else submitted = true;
+  };
+
+  const search = async (query: string, id: number) => {
+    let matches = matchingStories(stories.values(), query);
+    let failed = false;
+    // Bound work for a rare term. Offer explicit continuation when there
+    // are older pages, even if the first three have no matches.
+    for (let i = 0; i < 3 && next !== null && matches.length < limit; i++) {
+      try {
+        await load(next);
+      } catch {
+        failed = true;
+      }
+      if (id !== revision) return;
+      if (failed) break;
+      matches = matchingStories(stories.values(), query);
+      if (submitted && matches.length) break;
+    }
+    const visible = matches.slice(0, limit);
+    results.replaceChildren(...visible.map(story => {
+      const link = document.createElement('a');
+      link.href = story.path;
+      link.textContent = story.title;
+      return link;
+    }));
+    more.hidden = !failed && matches.length <= limit && next === null;
+    more.textContent = failed ? 'Retry search' : matches.length > limit ? 'Show more articles' : 'Search older articles';
+    status.textContent = failed ? 'Couldn’t load all articles.'
+      : visible.length ? (visible.length === 1 ? '1 article' : visible.length + ' articles')
+      : next !== null ? 'No matches in recent articles.'
+      : sections.some(link => !link.hidden) ? 'No matching articles.' : 'No matching articles or sections.';
+    if (submitted && visible.length && document.activeElement === input) follow();
+    submitted = false;
+  };
+
+  const filter = (expand = false) => {
+    const id = ++revision;
+    clearTimeout(timer);
+    submitted = false;
+    const query = input.value.trim().toLowerCase();
+    for (const link of sections) link.hidden = !link.text.toLowerCase().includes(query);
+    if (!expand) {
+      limit = batch;
+      results.replaceChildren();
+      panel.scrollTop = 0;
+    } else limit += batch;
+    more.hidden = true;
+    status.textContent = '';
+    if (!query) return;
+    if (query.length < 2 || !/[\p{L}\p{N}]/u.test(query)) {
+      status.textContent = 'Enter at least two letters or numbers to search articles.';
+      return;
+    }
+    status.textContent = 'Searching articles…';
+    timer = window.setTimeout(() => void search(query, id), expand ? 0 : 150);
+  };
+
   const open = (show: boolean) => {
     panel.hidden = !show;
     toggle.setAttribute('aria-expanded', String(show));
@@ -119,6 +206,11 @@ function enhanceSectionFinder(signal: AbortSignal) {
       input.value = '';
       filter();
       input.focus({ preventScroll: true });
+    } else {
+      revision++;
+      clearTimeout(timer);
+      request?.abort();
+      pending = undefined;
     }
   };
 
@@ -127,11 +219,12 @@ function enhanceSectionFinder(signal: AbortSignal) {
   signal.addEventListener('abort', close, { once: true });
   toggle.hidden = false;
   toggle.addEventListener('click', () => open(!!panel.hidden), { signal });
-  input.addEventListener('input', filter, { signal });
+  more.addEventListener('click', () => filter(true), { signal });
+  input.addEventListener('input', () => filter(), { signal });
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      links.find(link => !link.hidden)?.click();
+      follow();
     }
   }, { signal });
   document.addEventListener('keydown', event => {
