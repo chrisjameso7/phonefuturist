@@ -1,26 +1,34 @@
 /** One native scroll track for the shared category bar. */
-export function enhanceNavigation() {
+export function enhanceNavigation(signal: AbortSignal) {
   const track = document.querySelector<HTMLElement>('.nr-section-track');
   const prev = document.querySelector<HTMLButtonElement>('.nr-section-prev');
   const next = document.querySelector<HTMLButtonElement>('.nr-section-next');
   if (!track || !prev || !next) return;
 
-  enhanceSectionFinder();
+  enhanceSectionFinder(signal);
+  enhanceMenu(signal);
 
+  // Read dimensions on resize, including when an arrow appears.
+  let overflow = false, end = 0;
   const update = () => {
-    // Measure the available row with both arrow slots returned to it.
-    // Batch layout reads before toggling arrow visibility.
-    const { clientWidth, scrollWidth, scrollLeft } = track;
-    const available = clientWidth + prev.offsetWidth + next.offsetWidth;
-    const overflow = scrollWidth > available + 1;
-    prev.hidden = !overflow || scrollLeft <= 1;
+    const x = track.scrollLeft;
+    const hideBack = !overflow || x <= 1;
+    const atEnd = x >= end - 1;
+    if (prev.hidden !== hideBack) prev.hidden = hideBack;
+    if (next.disabled !== atEnd) next.disabled = atEnd;
+  };
+  const measure = () => {
+    const { clientWidth, scrollWidth } = track;
+    end = scrollWidth - clientWidth;
+    overflow = end > prev.offsetWidth + next.offsetWidth + 1;
     next.hidden = !overflow;
-    next.disabled = scrollWidth - clientWidth - scrollLeft <= 1;
+    update();
   };
 
   const current = track.querySelector<HTMLElement>('[aria-current]');
   const revealCurrent = () => {
-    update();
+    if (signal.aborted) return;
+    measure();
     if (!current || next.hidden) return;
     const row = track.getBoundingClientRect();
     const tab = current.getBoundingClientRect();
@@ -35,13 +43,15 @@ export function enhanceNavigation() {
     // in one tap instead of snapping one tab short when the arrow appears.
     if (track.scrollLeft <= track.clientWidth + prev.offsetWidth) track.scrollTo({ left: 0 });
     else track.scrollBy({ left: -track.clientWidth * .8 });
-  });
-  next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * .8 }));
-  track.addEventListener('scroll', update, { passive: true });
+  }, { signal });
+  next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * .8 }), { signal });
+  track.addEventListener('scroll', update, { passive: true, signal });
   // Arrow visibility changes the track width. Only recenter on a real bar resize.
   const observer = new ResizeObserver(revealCurrent);
   observer.observe(track.parentElement!);
-  new ResizeObserver(update).observe(track);
+  const size = new ResizeObserver(measure);
+  size.observe(track);
+  signal.addEventListener('abort', () => { size.disconnect(); observer.disconnect(); }, { once: true });
   document.fonts.ready.then(revealCurrent);
 
   // Keep real links and native page loads. Carry only the previous tab index
@@ -62,12 +72,17 @@ export function enhanceNavigation() {
         const row = track.getBoundingClientRect();
         if (start.right > row.left && start.left < row.right && end.width) {
           const offset = (start.left + start.right - end.left - end.right) / 2;
-          const inset = parseFloat(getComputedStyle(current, '::before').left) || 0;
+          const style = getComputedStyle(current, '::before');
+          const inset = parseFloat(style.left) || 0;
           const scale = (start.width - 2 * inset) / (end.width - 2 * inset);
           current.animate([
             { transform: `translateX(${offset}px) scaleX(${scale})` },
             { transform: 'none' },
-          ], { duration: 310, easing: 'cubic-bezier(.2,.88,.22,1)', pseudoElement: '::before' });
+          ], {
+            duration: parseFloat(style.getPropertyValue('--motion-menu')),
+            easing: style.getPropertyValue('--nr-spring'),
+            pseudoElement: '::before',
+          });
         }
       }
     }
@@ -81,10 +96,10 @@ export function enhanceNavigation() {
     try {
       sessionStorage.setItem(key, `${from}:${to}:${Date.now()}`);
     } catch { /* Navigation works with storage disabled. */ }
-  }));
+  }, { signal }));
 }
 
-function enhanceSectionFinder() {
+function enhanceSectionFinder(signal: AbortSignal) {
   const toggle = document.querySelector<HTMLButtonElement>('.nr-find');
   const panel = document.querySelector<HTMLElement>('#nr-finder');
   const input = panel?.querySelector('input');
@@ -107,29 +122,73 @@ function enhanceSectionFinder() {
     }
   };
 
+  const close = () => open(false);
+  window.addEventListener('pagehide', close, { signal });
+  signal.addEventListener('abort', close, { once: true });
   toggle.hidden = false;
-  toggle.addEventListener('click', () => open(!!panel.hidden));
-  input.addEventListener('input', filter);
+  toggle.addEventListener('click', () => open(!!panel.hidden), { signal });
+  input.addEventListener('input', filter, { signal });
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       links.find(link => !link.hidden)?.click();
     }
-  });
+  }, { signal });
   document.addEventListener('keydown', event => {
     if (!panel.hidden && event.key === 'Escape') {
       event.preventDefault();
       open(false);
       toggle.focus({ preventScroll: true });
     }
-  });
+  }, { signal });
   const dismiss = (event: Event) => {
     if (panel.hidden || !(event.target instanceof Node)) return;
     if (!panel.contains(event.target) && !toggle.contains(event.target)) open(false);
   };
-  document.addEventListener('pointerdown', dismiss);
-  document.addEventListener('focusin', dismiss);
+  document.addEventListener('pointerdown', dismiss, { signal });
+  document.addEventListener('focusin', dismiss, { signal });
   panel.addEventListener('click', event => {
     if (event.target instanceof Element && event.target.closest('a')) open(false);
-  });
+  }, { signal });
+}
+
+function enhanceMenu(signal: AbortSignal) {
+  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  const opener = document.querySelector<HTMLButtonElement>('[commandfor="mobile-menu"][command="show-modal"]');
+  if (!menu || !opener) return;
+  const sync = () => opener.setAttribute('aria-expanded', String(menu.open));
+  const close = () => {
+    if (menu.open) menu.close();
+    sync();
+  };
+  // showModal owns inertness, Escape and focus restoration. Wrap Tab at
+  // the checked appearance radio so focus never leaves for browser chrome.
+  menu.addEventListener('toggle', sync, { signal });
+  menu.addEventListener('close', () => {
+    sync();
+    if (!menu.open && document.activeElement === document.body) opener.focus({ preventScroll: true });
+  }, { signal });
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const first = menu.querySelector('button');
+    const last = menu.querySelector<HTMLInputElement>('input:checked');
+    if (!first || !last) return;
+    if (event.shiftKey ? event.target === first : event.target === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }, { signal });
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    opener.addEventListener('click', () => {
+      if (!menu.open) menu.showModal();
+      sync();
+    }, { signal });
+    menu.querySelector('[command="close"]')?.addEventListener('click', close, { signal });
+  }
+  menu.addEventListener('click', ({ target }) => {
+    if (target === menu || (target instanceof Element && target.closest('a'))) close();
+  }, { signal });
+  window.addEventListener('pagehide', close, { signal });
+  signal.addEventListener('abort', close, { once: true });
+  sync();
 }

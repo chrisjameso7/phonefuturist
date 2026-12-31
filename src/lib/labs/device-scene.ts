@@ -9,25 +9,33 @@ import type { BuildView } from './build/view-types';
 import type { Quality } from './build/materials';
 
 export type { Quality };
-const QUALITY = {
+export const QUALITY = {
   high: { pixelRatio: 2, shadow: 2048, shadowType: THREE.PCFSoftShadowMap },
   balanced: { pixelRatio: 1.5, shadow: 1024, shadowType: THREE.PCFShadowMap },
-  mobile: { pixelRatio: 1.5, shadow: 1024, shadowType: THREE.PCFShadowMap },
+  mobile: { pixelRatio: 1.25, shadow: 0, shadowType: THREE.PCFShadowMap },
 } as const;
 const ORDER: Quality[] = ['high', 'balanced', 'mobile'];
 
 /** Picks a starting quality tier from device hints; the frame monitor can lower it later. */
-export function detectQuality(env: { coarsePointer: boolean; shortSide: number; deviceMemory?: number; cores?: number }): Quality {
-  if (env.coarsePointer && env.shortSide < 820) return 'mobile';
+export function detectQuality(env: { coarsePointer: boolean; shortSide: number; handheld?: boolean; deviceMemory?: number; cores?: number }): Quality {
+  if (env.handheld || (env.coarsePointer && env.shortSide < 820)) return 'mobile';
   if ((env.deviceMemory !== undefined && env.deviceMemory <= 4) || (env.cores !== undefined && env.cores <= 4)) return 'balanced';
   return 'high';
 }
 
 export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLost: () => void) {
-  let quality = detectQuality({ coarsePointer: window.matchMedia('(pointer: coarse)').matches, shortSide: Math.min(window.screen?.width ?? 1200, window.screen?.height ?? 1200), deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, cores: navigator.hardwareConcurrency });
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const device = navigator as Navigator & { userAgentData?: { mobile?: boolean }; deviceMemory?: number };
+  let quality = detectQuality({
+    // A foldable or DeX phone may have a large viewport and a mouse.
+    handheld: device.userAgentData?.mobile || /Android|iPhone|iPod|Mobile/i.test(device.userAgent),
+    coarsePointer: matchMedia('(any-pointer: coarse)').matches,
+    shortSide: Math.min(screen.width, screen.height),
+    deviceMemory: device.deviceMemory,
+    cores: device.hardwareConcurrency,
+  });
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = preference.matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: quality === 'high' ? 'high-performance' : 'low-power' });
-  renderer.shadowMap.enabled = true;
   // Khronos PBR Neutral keeps product colours and metals true instead of ACES's warm, desaturated look.
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement; canvas.setAttribute('aria-hidden', 'true');
@@ -44,7 +52,6 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
   scene.environment = environment.texture; scene.environmentIntensity = .9; studio.dispose(); pmrem.dispose();
   scene.add(new THREE.HemisphereLight('#d7edff', '#101827', .7));
   const key = new THREE.DirectionalLight('#ffffff', 2.6); key.position.set(-110, 170, 220);
-  key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -150, right: 150, top: 200, bottom: -200, far: 650 });
   key.shadow.bias = -.0006; key.shadow.normalBias = .5; key.shadow.radius = 3; scene.add(key);
   const rim = new THREE.DirectionalLight('#80ddff', 2.2); rim.position.set(130, 50, -160); scene.add(rim);
@@ -52,18 +59,27 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
   const floorGeometry = new THREE.PlaneGeometry(1000, 1000);
   const floorMaterial = new THREE.ShadowMaterial({ opacity: .22 });
   const floor = new THREE.Mesh(floorGeometry, floorMaterial); floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -normalizeDesign(initial).height / 2 - 2; floor.receiveShadow = true; scene.add(floor);
+  floor.position.y = -normalizeDesign(initial).height / 2 - 2; scene.add(floor);
   function applyQuality() {
     const q = QUALITY[quality];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
-    renderer.shadowMap.type = q.shadowType; key.shadow.mapSize.set(q.shadow, q.shadow);
-    key.shadow.map?.dispose(); key.shadow.map = null; renderer.shadowMap.needsUpdate = true;
+    const shadows = q.shadow > 0;
+    renderer.shadowMap.enabled = key.castShadow = floor.visible = floor.receiveShadow = shadows;
+    renderer.shadowMap.type = q.shadowType;
+    if (shadows) key.shadow.mapSize.set(q.shadow, q.shadow);
+    key.shadow.map?.dispose(); key.shadow.map = null; renderer.shadowMap.needsUpdate = shadows;
     host.dataset.quality = quality;
   }
   applyQuality();
   let kind=initial.kind;
-  let disposed = false, inView = true, frames = 2, view: 'front' | 'back' | 'side' = initial.kind && initial.kind !== 'phone' ? 'front' : 'back';
-  const wake = () => { frames = Math.max(frames, 90); };
+  let disposed = false, inView = true, frame = 0, view: 'front' | 'back' | 'side' = initial.kind && initial.kind !== 'phone' ? 'front' : 'back';
+  const menu = document.querySelector<HTMLDialogElement>('#mobile-menu');
+  let suspended = false;
+  const pause = () => { cancelAnimationFrame(frame); frame = 0; };
+  const wake = () => {
+    if (!frame && !disposed && inView && !suspended && !document.hidden && !menu?.open)
+      frame = requestAnimationFrame(render);
+  };
   controls.addEventListener('change', wake);
 
   // Build a Phone: loaded on demand, shown in place of the plain exterior model.
@@ -98,7 +114,25 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
   const resize = new ResizeObserver(() => fit()); resize.observe(host);
   const intersection = new IntersectionObserver(entries => { inView = entries[0]?.isIntersecting ?? true; wake(); });
   intersection.observe(host);
-  const visibility = () => wake(); document.addEventListener('visibilitychange', visibility);
+  const visibility = () => document.hidden || menu?.open ? pause() : wake();
+  const hide = (event: PageTransitionEvent) => {
+    suspended = true;
+    if (event.persisted) pause();
+    else dispose();
+  };
+  const resume = () => { suspended = false; wake(); };
+  const motion = () => {
+    reducedMotion = preference.matches;
+    controls.enableDamping = !reducedMotion;
+    build?.setReducedMotion(reducedMotion);
+    if (reducedMotion) { goalDirection = null; fit(); }
+    wake();
+  };
+  document.addEventListener('visibilitychange', visibility);
+  menu?.addEventListener('toggle', visibility);
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', resume);
+  preference.addEventListener('change', motion);
   const lost = (event: Event) => { event.preventDefault(); onLost(); };
   canvas.addEventListener('webglcontextlost', lost);
 
@@ -123,13 +157,13 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
     slowFrames = ms > 34 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
     if (slowFrames > 36 && quality !== 'mobile') { quality = ORDER[ORDER.indexOf(quality) + 1]; downgraded = true; slowFrames = 0; frameMs = 0; applyQuality(); model.setQuality(quality); build?.setQuality(quality); wake(); }
   }
-  renderer.setAnimationLoop(() => {
+  // Only controls, geometry changes and an unsettled build request another frame.
+  function render() {
+    frame = 0;
     const now = performance.now(), seconds = Math.min(.1, (now - last) / 1000); last = now;
-    if (disposed || !inView || document.hidden) return;
+    if (disposed || suspended || !inView || document.hidden || menu?.open) return;
     const moving = build && pendingAssembly ? build.tick(seconds) : false;
     if (moving) wake();
-    if (frames <= 0) return;
-    frames--;
     if (easing) {
       const blend = 1 - Math.exp(-seconds * 6), offset = camera.position.clone().sub(controls.target), length = offset.length();
       controls.target.lerp(goalTarget, blend);
@@ -141,7 +175,7 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
     controls.update();
     const start = performance.now(); renderer.render(scene, camera);
     if (seconds < .08) monitor(Math.max(performance.now() - start, seconds * 1000));
-  });
+  }
   fit(true);
 
   function showBuild() {
@@ -154,7 +188,7 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
     capture() {
       const position=camera.position.clone(),target=controls.target.clone(),oldView=view,pixelRatio=renderer.getPixelRatio();
       const wasEasing = easing; easing = false;
-      renderer.setPixelRatio(2);
+      renderer.setPixelRatio(quality === 'mobile' ? pixelRatio : 2);
       try{return (['front','back'] as const).map(side=>{view=side;fit(true,{width:720,height:760});renderer.render(scene,camera);return canvas.toDataURL('image/png');});}
       finally{renderer.setPixelRatio(pixelRatio);renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);view=oldView;camera.aspect=Math.max(1,host.clientWidth)/Math.max(1,host.clientHeight);camera.updateProjectionMatrix();camera.position.copy(position);controls.target.copy(target);controls.update();renderer.render(scene,camera);easing=wasEasing;wake();}
     },
@@ -196,15 +230,22 @@ export function createDeviceScene(host: HTMLElement, initial: DeviceDesign, onLo
     onSelect(handler: ((slot: string | null) => void) | null) { onSelect = handler; },
     isAnimating: () => !!build?.isAnimating(),
     stats() { const info = renderer.info.render; return { quality, downgraded, interactive, frameMs: +frameMs.toFixed(1), calls: info.calls, triangles: info.triangles, pixelRatio: renderer.getPixelRatio(), model: build?.stats() ?? null }; },
-    dispose() {
-      if (disposed) return; disposed = true;
-      renderer.setAnimationLoop(null); resize.disconnect(); intersection.disconnect();
-      document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('webglcontextlost', lost);
-      canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointerup', pointerUp);
-      controls.removeEventListener('change', wake); controls.dispose(); model.dispose(); build?.dispose();
-      floorGeometry.dispose(); floorMaterial.dispose(); environment.dispose(); key.dispose();
-      renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
-    },
+    dispose,
   };
+
+  function dispose() {
+    if (disposed) return; disposed = true;
+    pause();
+    menu?.removeEventListener('toggle', visibility);
+    window.removeEventListener('pagehide', hide);
+    window.removeEventListener('pageshow', resume);
+    preference.removeEventListener('change', motion);
+    resize.disconnect(); intersection.disconnect();
+    document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('webglcontextlost', lost);
+    canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointerup', pointerUp);
+    controls.removeEventListener('change', wake); controls.dispose(); model.dispose(); build?.dispose();
+    floorGeometry.dispose(); floorMaterial.dispose(); environment.dispose(); key.dispose();
+    renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+  }
 }
 export type DeviceScene = ReturnType<typeof createDeviceScene>;

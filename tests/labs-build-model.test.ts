@@ -7,7 +7,7 @@ import { createMaterialLibrary } from '../src/lib/labs/build/materials';
 import { buildPartObject, gridSolid } from '../src/lib/labs/build/part-mesh';
 import { DEFAULT_DESIGN, DESIGN_FAMILIES, type DeviceDesign } from '../src/lib/labs/device-design';
 import { createDeviceModel } from '../src/lib/labs/device-mesh';
-import { detectQuality } from '../src/lib/labs/device-scene';
+import { detectQuality, QUALITY } from '../src/lib/labs/device-scene';
 
 const studio: DeviceDesign = { ...DEFAULT_DESIGN, family: 'plateau', cameraWidth: 68, cameraHeight: 44, frameFinish: 'brushedTitanium', backFinish: 'glossyGlass', frontFinish: 'antiReflective' };
 const settle = (model: ReturnType<typeof createBuildModel>) => { let frames = 0; while (model.tick(1 / 60) && frames < 3000) frames++; return frames; };
@@ -158,6 +158,15 @@ describe('Build a Phone model behaviour', () => {
     expect(detectQuality({ coarsePointer: false, shortSide: 900, deviceMemory: 4, cores: 8 })).toBe('balanced');
     expect(detectQuality({ coarsePointer: true, shortSide: 412, deviceMemory: 8, cores: 8 })).toBe('mobile');
     expect(detectQuality({ coarsePointer: true, shortSide: 1024 })).toBe('high');
+  });
+
+  it('keeps flagship phones and wide foldables on a shadow-free mobile budget', () => {
+    for (const [shortSide, coarsePointer] of [[412, true], [1024, true], [1080, false]] as const) {
+      const tier = detectQuality({ handheld: true, shortSide, coarsePointer, cores: 8, deviceMemory: 12 });
+      expect(tier).toBe('mobile');
+      expect(QUALITY[tier].pixelRatio).toBeLessThanOrEqual(1.25);
+      expect(QUALITY[tier].shadow).toBe(0);
+    }
   });
 });
 

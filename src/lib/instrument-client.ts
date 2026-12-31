@@ -1,5 +1,5 @@
 /** Progressive visual feedback. No navigation, form submission or application state is intercepted. */
-export function enhanceInstruments() {
+export function enhanceInstruments(signal: AbortSignal) {
  const root=document.documentElement;if(root.dataset.instrumentEnhanced)return;root.dataset.instrumentEnhanced='true';
  const ready=(element:Element)=>{const island=element.closest<HTMLElement>('astro-island');return !island||island.dataset.instrumentReady==='true';};
  const seen=new WeakSet<Element>();let toastTimer=0;
@@ -25,15 +25,23 @@ export function enhanceInstruments() {
   track.style.transform=`translate(${active.offsetLeft}px,${active.offsetTop}px)`;
  }
  function refresh(){
-  document.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(input=>{if(!ready(input))return;slider(input);if(seen.has(input))return;seen.add(input);input.addEventListener('input',()=>slider(input));input.addEventListener('pointerdown',()=>{input.dataset.dragging='';});const stop=()=>delete input.dataset.dragging;input.addEventListener('pointerup',stop);input.addEventListener('pointercancel',stop);input.addEventListener('blur',stop);});
+  if(signal.aborted)return;
+  document.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(input=>{if(!ready(input))return;slider(input);if(seen.has(input))return;seen.add(input);input.addEventListener('input',()=>slider(input),{signal});input.addEventListener('pointerdown',()=>{input.dataset.dragging='';},{signal});const stop=()=>delete input.dataset.dragging;input.addEventListener('pointerup',stop,{signal});input.addEventListener('pointercancel',stop,{signal});input.addEventListener('blur',stop,{signal});});
   document.querySelectorAll<HTMLElement>('.desktop-nav,.section-tabs,.il-mode-switch,.mobile-tabbar,.device-presets').forEach(indicator);
-  document.querySelectorAll<HTMLImageElement>('.card-image img').forEach(image=>{if(!ready(image))return;if(seen.has(image))return;seen.add(image);const fail=()=>{image.hidden=true;image.closest('.card-image')?.classList.add('card-image-fallback');};image.addEventListener('error',fail);if(image.complete&&image.naturalWidth===0)fail();});
+  document.querySelectorAll<HTMLImageElement>('.card-image img').forEach(image=>{if(!ready(image))return;if(seen.has(image))return;seen.add(image);const fail=()=>{image.hidden=true;image.closest('.card-image')?.classList.add('card-image-fallback');};image.addEventListener('error',fail,{signal});if(image.complete&&image.naturalWidth===0)fail();});
   document.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{if(!ready(button))return;const loading=button.getAttribute('aria-busy')==='true'||/^(Preparing|Simulating|Loading|Opening|Saving|Publishing|Downloading)/.test(button.textContent?.trim()??'');button.classList.toggle('instrument-loading',loading);});
  }
  let pending=false;
  const observer=new MutationObserver(changes=>{for(const change of changes){const node=change.target instanceof Element?change.target:change.target.parentElement;const status=node?.closest('[role="status"]');if(status){const text=status.textContent?.trim()??'';if(/downloaded|shared\.|copied\.|published to|Simulation complete/i.test(text))showToast(text);}if(change.type==='characterData'&&node?.closest('.lab-metric-row strong,.lab-results>h2,.il-metrics strong')){node.classList.remove('instrument-number-change');requestAnimationFrame(()=>node.classList.add('instrument-number-change'));}}
  if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;refresh();});}});
  observer.observe(document.querySelector('main')??document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-current','aria-busy','value','ssr']});
- document.addEventListener('pf:instrument-ready',refresh);
- window.addEventListener('resize',()=>document.querySelectorAll<HTMLElement>('.instrument-tabs').forEach(indicator),{passive:true});refresh();
+ document.addEventListener('pf:instrument-ready',refresh,{signal});
+ window.addEventListener('resize',()=>document.querySelectorAll<HTMLElement>('.instrument-tabs').forEach(indicator),{passive:true,signal});
+ signal.addEventListener('abort',()=>{
+  observer.disconnect();
+  window.clearTimeout(toastTimer);
+  toast.remove();
+  delete root.dataset.instrumentEnhanced;
+ },{once:true});
+ refresh();
 }

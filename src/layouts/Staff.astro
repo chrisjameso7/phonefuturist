@@ -1,5 +1,7 @@
 ---
+import pageMotion from '../styles/page-motion.css?raw';
 import '../styles/editorial-fonts.css';
+import '../styles/button-motion.css';
 import '../styles/staff.css';
 import Brand from '../components/staff/Brand.astro';
 import { staffNav } from '../lib/staff/site';
@@ -19,6 +21,7 @@ Astro.csp?.insertDirective("connect-src 'self'");
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
+    <style is:inline set:html={pageMotion}></style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#0a0a0b" />

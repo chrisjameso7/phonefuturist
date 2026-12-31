@@ -1,5 +1,7 @@
 ---
+import pageMotion from '../styles/page-motion.css?raw';
 import '../styles/editorial-fonts.css';
+import '../styles/button-motion.css';
 import '../styles/pflabs.css';
 import { PFLABS_HOST, PFLABS_ROOT, PFLABS_SITE, PLAY_STORE } from '../lib/labs/site';
 interface Props { title: string; description: string; bare?: boolean }
@@ -16,6 +18,7 @@ Astro.csp?.insertDirective("connect-src 'self'");
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <style is:inline set:html={pageMotion}></style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />

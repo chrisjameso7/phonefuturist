@@ -32,7 +32,7 @@ const prefetch = publicPrefetch(Astro.request);
   {lead ? <section class="nr-front" aria-label="Top stories">
     <div class="nr-front-main">
       <article class="nr-lead">
-        <a class="nr-pic nr-pic-wide" href={lead.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={lead.section}>
+        <a class="nr-pic nr-pic-wide" href={lead.canonical_path} data-astro-prefetch={prefetch && 'viewport'} tabindex="-1" aria-hidden="true" data-section={lead.section}>
           {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={lead}/><span class="nr-kicker">{lead.section}</span></div>

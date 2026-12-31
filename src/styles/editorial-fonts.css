@@ -1,4 +1,15 @@
-:root { --font-ui: 'Manrope', Arial, sans-serif; }
+:root { --font-ui: 'Manrope', 'Manrope Fallback', Arial, sans-serif; }
+
+/* Match Manrope's 1080/2000 x-height and 2132/600 vertical metrics. */
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  font-display: swap;
+  size-adjust: 104.13%;
+  ascent-override: 102.37%;
+  descent-override: 28.81%;
+  line-gap-override: 0%;
+}
 
 /* Manrope from @fontsource-variable/manrope 6.0.0. Request extended Latin only when needed. */
 @font-face {

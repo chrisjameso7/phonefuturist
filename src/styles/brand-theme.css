@@ -799,7 +799,6 @@ button:hover,
   .mobile-app-brand img {
     width: 35px;
     height: 18px;
-    transition: width .2s ease, height .2s ease;
   }
 
   .mobile-app-context {

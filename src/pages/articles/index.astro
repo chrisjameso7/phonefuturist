@@ -25,7 +25,7 @@ const prefetch = publicPrefetch(Astro.request);
 
     {(offset>0||articles.length===30)&&<nav class="pagination newsroom-pagination" aria-label="Article pages">
       {offset>0&&<a data-astro-prefetch={prefetch} href={pageLink(Math.max(0,offset-30))}>← Previous</a>}
-      {articles.length===30&&<a data-astro-prefetch={prefetch} href={pageLink(offset+30)}>Next →</a>}
+      {articles.length===30&&<a data-astro-prefetch={prefetch && 'viewport'} href={pageLink(offset+30)}>Next →</a>}
     </nav>}
   </section>
 </Page>

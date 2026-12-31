@@ -1,6 +1,6 @@
-:root {
-  --nr-spring: cubic-bezier(.25, 1.24, .46, 1);
-  --nr-release: 260ms var(--nr-spring);
+body :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--pf-brand, #075bcf);
+  outline-offset: 3px;
 }
 
 /* Use individual scale so a press never replaces a control's positioning transform.
@@ -9,14 +9,14 @@
   body :is(
     button, summary, input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
     [role="button"], [role="switch"], [role="tab"],
-    nav a, .nr-utility a, .button, .button-outline, .lab-cta, .pf-ui__button, .auth-google, .partner-cta,
+    nav a, .get, .btn, .nr-utility a, .button, .button-outline, .lab-cta, .pf-ui__button, .auth-google, .partner-cta,
     .chip-copy a, .nr-block-head a, .nr-btn, .nr-more, .nr-evidence a,
     .story-section, .story-back, .article-engagement-actions > a,
     .pf-app-link, .il-primary, .il-secondary, .il-back, .interactive-community-link a,
     .community-open, .community-post-actions > a
   ):not(:disabled, [aria-disabled="true"], [aria-busy="true"], .publication-footer nav a) {
     --press-motion: scale var(--nr-release);
-    transition: var(--press-motion), var(--button-effects, transform 150ms ease-out, opacity 150ms ease-out) !important;
+    transition: var(--press-motion), var(--button-effects, transform var(--nr-release), opacity var(--motion-hover) ease-out) !important;
 
     &:focus-visible { scale: 1.012; }
     @media (hover: hover) and (pointer: fine) {
@@ -25,17 +25,17 @@
 
     &:active {
       scale: .97;
-      --press-motion: scale 80ms ease-out;
-    }
-
-    /* Show the pressed state even on taps shorter than a frame. */
-    @media (pointer: coarse) {
-      &:active { --press-motion: scale 0s; }
+      --press-motion: scale var(--motion-press) var(--motion-ease);
     }
   }
 
   :is(.nr-section-track, .nr-utility, .menu-group) a {
-    --button-effects: background-color 140ms ease, color 140ms ease;
+    --button-effects: background-color var(--motion-hover) ease, color var(--motion-hover) ease;
+  }
+
+  body :is(.chip-copy a, .button, .button-outline, .pf-ui__button, .nr-btn, .get, .btn) {
+    --button-effects: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease,
+      color var(--motion-hover) ease, opacity var(--motion-hover) ease;
   }
 
   .chip-copy a svg { transition: translate var(--nr-release); }
@@ -43,33 +43,32 @@
   @media (hover: hover) and (pointer: fine) {
     .chip-copy a:hover svg { translate: 3px; }
   }
-  .chip-copy a:active svg { translate: 4px; transition-duration: 80ms; }
+  .chip-copy a:active svg { translate: 4px; transition-duration: var(--motion-press); }
 
   /* Translate and scale compose with existing card/image transforms. */
   body #main :is(.nr-home article, .article-grid > .article-card, .story-related-grid > article,
       .lab-card-grid > a, .community-build, .pf-app-grid > article) {
-    transition: translate var(--nr-release), scale var(--nr-release), opacity 150ms ease !important;
+    transition: translate var(--nr-release), scale var(--nr-release), opacity var(--motion-hover) ease !important;
 
-    &:has(:focus-visible), &:focus-visible { translate: 0 -2px; }
+    &:has(:focus-visible), &:focus-visible { translate: 0 -3px; opacity: .975; }
     @media (hover: hover) and (pointer: fine) {
-      &:hover { translate: 0 -2px; }
+      &:hover { translate: 0 -3px; opacity: .975; }
     }
     &:is(a:active, :has(a:active)) {
       translate: 0;
       scale: .99;
       opacity: .94;
-      transition-duration: 80ms !important;
-      @media (pointer: coarse) { transition-duration: 0s !important; }
+      transition-duration: var(--motion-press) !important;
     }
   }
 
   /* Confidence is metadata. It responds with its story without becoming a fake link. */
   .confidence-tag { transition: scale var(--nr-release); }
   .confidence-tag:active, :is(.nr-home article, .article-card, .story-related-grid article):has(a:active) .confidence-tag,
-  .story-section:active + .confidence-tag { scale: .97; transition-duration: 80ms; }
+  .story-section:active + .confidence-tag { scale: .97; transition-duration: var(--motion-press); }
 
   #main :is(h1, h2, h3, .story-deck, .nr-deck, .article-body, .article-sources, .nr-rail, .card-content p) a {
-    transition: opacity 150ms ease;
+    transition: opacity var(--motion-hover) ease, color var(--motion-hover) ease;
     &:focus-visible { text-decoration: underline; text-underline-offset: .16em; }
     @media (hover: hover) and (pointer: fine) {
       &:hover { opacity: .84; }
