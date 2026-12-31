@@ -210,7 +210,18 @@ body .nr-mbar .menu-toggle.nr-glass{background:transparent;border:0;box-shadow:n
  display:flex;align-items:center;padding:0 8px;min-height:44px;
  font:600 .875rem var(--font-ui);color:var(--pf-primary);text-decoration:none;
 }
-.nr-results a:hover{background:var(--pf-raised);color:var(--pf-brand)}
+#nr-finder [role="status"]{margin:12px 6px 4px;color:var(--pf-muted);font:500 .8125rem/1.5 var(--font-ui)}
+#nr-finder [role="status"]:empty{margin:0}
+.nr-matches a,.nr-more-stories{
+ display:flex;align-items:center;min-height:44px;padding:10px 6px;
+ font:600 .9375rem/1.4 var(--font-ui);color:var(--pf-primary);
+ text-decoration:none;overflow-wrap:anywhere;border-top:1px solid var(--pf-border);
+}
+#nr-finder .nr-more-stories{
+ width:100%;justify-content:center;border:0;background:var(--pf-raised);
+ color:var(--pf-brand);font-size:.875rem;cursor:pointer;
+}
+#nr-finder a:is(:hover,:focus-visible){background:var(--pf-raised);color:var(--pf-brand)}
 .nr-find[hidden],#nr-finder[hidden],#nr-finder [hidden]{display:none!important}
 .nr-find:focus-visible,#nr-finder :focus-visible{outline:2px solid var(--pf-brand);outline-offset:-2px}
 /* Give the first five sections a full page before the overflow arrow.
