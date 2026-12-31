@@ -1,134 +1,204 @@
 ---
 import { publicPrefetch } from '../../lib/page-cache';
-import HeroCircuit from './HeroCircuit.astro';
 ---
 <section class="home-hero" aria-labelledby="hero-heading">
-  <HeroCircuit />
   <div class="chip-copy">
     <h2 id="hero-heading">From silicon <span>to screen.</span></h2>
-    <p class="chip-deck">Choose a chip, display and battery. See how your phone performs in our simulator.</p>
-    <a href="/interactive-leaks#simulator" data-astro-prefetch={publicPrefetch(Astro.request)}>Build a phone
+    <a href="/interactive-leaks#simulator" data-astro-prefetch={Astro.isPrerendered ? 'hover' : publicPrefetch(Astro.request)}>
+      Build a phone
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <path d="M2 10h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M2 10h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </a>
   </div>
-  <div class="chip-art">
-    <img src="/assets/home-chip.webp" alt="" width="1440" height="720"
-      decoding="async" fetchpriority="high" />
-  </div>
+  <pf-assembly>
+    <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"
+      poster="/assets/s22-hero.webp" width="1280" height="720"
+      data-small="/assets/s22-hero-mobile.mp4" data-large="/assets/s22-hero.mp4"
+      data-webm="/assets/s22-hero.webm"></video>
+    <button type="button" aria-label="Pause animation" hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path class="pause" d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z"/>
+        <path class="play" d="M4 1.5 14 8 4 14.5z"/>
+      </svg>
+    </button>
+  </pf-assembly>
 </section>
+
+<script>
+  class AssemblyHero extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      const video = this.querySelector('video')!;
+      const button = this.querySelector('button')!;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      const events = new AbortController();
+      const { signal } = events;
+      let inView = false;
+      let userPaused = false;
+      let suspended = false;
+      let failed = false;
+
+      function showState(paused: boolean) {
+        button.toggleAttribute('data-paused', paused);
+        button.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation');
+        button.hidden = false;
+      }
+
+      function poster() {
+        video.pause();
+        if (video.hasAttribute('src')) {
+          video.removeAttribute('src');
+          video.load();
+        }
+        button.hidden = true;
+      }
+
+      function update() {
+        if (failed || motion.matches || connection?.saveData) return poster();
+        if (userPaused) {
+          showState(true);
+          return video.pause();
+        }
+        if (!inView || suspended || document.hidden) return video.pause();
+        if (!video.hasAttribute('src')) {
+          const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+          const mp4 = small ? video.dataset.small : video.dataset.large;
+          video.muted = true;
+          video.src = video.canPlayType('video/mp4; codecs="avc1.4D401F"') ? mp4! : video.dataset.webm!;
+        }
+        video.play().catch((error) => {
+          if (signal.aborted || error.name === 'AbortError' || !video.hasAttribute('src')) return;
+          if (error.name === 'NotAllowedError') {
+            userPaused = true;
+            showState(true);
+          } else {
+            failed = true;
+            poster();
+          }
+        });
+      }
+
+      const observer = new IntersectionObserver(([entry]) => {
+        if (signal.aborted) return;
+        inView = entry.isIntersecting;
+        update();
+      });
+      observer.observe(this);
+      video.addEventListener('playing', () => showState(false), { signal });
+      video.addEventListener('error', () => {
+        if (!video.hasAttribute('src')) return;
+        failed = true;
+        poster();
+      }, { signal });
+      button.addEventListener('click', () => {
+        userPaused = !userPaused;
+        showState(userPaused);
+        update();
+      }, { signal });
+      motion.addEventListener('change', update, { signal });
+      document.addEventListener('visibilitychange', update, { signal });
+      window.addEventListener('pagehide', () => { suspended = true; update(); }, { signal });
+      window.addEventListener('pageshow', () => { suspended = false; update(); }, { signal });
+      this.cleanup = () => {
+        events.abort();
+        observer.disconnect();
+        poster();
+      };
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+  if (!customElements.get('pf-assembly')) customElements.define('pf-assembly', AssemblyHero);
+</script>
 
 <style>
   .home-hero {
-    --hero-ink: var(--pf-primary);
-    --hero-muted: var(--pf-secondary);
-    --hero-accent: var(--nr-link);
-    --hero-bg: var(--pf-raised);
-    display: grid;
-    grid-template-columns: 51% 49%;
-    /* Reserve the row height so the artwork has a measurable container even with short copy. */
-    grid-template-rows: minmax(clamp(176px, 28vw, 340px), auto);
-    align-items: center;
+    container-type: inline-size;
     position: relative;
+    isolation: isolate;
     overflow: hidden;
-    margin-bottom: clamp(20px, 2.6vw, 36px);
-    background: var(--hero-bg);
-    border: 1px solid var(--pf-border);
+    display: grid;
+    align-items: center;
+    margin-bottom: var(--nr-panel-gap, 20px);
+    border: 1px solid var(--pf-border, #222a39);
+    background: #03050a !important;
+    /* Keep the newsroom inset shadow from drawing across only half the video. */
+    box-shadow: 0 3px 12px -5px rgb(28 45 67 / 16%) !important;
   }
   .chip-copy {
-    padding-block: clamp(28px, 3.2vw, 46px);
-    padding-left: clamp(24px, 4vw, 60px);
+    z-index: 1;
+    width: max-content;
+    padding: 0 0 0 5cqw;
+    min-height: clamp(148px, 41.667cqw, 510px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
     text-transform: uppercase;
-    z-index: 2;
-  }
-  /* Leave a small gap around each letter where a trace crosses the copy. */
-  @supports (paint-order: stroke fill) {
-    .chip-copy h2, .chip-deck {
-      -webkit-text-stroke: 3px var(--hero-bg);
-      paint-order: stroke fill;
-    }
   }
   .home-hero #hero-heading {
-    font: 400 clamp(2rem, 4.15vw, 3.75rem)/1.1 var(--font-ui) !important;
-    letter-spacing: .035em !important;
-    color: var(--hero-ink) !important;
     margin: 0 !important;
+    font: 800 clamp(1rem, 5.25cqw, 4.25rem)/1.12 var(--font-ui) !important;
+    letter-spacing: -.025em !important;
+    color: white !important;
   }
-  #hero-heading span { display: block; color: var(--hero-accent); }
-  .chip-deck {
-    margin: 16px 0 0;
-    color: var(--hero-muted);
-    font: 400 clamp(.875rem, 1.15vw, 1rem)/1.55 var(--font-body);
-    letter-spacing: .05em;
-    max-width: 46ch;
-    text-wrap: balance;
-  }
+  #hero-heading span { display: block; color: #76afff; }
   .chip-copy a {
     display: inline-flex;
     align-items: center;
-    gap: 18px;
-    min-height: 44px;
-    padding: 0 18px;
-    margin-top: 22px;
+    justify-content: center;
+    gap: clamp(6px, 1.7cqw, 22px);
+    min-height: clamp(44px, 7.16cqw, 80px);
+    padding-inline: clamp(10px, 2.8cqw, 32px);
+    margin-top: clamp(14px, 3.55cqw, 42px);
+    font: 500 clamp(.6875rem, 2.7cqw, 1.75rem)/1.2 var(--font-ui);
+    letter-spacing: .04em;
     background: #075bcf;
     color: white;
-    font: 400 .875rem/1.25 var(--font-ui);
-    letter-spacing: .08em;
     text-decoration: none;
   }
+  .chip-copy a svg { width: 1.3em; height: 1.3em; }
   .chip-copy a:hover { background: #064bab; }
-  .chip-art {
-    position: relative;
-    align-self: stretch;
-    container-type: size;
-    overflow: clip;
+  .home-hero :is(a, button):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  pf-assembly {
+    position: absolute;
+    inset: 0 0 0 26%;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mask-image: linear-gradient(to right, transparent 7%, black 42%);
     pointer-events: none;
   }
-  .chip-art img {
+  button {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    height: auto;
-    width: 135%;
-    width: min(145%, 210cqh);
-    max-width: none;
-    aspect-ratio: 2;
-    filter: drop-shadow(0 6px 5px rgb(12 26 50 / 18%));
+    bottom: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    color: white;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
   }
-  @media (max-width: 700px) {
-    .home-hero #hero-heading { font-size: clamp(1.0625rem, 5.1vw, 2.25rem) !important; }
-    .chip-deck { display: none; }
-    .chip-copy { padding: 22px 0 22px 18px; }
-    .chip-art img { width: min(166%, 202cqh); }
-    .chip-copy a { font-size: clamp(.75rem, 3.25vw, .875rem); margin-top: 16px; padding-inline: 12px; gap: 8px; }
-  }
-  @media (max-width: 375px) {
-    .home-hero { grid-template-columns: 54% 46%; }
-    .chip-copy { padding-left: 14px; }
-    .chip-copy a { padding-inline: 7px; gap: 4px; }
-  }
-  :global([data-theme="light"]) .home-hero {
-    --hero-bg: var(--pf-surface);
-    --hero-accent: var(--nr-active);
-  }
-  :global([data-theme="light"]) .home-hero :global(.circuit) {
-    mask-image: linear-gradient(90deg, transparent, #0002 32%, #000 68%);
-  }
-  :global([data-theme="light"]) .home-hero #hero-heading {
-    font-weight: 700 !important;
-    letter-spacing: .01em !important;
-  }
-  :global([data-theme="light"]) .chip-copy a {
-    background-color: var(--nr-active);
-    font-weight: 700;
-  }
-  :global([data-theme="light"]) .chip-copy a:hover { background-color: #064bab; }
-  @media (max-width: 700px) {
-    :global([data-theme="light"]) .home-hero { grid-template-rows: minmax(160px, auto); }
-    :global([data-theme="light"]) .chip-copy a { padding-inline: clamp(7px, 10vw - 25px, 18px); }
-    :global([data-theme="light"]) .chip-copy { padding-left: clamp(14px, 5vw, 26px); }
-    :global([data-theme="light"]) .home-hero #hero-heading { font-size: clamp(1.025rem, 5.65vw, 2.25rem) !important; }
+  button svg { box-sizing: content-box; padding: 6px; background: #03050a8c; }
+  .home-hero button:focus-visible { outline-offset: -5px; }
+  button[hidden], button[data-paused] .pause, button:not([data-paused]) .play { display: none; }
+  @container (max-width: 450px) {
+    .chip-copy { padding-left: 4cqw; }
+    pf-assembly { left: 34%; }
+    video { mask-image: linear-gradient(to right, transparent, black 38%); }
+    .chip-copy a { gap: 6px; padding-inline: 10px; }
   }
 </style>
