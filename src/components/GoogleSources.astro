@@ -1,0 +1,60 @@
+<nav class="google-sources" aria-label="PhoneFuturist on Google">
+  <div class="source-actions">
+    <a href="https://www.google.com/preferences/favorites?q=phonefuturist.com" target="_blank" rel="noopener noreferrer" data-astro-reload>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#d96820">
+        <path d="M12 1.8 15.1 8.3 22.4 9.2 17 14.3 18.4 21.5 12 18 5.6 21.5 7 14.3 1.6 9.2 8.9 8.3Z"/>
+      </svg>
+      Add to Google favorites
+    </a>
+    <details>
+      <summary aria-label="How to add PhoneFuturist to Google favorites">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+          <circle cx="10" cy="5.5" r="1.5"/><path d="M8.7 8.4h2.6V16H8.7z"/>
+        </svg>
+      </summary>
+      <p>Choose <strong>phonefuturist.com</strong> on Google to see more of our stories. Google may ask you to sign in. You can change your favorites there anytime.</p>
+    </details>
+    <a href="https://news.google.com/search?q=site%3Aphonefuturist.com" target="_blank" rel="noopener noreferrer" data-astro-reload>
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.24 1.05-3.71 1.05a6.61 6.61 0 0 1-6.17-4.55H2.14v2.84A11 11 0 0 0 12 23Z"/>
+        <path fill="#FBBC05" d="M5.83 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.14a11 11 0 0 0 0 9.86l3.69-2.84Z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.86 6.07l3.69 2.84A6.61 6.61 0 0 1 12 5.38Z"/>
+      </svg>
+      View on Google News
+    </a>
+  </div>
+</nav>
+
+<style>
+  .google-sources { container-type:inline-size; margin-top:18px }
+  .source-actions {
+    position:relative; align-items:start; display:grid; grid-template-columns:minmax(0,1fr) 44px;
+    column-gap:8px; color:var(--nr-link,var(--pf-primary));
+  }
+  .source-actions a,.source-actions summary {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-sizing:border-box; min-height:44px; border:1px solid var(--pf-border-hover);
+    border-radius:99px; color:inherit; font:650 .9rem/1.3 var(--font-body);
+    text-decoration:none; cursor:pointer; text-align:center;
+  }
+  .source-actions a { padding:7px 10px; overflow-wrap:anywhere }
+  .source-actions svg { flex:none }
+  .source-actions summary { list-style:none; width:44px }
+  .source-actions summary::-webkit-details-marker { display:none }
+  .source-actions :is(a,summary):focus-visible { outline:2px solid currentColor; outline-offset:2px }
+  .source-actions :is(a,summary):hover,.source-actions details[open] summary {
+    border-color:currentColor; background:var(--pf-raised);
+  }
+  .source-actions a:first-child { grid-area:1/1 }
+  .source-actions details { grid-column:1/-1; grid-row:2 }
+  .source-actions details[open] { margin-top:10px }
+  .source-actions summary { position:absolute; top:0; right:0 }
+  .source-actions p { margin:0; color:var(--pf-secondary); font:400 .9rem/1.5 var(--font-body) }
+  .source-actions a:last-child { grid-column:1; margin-top:8px }
+  @container (min-width:33rem) {
+    .source-actions { grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) }
+    .source-actions a:last-child { grid-area:1/3; margin-top:0 }
+    .source-actions summary { right:calc(50% - 22px) }
+  }
+</style>
