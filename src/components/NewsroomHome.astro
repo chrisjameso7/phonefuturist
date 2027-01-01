@@ -5,6 +5,7 @@ import ConfidenceTag from './ConfidenceTag.astro';
 import AdSlot from './AdSlot.astro';
 import NewsletterSignup from './NewsletterSignup.astro';
 import { storyImage } from '../lib/story-image';
+import { mediaUrl } from '../lib/media-url';
 import PollCard from './PollCard.astro';
 import type { Poll } from '../lib/polls';
 import type { PublishedArticle } from '../lib/editorial';
@@ -33,7 +34,7 @@ const prefetch = publicPrefetch(Astro.request);
     <div class="nr-front-main">
       <article class="nr-lead">
         <a class="nr-pic nr-pic-wide" href={lead.canonical_path} data-astro-prefetch={prefetch && 'viewport'} tabindex="-1" aria-hidden="true" data-section={lead.section}>
-          {storyImage(lead) && <img src={storyImage(lead)!.url} alt="" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+          {storyImage(lead) && <img src={mediaUrl(storyImage(lead)!.url, 'full')} alt="" width="1280" height="720" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={lead}/><span class="nr-kicker">{lead.section}</span></div>
         <h1><a href={lead.canonical_path} data-astro-prefetch={prefetch}>{lead.title}</a></h1>
@@ -43,7 +44,7 @@ const prefetch = publicPrefetch(Astro.request);
       {next.length > 0 && <div class="nr-next">
         {next.map(story => <article>
           <a class="nr-pic" href={story.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={story.section}>
-            {storyImage(story) && <img src={storyImage(story)!.url} alt="" width="720" height="405" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+            {storyImage(story) && <img src={mediaUrl(storyImage(story)!.url, 'card')} alt="" width="720" height="405" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
           </a>
           <div class="nr-meta"><ConfidenceTag article={story}/></div>
           <h2><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></h2>
@@ -78,7 +79,7 @@ const prefetch = publicPrefetch(Astro.request);
     <div class="nr-grid4">
       {chips.map(story => <article>
         <a class="nr-pic" href={story.canonical_path} data-astro-prefetch={prefetch} tabindex="-1" aria-hidden="true" data-section={story.section}>
-          {storyImage(story) && <img src={storyImage(story)!.url} alt="" width="720" height="405" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
+          {storyImage(story) && <img src={mediaUrl(storyImage(story)!.url, 'card')} alt="" width="720" height="405" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-nr-img />}
         </a>
         <div class="nr-meta"><ConfidenceTag article={story}/></div>
         <h3><a href={story.canonical_path} data-astro-prefetch={prefetch}>{story.title}</a></h3>

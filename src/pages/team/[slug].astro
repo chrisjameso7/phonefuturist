@@ -1,4 +1,5 @@
 ---
+import { mediaUrl } from '../../lib/media-url';
 import SocialLinks from '../../components/SocialLinks.astro';
 import Page from '../../layouts/Page.astro';
 import { serverClient, settings } from '../../lib/supabase';
@@ -30,7 +31,7 @@ if (!member) Astro.response.status = unavailable ? 503 : 404;
     {member ? <>
       <h1>{member.name}</h1>
       <p>{member.title}</p>
-      {member.image_url && <img src={member.image_url} alt={member.name} />}
+      {member.image_url && <img src={mediaUrl(member.image_url, 'card')} alt={member.name} />}
       {member.bio && <p>{member.bio}</p>}
       <SocialLinks links={member.social_links} label={member.name+' social and professional links'} />
       {member.responsibilities && <section><h2>Responsibilities</h2><p>{member.responsibilities}</p></section>}

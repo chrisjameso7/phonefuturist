@@ -2,12 +2,14 @@
 import { publicPrefetch } from '../lib/page-cache';
 import type { PublishedArticle } from '../lib/editorial';
 import { storyImage } from '../lib/story-image';
+import { mediaUrl } from '../lib/media-url';
 interface Props { article: PublishedArticle; linked?: boolean; eager?: boolean }
 const { article, linked = true, eager = false } = Astro.props;
 const image = storyImage(article);
+const src = image && mediaUrl(image.url, linked && !eager ? 'card' : 'full');
 ---
 {image && <figure class="story-picture">
- {linked ? <a href={article.canonical_path} data-astro-prefetch={publicPrefetch(Astro.request)} aria-label={article.title}><img src={image.url} width="1280" height="720" alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" /></a> : <img src={image.url} width="1280" height="720" alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" />}
+ {linked ? <a href={article.canonical_path} data-astro-prefetch={publicPrefetch(Astro.request)} aria-label={article.title}><img src={src} width="1280" height="720" alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" /></a> : <img src={src} width="1280" height="720" alt={image.alt} loading={eager?'eager':'lazy'} fetchpriority={eager?'high':'auto'} decoding="async" referrerpolicy="no-referrer" />}
  {(image.caption || image.credit || image.sourceName) && <figcaption>{image.caption && <span>{image.caption}</span>}{image.credit ? <span>Credit: {image.credit}</span> : image.sourceName && <span>Source: {image.sourceName}</span>}</figcaption>}
 </figure>}
 <style>

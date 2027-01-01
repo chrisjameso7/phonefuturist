@@ -1,4 +1,5 @@
 ---
+import { mediaUrl } from '../../lib/media-url';
 import { publicPrefetch } from '../../lib/page-cache';
 import StoryImage from '../../components/StoryImage.astro';
 import NewsletterSignup from '../../components/NewsletterSignup.astro';
@@ -89,7 +90,7 @@ const prefetch = publicPrefetch(Astro.request);
             }
             if(block.type==='link' && safeHttps(block.url)) return <p><a href={block.url} rel="noopener noreferrer">{block.text}</a></p>;
             if(block.type==='image' && safeHttps(block.url)) return <figure class="article-image">
-              <img src={block.url} alt={block.alt ?? ''} loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+              <img src={mediaUrl(block.url, 'full')} alt={block.alt ?? ''} loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
               {(block.caption || block.credit || block.sourceName || block.sourceUrl || block.rightsNote || block.ownership==='phonefuturist') && <figcaption>
                 {block.caption && <span>{block.caption}</span>}
                 {block.credit && <span class="article-image-credit">Credit: {block.credit}</span>}
