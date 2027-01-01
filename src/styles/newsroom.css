@@ -62,7 +62,6 @@ body .confidence-rumor::before{content:"◌"}
  --nr-shadow:inset 0 0 0 1px var(--nr-hairline), inset 0 0 0 2px #ffffffdb,
    0 2px 4px rgb(28 45 67 / 5%), 0 5px 12px -5px rgb(28 45 67 / 16%);
 }
-.nr-masthead,.nr-sections{-webkit-tap-highlight-color:var(--nr-hairline)}
 body .nr-glass{
  background:var(--nr-glass-surface,var(--nr-glass-base));
  border:1px solid var(--nr-hairline);

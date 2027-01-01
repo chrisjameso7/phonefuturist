@@ -1,3 +1,8 @@
+/* Use the site's press feedback without the browser's tap overlay. */
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
   outline: 2px solid var(--pf-brand, #075bcf);
   outline-offset: 3px;
