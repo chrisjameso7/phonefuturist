@@ -16,6 +16,15 @@
   "vars": {
     "AI_VALUATION_ENABLED": "true"
   },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "phonefuturist-media"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
   "ratelimits": [
     {
       "name": "AI_VALUATION_LIMITER",

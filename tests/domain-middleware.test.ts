@@ -44,3 +44,6 @@ describe('accounts, Community and the Studio are off the public site',()=>{
   expect(locals.user).toBeNull();expect(mocks.client).not.toHaveBeenCalled();expect(response.headers.getSetCookie()).toHaveLength(2);
  });
 });
+it('lets photos keep their own caching on every address',async()=>{
+ for(const host of ['phonefuturist.com','staff.phonefuturist.com'])expect((await run('GET',null,undefined,undefined,`https://${host}/media/card/article-media/a.png`)).response.headers.has('Cache-Control')).toBe(false);
+});

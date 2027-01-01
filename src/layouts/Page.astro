@@ -1,4 +1,5 @@
 ---
+import { mediaUrl } from '../lib/media-url';
 import { publicPrefetch } from '../lib/page-cache';
 import pageMotion from '../styles/page-motion.css?raw';
 import themeInit from '../lib/theme-init.js?raw';
@@ -52,7 +53,7 @@ const {
 const SITE = 'https://phonefuturist.com';
 const pageTitle = `${title.replace(/(?:\s*·\s*PhoneFuturist)+$/i, '')} · PhoneFuturist`;
 const canonical = SITE + Astro.url.pathname + (Astro.url.pathname === '/articles' && Astro.url.searchParams.get('section') ? `?section=${encodeURIComponent(Astro.url.searchParams.get('section')!)}` : '');
-const shareImage = image && /^https:\/\//.test(image) ? image : `${SITE}/og-image.png`;
+const shareImage = image && /^https:\/\//.test(image) ? new URL(mediaUrl(image, 'share'), SITE).href : `${SITE}/og-image.png`;
 const shareImageAlt = shareImage !== `${SITE}/og-image.png` ? (imageAlt || title) : 'PhoneFuturist — Technology, examined';
 const organization = {
   '@type': 'NewsMediaOrganization',

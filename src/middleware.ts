@@ -21,6 +21,8 @@ function pflabsHeaders(response: Response) {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const path = context.url.pathname;
+  // Photos are public, carry no identity and set their own year-long caching.
+  if (path.startsWith('/media/') && ['GET', 'HEAD'].includes(context.request.method)) return next();
   // pflabs.phonefuturist.com: public product pages only. No accounts, cookies or ads there.
   if (context.url.hostname === PFLABS_HOST && !path.startsWith('/_')) {
     context.locals.supabase = null; context.locals.user = null; context.locals.access = null;
