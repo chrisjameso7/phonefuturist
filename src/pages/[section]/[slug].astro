@@ -64,7 +64,6 @@ const prefetch = publicPrefetch(Astro.request);
           <time datetime={article.published_at}>{new Date(article.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</time>
           {readMinutes > 0 && <span>{readMinutes} min read</span>}
         </div>
-        {!article.withdrawn && <GoogleSources />}
       </header>
 
       {heroImage && <div class="story-hero"><StoryImage article={article} linked={false} eager /></div>}
@@ -106,6 +105,8 @@ const prefetch = publicPrefetch(Astro.request);
         </div>
 
         {scored.length > 0 && <p class="story-scores">Scores measured with PF Labs: {scored.map((p, i) => <>{i > 0 && ', '}<a href={`/phones/${p.slug}`}>{p.name}</a></>)}</p>}
+
+        <GoogleSources />
 
         <AdSlot placement="articleEnd"/>
 
